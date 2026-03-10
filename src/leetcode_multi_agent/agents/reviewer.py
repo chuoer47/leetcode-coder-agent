@@ -28,35 +28,56 @@ class ReviewerAgent(BaseAgent):
         if not isinstance(issues, list):
             issues = [str(issues)]
 
+        risk_level = str(response.get("risk_level", "medium")).strip().lower()
+        if risk_level not in {"low", "medium", "high"}:
+            risk_level = "medium"
+
+        risk_score_raw = response.get("risk_score", 50)
+        try:
+            risk_score = float(risk_score_raw)
+        except Exception:
+            risk_score = 50.0
+        risk_score = max(0.0, min(100.0, risk_score))
+
+        risk_tags = response.get("risk_tags", [])
+        if not isinstance(risk_tags, list):
+            risk_tags = [str(risk_tags)]
+
         return ReviewResult(
             decision=decision,
             rationale=str(response.get("rationale", "")),
             issues=[str(item) for item in issues],
             improved_code=improved_code,
+            risk_level=risk_level,
+            risk_score=risk_score,
+            risk_tags=[str(item) for item in risk_tags],
         )
 
     def _review_stub(self, problem: Problem, run_result: RunResult) -> ReviewResult:
         if run_result.all_passed:
             return ReviewResult(
                 decision="accept",
-                rationale="All local tests passed; keep current solution.",
+                rationale="全部样例通过，当前实现可接受。",
                 issues=[],
                 improved_code=None,
+                risk_level="low",
+                risk_score=12.0,
+                risk_tags=["样例通过", "复杂度可控"],
             )
 
         issues = [
-            "Some test cases failed.",
-            "Edge-case handling may be incomplete.",
+            "存在样例未通过，正确性不足。",
+            "建议补充边界条件测试并重审逻辑。",
         ]
 
         if problem.slug == "two-sum":
             improved_code = """def two_sum(nums: list[int], target: int) -> list[int]:
-    mapping = {}
+    index_map = {}
     for idx, value in enumerate(nums):
-        complement = target - value
-        if complement in mapping:
-            return [mapping[complement], idx]
-        mapping[value] = idx
+        need = target - value
+        if need in index_map:
+            return [index_map[need], idx]
+        index_map[value] = idx
     return []
 """
         elif problem.slug == "valid-parentheses":
@@ -76,15 +97,15 @@ class ReviewerAgent(BaseAgent):
 """
         elif problem.slug == "binary-search":
             improved_code = """def search(nums: list[int], target: int) -> int:
-    lo, hi = 0, len(nums) - 1
-    while lo <= hi:
-        mid = lo + (hi - lo) // 2
+    left, right = 0, len(nums) - 1
+    while left <= right:
+        mid = left + (right - left) // 2
         if nums[mid] == target:
             return mid
         if nums[mid] < target:
-            lo = mid + 1
+            left = mid + 1
         else:
-            hi = mid - 1
+            right = mid - 1
     return -1
 """
         else:
@@ -92,7 +113,10 @@ class ReviewerAgent(BaseAgent):
 
         return ReviewResult(
             decision="revise" if improved_code else "accept",
-            rationale="Generated a safer revision due to failing tests." if improved_code else "No safe revision available.",
+            rationale="检测到失败用例，生成更稳妥版本用于二次验证。" if improved_code else "未能生成更优回退代码。",
             issues=issues,
             improved_code=improved_code,
+            risk_level="high" if improved_code else "medium",
+            risk_score=78.0 if improved_code else 55.0,
+            risk_tags=["样例失败", "需修复"],
         )

@@ -3,48 +3,75 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .config import load_settings
+from .config import Settings, load_settings
 from .orchestrator import MultiAgentOrchestrator
 
 
+def _apply_overrides(settings: Settings, profiles: str | None, rag_top_k: int | None) -> Settings:
+    if profiles:
+        parsed = [item.strip().lower() for item in profiles.split(",") if item.strip()]
+        if parsed:
+            settings.solver_profiles = parsed
+    if rag_top_k is not None and rag_top_k > 0:
+        settings.rag_top_k = rag_top_k
+    return settings
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="leetcode-multi-agent CLI")
+    parser = argparse.ArgumentParser(description="leetcode-multi-agent 命令行")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run_parser = sub.add_parser("run", help="Run one problem")
+    run_parser = sub.add_parser("run", help="运行单题")
     run_parser.add_argument("--problem", required=True, type=Path)
     run_parser.add_argument("--backend", choices=["stub", "openai"], default=None)
     run_parser.add_argument("--model", default=None)
+    run_parser.add_argument("--profiles", default=None, help="覆盖默认 solver profiles，例如 baseline,optimized,conservative")
+    run_parser.add_argument("--rag-top-k", type=int, default=None)
 
-    run_all_parser = sub.add_parser("run-all", help="Run all problems in a directory")
+    run_all_parser = sub.add_parser("run-all", help="批量运行题目目录")
     run_all_parser.add_argument("--problems-dir", type=Path, default=Path("examples/problems"))
     run_all_parser.add_argument("--backend", choices=["stub", "openai"], default=None)
     run_all_parser.add_argument("--model", default=None)
+    run_all_parser.add_argument("--profiles", default=None, help="覆盖默认 solver profiles")
+    run_all_parser.add_argument("--rag-top-k", type=int, default=None)
 
-    list_parser = sub.add_parser("list-runs", help="List recent runs from SQLite")
+    list_parser = sub.add_parser("list-runs", help="查看最近运行记录")
     list_parser.add_argument("--limit", type=int, default=20)
+
+    trend_parser = sub.add_parser("score-trend", help="查看复盘评分趋势")
+    trend_parser.add_argument("--limit", type=int, default=30)
 
     return parser
 
 
-def run_one(problem: Path, backend: str | None, model: str | None) -> int:
+def run_one(problem: Path, backend: str | None, model: str | None, profiles: str | None, rag_top_k: int | None) -> int:
     settings = load_settings(backend_override=backend, model_override=model)
+    settings = _apply_overrides(settings, profiles=profiles, rag_top_k=rag_top_k)
     orchestrator = MultiAgentOrchestrator(settings)
     summary = orchestrator.run_problem(problem)
     print(
         f"[RUN] slug={summary.slug} backend={summary.backend}/{summary.model} "
-        f"pass={summary.final_pass_count}/{summary.total_tests} output={summary.output_dir}"
+        f"pass={summary.final_pass_count}/{summary.total_tests} "
+        f"winner={summary.winner_solver_id} vote={summary.winner_vote_total} "
+        f"output={summary.output_dir}"
     )
     return 0 if summary.final_passed else 1
 
 
-def run_all(problems_dir: Path, backend: str | None, model: str | None) -> int:
+def run_all(
+    problems_dir: Path,
+    backend: str | None,
+    model: str | None,
+    profiles: str | None,
+    rag_top_k: int | None,
+) -> int:
     settings = load_settings(backend_override=backend, model_override=model)
+    settings = _apply_overrides(settings, profiles=profiles, rag_top_k=rag_top_k)
     orchestrator = MultiAgentOrchestrator(settings)
 
     problem_files = sorted(problems_dir.glob("*.json"))
     if not problem_files:
-        print(f"No problem json files found under: {problems_dir}")
+        print(f"未在目录中找到题目 JSON: {problems_dir}")
         return 1
 
     failed = 0
@@ -52,7 +79,8 @@ def run_all(problems_dir: Path, backend: str | None, model: str | None) -> int:
         summary = orchestrator.run_problem(problem_file)
         print(
             f"[RUN] slug={summary.slug} backend={summary.backend}/{summary.model} "
-            f"pass={summary.final_pass_count}/{summary.total_tests} output={summary.output_dir}"
+            f"pass={summary.final_pass_count}/{summary.total_tests} "
+            f"winner={summary.winner_solver_id} vote={summary.winner_vote_total}"
         )
         if not summary.final_passed:
             failed += 1
@@ -66,7 +94,7 @@ def list_runs(limit: int) -> int:
     orchestrator = MultiAgentOrchestrator(settings)
     rows = orchestrator.storage.list_recent_runs(limit=limit)
     if not rows:
-        print("No runs found.")
+        print("暂无运行记录。")
         return 0
 
     for row in rows:
@@ -78,16 +106,51 @@ def list_runs(limit: int) -> int:
     return 0
 
 
+def score_trend(limit: int) -> int:
+    settings = load_settings()
+    orchestrator = MultiAgentOrchestrator(settings)
+    rows = orchestrator.storage.list_score_trend(limit=limit)
+    if not rows:
+        print("暂无评分趋势数据。")
+        return 0
+
+    for row in rows:
+        print(
+            f"{row['created_at']} run_id={row['run_id']} slug={row['slug']} "
+            f"solver={row['solver_id']} score={row['score_total']} "
+            f"vote={row['vote_total']} pass={row['pass']}"
+        )
+    return 0
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
 
     if args.command == "run":
-        raise SystemExit(run_one(problem=args.problem, backend=args.backend, model=args.model))
+        raise SystemExit(
+            run_one(
+                problem=args.problem,
+                backend=args.backend,
+                model=args.model,
+                profiles=args.profiles,
+                rag_top_k=args.rag_top_k,
+            )
+        )
     if args.command == "run-all":
-        raise SystemExit(run_all(problems_dir=args.problems_dir, backend=args.backend, model=args.model))
+        raise SystemExit(
+            run_all(
+                problems_dir=args.problems_dir,
+                backend=args.backend,
+                model=args.model,
+                profiles=args.profiles,
+                rag_top_k=args.rag_top_k,
+            )
+        )
     if args.command == "list-runs":
         raise SystemExit(list_runs(limit=args.limit))
+    if args.command == "score-trend":
+        raise SystemExit(score_trend(limit=args.limit))
 
     parser.print_help()
     raise SystemExit(1)

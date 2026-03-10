@@ -17,9 +17,28 @@ class Settings:
     timeout_seconds: float = 8.0
     api_timeout_seconds: float = 60.0
     api_max_retries: int = 1
+    solver_profiles: list[str] | tuple[str, ...] = ("baseline", "optimized", "conservative")
+    max_solver_workers: int = 3
+    rag_top_k: int = 3
+    enable_rag: bool = True
+    trend_window: int = 30
     data_dir: Path = Path("data")
     outputs_dir: Path = Path("outputs")
     db_path: Path = Path("data/practice.db")
+
+
+def _parse_profiles(raw: str) -> list[str]:
+    profiles = [item.strip() for item in raw.split(",") if item.strip()]
+    if not profiles:
+        return ["baseline"]
+    return profiles
+
+
+def _parse_bool(raw: str, default: bool = True) -> bool:
+    value = raw.strip().lower()
+    if not value:
+        return default
+    return value in {"1", "true", "yes", "on", "y"}
 
 
 def load_settings(backend_override: str | None = None, model_override: str | None = None) -> Settings:
@@ -38,6 +57,11 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
         timeout_seconds=float(os.getenv("LMA_TIMEOUT_SECONDS", "8")),
         api_timeout_seconds=float(os.getenv("LMA_API_TIMEOUT_SECONDS", "60")),
         api_max_retries=int(os.getenv("LMA_API_MAX_RETRIES", "1")),
+        solver_profiles=_parse_profiles(os.getenv("LMA_SOLVER_PROFILES", "baseline,optimized,conservative")),
+        max_solver_workers=int(os.getenv("LMA_MAX_SOLVER_WORKERS", "3")),
+        rag_top_k=int(os.getenv("LMA_RAG_TOP_K", "3")),
+        enable_rag=_parse_bool(os.getenv("LMA_ENABLE_RAG", "1"), default=True),
+        trend_window=int(os.getenv("LMA_TREND_WINDOW", "30")),
         data_dir=data_dir,
         outputs_dir=outputs_dir,
         db_path=db_path,
