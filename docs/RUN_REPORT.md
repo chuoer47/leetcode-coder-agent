@@ -1,80 +1,100 @@
-# Run Report
+# 运行报告
 
-## Environment
+## 验证环境
 
-- Date: 2026-03-10
-- Python: 3.13.3
-- Virtualenv: `.venv`
-- Installed with: `pip install -e '.[dev]'`
+- 日期：2026-03-11
+- Python：3.13.3
+- 虚拟环境：`.venv_stage2`
+- 安装命令：`python -m pip install -e '.[dev]'`
 
-## Test Validation
+## 一、测试验证
 
-Command:
-
-```bash
-pytest -q
-```
-
-Result:
-
-- `3 passed`
-
-## Stub Backend End-to-End
-
-Command:
+执行：
 
 ```bash
-leetcode-ma run-all --problems-dir examples/problems --backend stub
+python -m pytest -q
 ```
 
-Result:
+结果：
 
-- `binary-search`: `4/4`
-- `two-sum`: `4/4`
-- `valid-parentheses`: `5/5`
-- Total failed problems: `0`
+- `4 passed`
 
-Artifacts generated:
+## 二、第二阶段能力验证（stub）
 
-- `outputs/binary-search/20260310_223717_binary-search/`
-- `outputs/two-sum/20260310_223717_two-sum/`
-- `outputs/valid-parentheses/20260310_223717_valid-parentheses/`
-
-## OpenAI-Compatible (Qwen) Validation
-
-Preparation:
-
-- Copied env file from `/home/amax01/lingchen/xjtu_rag/.env` to project `.env`.
-- Variables detected and used:
-  - `LLM_API_KEY`
-  - `LLM_MODEL_ID`
-  - `LLM_BASE_URL`
-
-Command:
+执行：
 
 ```bash
-leetcode-ma run --problem examples/problems/valid_parentheses.json --backend openai
+python -m leetcode_multi_agent.cli run-all --problems-dir examples/problems --backend stub
 ```
 
-Observed model:
+结果：
 
-- `qwen3.5-plus`
+- `binary-search`：`4/4`，winner=`solver-baseline`，vote=`95.85`
+- `two-sum`：`4/4`，winner=`solver-baseline`，vote=`94.2`
+- `valid-parentheses`：`5/5`，winner=`solver-baseline`，vote=`94.2`
+- 总失败题数：`0`
 
-Result (full OpenAI path):
+验证点：
 
-- `valid-parentheses`: `5/5`
-- Artifact:
-  - `outputs/valid-parentheses/20260310_223951_valid-parentheses/`
+- 并行多 Solver 生效（`baseline/optimized/conservative` 均有候选记录）。
+- 投票选优生效（复杂度较低方案稳定获胜）。
+- 产物中含候选对比与投票细节。
 
-Additional reliability check (OpenAI timeout fallback):
+示例产物目录：
 
-- Artifact:
-  - `outputs/valid-parentheses/20260310_224507_valid-parentheses/`
-- This run recorded timeout warnings and completed via automatic stub fallback.
+- `outputs/two-sum/20260311_001659_two-sum/`
+- `outputs/two-sum/20260311_001659_two-sum/candidates/solver-baseline/`
+- `outputs/two-sum/20260311_001659_two-sum/candidates/solver-conservative/`
 
-## Reliability Enhancements Added During Validation
+## 三、RAG 记忆检索验证
 
-- Added API timeout control (`LMA_API_TIMEOUT_SECONDS`).
-- Added API retry control (`LMA_API_MAX_RETRIES`).
-- Added automatic stub fallback if OpenAI-compatible request fails or times out.
-- Fallback warnings are persisted in `run_summary.json` for traceability.
+观察点：
+
+- 在后续题目运行中，`run_summary.json` 的 `retrieved_memories` 非空。
+- 检索结果包含历史模板卡片、反思、错误模式与触发信号。
+
+示例：
+
+- `outputs/two-sum/20260311_001659_two-sum/run_summary.json`
+- 其中 `retrieved_memories` 命中历史 `binary-search` 记忆条目。
+
+## 四、复盘评分趋势验证
+
+执行：
+
+```bash
+python -m leetcode_multi_agent.cli score-trend --limit 10
+```
+
+结果示例：
+
+- `binary-search`：score=`96.06` vote=`95.85`
+- `two-sum`：score=`94.0` vote=`94.2`
+- `valid-parentheses`：score=`94.0` vote=`94.2`
+
+说明：
+
+- 趋势数据来自 `scorecards` 表（仅统计获胜候选）。
+
+## 五、OpenAI 兼容链路验证（Qwen）
+
+执行：
+
+```bash
+LMA_API_TIMEOUT_SECONDS=20 LMA_API_MAX_RETRIES=0 \
+python -m leetcode_multi_agent.cli run \
+  --problem examples/problems/valid_parentheses.json \
+  --backend openai \
+  --profiles baseline
+```
+
+结果：
+
+- `valid-parentheses`：`5/5`
+- winner=`solver-baseline`
+- 输出目录：`outputs/valid-parentheses/20260311_001752_valid-parentheses/`
+
+补充说明：
+
+- 本次运行中，`Solver/Reviewer` 出现超时并自动回退到 `stub`，流程仍完整结束。
+- 回退信息已记录在该次 `run_summary.json` 的 `candidates[].warnings`。

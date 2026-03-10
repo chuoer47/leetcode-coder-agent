@@ -1,89 +1,84 @@
-# Development Log
+# 开发日志
 
-## 2026-03-10
+## 2026-03-10（第一阶段）
 
-### Stage 1 - Project Bootstrap
+### 阶段目标
 
-- Created project structure for:
-  - source modules
-  - sample problems
-  - tests
-  - docs
-  - outputs/data directories
-- Added package metadata (`pyproject.toml`) and env template.
-- Defined documentation skeleton:
-  - architecture
-  - usage
-  - development log
+- 搭建可运行的最小多智能体刷题闭环。
+- 支持 `Solver -> Reviewer -> NoteWriter` 串行流程。
+- 支持本地样例执行、结果落盘、SQLite 记录。
 
-### Stage 2 - Implementation Plan
+### 完成内容
 
-- Implement core workflow with 3 agents:
-  - `SolverAgent`
-  - `ReviewerAgent`
-  - `NoteWriterAgent`
-- Implement runtime components:
-  - OpenAI-compatible backend
-  - deterministic stub backend
-  - subprocess-based code runner
-  - SQLite persistence
-  - CLI entrypoint
-- Add sample algorithm problems and run end-to-end validation.
+- 初始化项目结构：`src / examples / tests / docs / outputs / data`。
+- 实现核心模块：
+  - 配置加载 `config.py`
+  - LLM 适配 `llm.py`
+  - 运行编排 `orchestrator.py`
+  - 本地执行器 `tools/code_runner.py`
+  - 存储层 `storage.py`
+  - 命令行入口 `cli.py`
+- 增加 3 道示例题：
+  - `two_sum.json`
+  - `valid_parentheses.json`
+  - `binary_search.json`
+- 增加测试：
+  - `test_code_runner.py`
+  - `test_orchestrator_stub.py`
+- 完成首轮验证：`stub` 全题跑通，`openai` 兼容模式可运行。
 
-### Stage 3 - Core Implementation
+### 第一阶段问题修复
 
-- Added package + runtime files:
-  - `src/leetcode_multi_agent/config.py`
-  - `src/leetcode_multi_agent/models.py`
-  - `src/leetcode_multi_agent/llm.py`
-  - `src/leetcode_multi_agent/prompts.py`
-  - `src/leetcode_multi_agent/orchestrator.py`
-  - `src/leetcode_multi_agent/storage.py`
-  - `src/leetcode_multi_agent/cli.py`
-- Added agents:
-  - `src/leetcode_multi_agent/agents/solver.py`
-  - `src/leetcode_multi_agent/agents/reviewer.py`
-  - `src/leetcode_multi_agent/agents/note_writer.py`
-- Added tool layer:
-  - `src/leetcode_multi_agent/tools/code_runner.py`
+- 修复 `two_sum` 样例中“多解导致误判”的问题。
+- 增加 OpenAI 请求超时与重试参数。
+- 增加 LLM 失败时自动回退到 `stub` 的稳定性策略。
 
-### Stage 4 - Samples + Tests
+## 2026-03-11（第二阶段）
 
-- Added 3 sample LeetCode-style problems:
-  - `examples/problems/two_sum.json`
-  - `examples/problems/valid_parentheses.json`
-  - `examples/problems/binary_search.json`
-- Added tests:
-  - `tests/test_code_runner.py`
-  - `tests/test_orchestrator_stub.py`
+### 阶段目标
 
-### Stage 5 - Debugging Notes
+- 完成并行多 Solver、投票选优、RAG 记忆检索、复盘评分体系。
+- 将第一阶段文档和关键注释统一改为中文。
 
-- Initial failure:
-  - `two_sum` sample had multiple valid answers in one case, causing false negative.
-  - Fixed by replacing that case with a unique-solution input.
-- Improved compatibility:
-  - Added API timeout and retry controls in config and backend:
-    - `LMA_API_TIMEOUT_SECONDS`
-    - `LMA_API_MAX_RETRIES`
-- Added resilience:
-  - When `openai` backend errors or times out, orchestrator now falls back to stub agents and still completes run.
-  - Fallback reasons are persisted to `run_summary.json` warnings.
-- Minor cleanup:
-  - switched SQLite timestamps to timezone-aware UTC format.
+### 关键改造
 
-### Stage 6 - Validation Commands
+1. 并行多 Solver
+- 在配置中新增：
+  - `LMA_SOLVER_PROFILES`
+  - `LMA_MAX_SOLVER_WORKERS`
+- 编排器并发执行多个 profile 候选解。
+- 每个候选独立执行、独立评审、独立评分。
 
-- Environment setup:
-  - `python3 -m venv .venv`
-  - `pip install -e '.[dev]'`
-- Tests:
-  - `pytest -q` -> `3 passed`
-- Stub end-to-end:
-  - `leetcode-ma run-all --problems-dir examples/problems --backend stub`
-  - Result: `3/3` problems fully passed.
-- OpenAI-compatible (Qwen) validation:
-  - `.env` copied from `/home/amax01/lingchen/xjtu_rag/.env`
-  - `leetcode-ma run --problem examples/problems/valid_parentheses.json --backend openai`
-  - Result: passed (`5/5`) with model `qwen3.5-plus`.
-  - Extra resilience run confirmed timeout fallback behavior and warning persistence.
+2. 投票选优
+- 新增 `scoring.py`：
+  - 投票总分 = 正确性40 + 复杂度20 + 风险20 + 简洁10 + 稳定10。
+- 新增 Tie-Break：
+  1. 通过用例数
+  2. 效率分
+  3. 代码长度
+
+3. RAG 题型记忆检索
+- `storage.py` 新增 `memories` 表。
+- 运行前按关键词重叠检索 `top-k` 历史记忆。
+- 运行后自动将模板、反思、触发信号写回记忆库。
+
+4. 复盘评分体系
+- 新增四维评分卡（0-100）：
+  - 正确性
+  - 效率
+  - 稳健性
+  - 可读性
+- 新增 `scorecards` 表记录每个候选与赢家分数。
+- CLI 新增 `score-trend` 查看趋势。
+
+5. 中文化重写
+- 重写中文文档：`README / ARCHITECTURE / USAGE / RUN_REPORT`。
+- 将第二阶段新增注释与说明统一为中文。
+- 后续阶段文档继续使用中文维护。
+
+### 第二阶段验证结论
+
+- 单元测试通过：`4 passed`。
+- `stub` 模式：3 道样例题全部通过，且稳定选出 `solver-baseline`。
+- `openai` 模式：链路可运行；超时时可自动回退并完成流程。
+- 输出中已包含：候选对比、投票明细、评分卡、检索命中、趋势快照。
