@@ -60,11 +60,17 @@ Observed model:
 
 - `qwen3.5-plus`
 
-Result:
+Result (full OpenAI path):
 
 - `valid-parentheses`: `5/5`
 - Artifact:
+  - `outputs/valid-parentheses/20260310_223951_valid-parentheses/`
+
+Additional reliability check (OpenAI timeout fallback):
+
+- Artifact:
   - `outputs/valid-parentheses/20260310_224507_valid-parentheses/`
+- This run recorded timeout warnings and completed via automatic stub fallback.
 
 ## Reliability Enhancements Added During Validation
 

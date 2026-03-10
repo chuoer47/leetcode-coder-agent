@@ -86,3 +86,4 @@
   - `.env` copied from `/home/amax01/lingchen/xjtu_rag/.env`
   - `leetcode-ma run --problem examples/problems/valid_parentheses.json --backend openai`
   - Result: passed (`5/5`) with model `qwen3.5-plus`.
+  - Extra resilience run confirmed timeout fallback behavior and warning persistence.
