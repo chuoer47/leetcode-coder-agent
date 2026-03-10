@@ -1,0 +1,30 @@
+{
+  "slug": "two-sum",
+  "title": "Two Sum",
+  "description": "Given an integer array nums and an integer target, return indices of the two numbers such that they add up to target.",
+  "function_name": "two_sum",
+  "signature": "def two_sum(nums: list[int], target: int) -> list[int]:",
+  "constraints": [
+    "2 <= nums.length <= 10^4",
+    "-10^9 <= nums[i] <= 10^9",
+    "Exactly one valid answer exists"
+  ],
+  "tests": [
+    {
+      "input": {"nums": [2, 7, 11, 15], "target": 9},
+      "expected": [0, 1]
+    },
+    {
+      "input": {"nums": [3, 2, 4], "target": 6},
+      "expected": [1, 2]
+    },
+    {
+      "input": {"nums": [3, 3], "target": 6},
+      "expected": [0, 1]
+    },
+    {
+      "input": {"nums": [1, 5, 11, 15], "target": 6},
+      "expected": [0, 1]
+    }
+  ]
+}

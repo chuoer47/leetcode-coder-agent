@@ -1,0 +1,30 @@
+{
+  "slug": "binary-search",
+  "title": "Binary Search",
+  "description": "Given a sorted array of integers nums and an integer target, write a function to search target in nums.",
+  "function_name": "search",
+  "signature": "def search(nums: list[int], target: int) -> int:",
+  "constraints": [
+    "n == nums.length",
+    "1 <= n <= 10^4",
+    "nums is sorted in ascending order"
+  ],
+  "tests": [
+    {
+      "input": {"nums": [-1, 0, 3, 5, 9, 12], "target": 9},
+      "expected": 4
+    },
+    {
+      "input": {"nums": [-1, 0, 3, 5, 9, 12], "target": 2},
+      "expected": -1
+    },
+    {
+      "input": {"nums": [1], "target": 1},
+      "expected": 0
+    },
+    {
+      "input": {"nums": [1, 3, 5, 7, 9], "target": 7},
+      "expected": 3
+    }
+  ]
+}

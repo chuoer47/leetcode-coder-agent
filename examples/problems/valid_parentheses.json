@@ -1,0 +1,33 @@
+{
+  "slug": "valid-parentheses",
+  "title": "Valid Parentheses",
+  "description": "Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input string is valid.",
+  "function_name": "is_valid",
+  "signature": "def is_valid(s: str) -> bool:",
+  "constraints": [
+    "1 <= s.length <= 10^4",
+    "s consists of parentheses only"
+  ],
+  "tests": [
+    {
+      "input": {"s": "()"},
+      "expected": true
+    },
+    {
+      "input": {"s": "()[]{}"},
+      "expected": true
+    },
+    {
+      "input": {"s": "(]"},
+      "expected": false
+    },
+    {
+      "input": {"s": "([)]"},
+      "expected": false
+    },
+    {
+      "input": {"s": "{[]}"},
+      "expected": true
+    }
+  ]
+}
