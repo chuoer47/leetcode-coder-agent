@@ -112,6 +112,7 @@ leetcode-ma run --problem examples/problems/two_sum.json --backend openai
 
 - 同命令执行中不再出现“超时触发 fallback”的日志模式。
 - 若模型本身生成慢导致超时，将直接抛出单次失败，不再放大等待时间。
+- 人工压测（`LMA_API_TIMEOUT_SECONDS=1`）时，仅出现 `llm.error(APITimeoutError)`，未出现 `llm.request.fallback`。
 
 ## 7) LeetCode 拉题 + 归一化 + 缓存（atoi）
 
