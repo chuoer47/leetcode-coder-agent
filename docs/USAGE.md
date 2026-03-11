@@ -54,6 +54,18 @@ cp .env.example .env
 - `LMA_API_TIMEOUT_SECONDS`
 - `LMA_API_MAX_RETRIES`
 
+### 2.6 日志配置
+
+- `LMA_LOG_LEVEL`：日志级别（`DEBUG/INFO/WARNING/ERROR`）
+- `LMA_LOG_FORMAT`：输出方式（`console/json/both`）
+- `LMA_LOG_DIR`：进程日志目录（默认 `data/logs`）
+- `LMA_LOG_JSONL_PER_RUN`：是否写运行级 JSONL（默认 `1`）
+- `LMA_LOG_PROMPT_MODE`：Prompt 记录模式（`off/hash/preview`）
+- `LMA_LOG_CODE_MODE`：模型响应记录模式（`off/hash/preview`）
+- `LMA_LOG_MAX_BYTES`：`app.log` 单文件滚动上限
+- `LMA_LOG_BACKUP_COUNT`：滚动备份数量
+- `LMA_LOG_PREVIEW_CHARS`：`preview` 模式截断长度
+
 ## 3. 命令
 
 ### 3.1 单题运行
@@ -99,6 +111,18 @@ leetcode-ma list-runs --limit 20
 leetcode-ma score-trend --limit 30
 ```
 
+### 3.8 开启调试日志
+
+```bash
+leetcode-ma run --problem examples/problems/binary_search.json --backend openai --profiles baseline --max-test-rounds 0 --debug
+```
+
+调试时建议先保持串行：
+
+```bash
+LMA_SERIAL_LLM_CALLS=1
+```
+
 ## 4. 输出工件说明
 
 每次运行目录：`outputs/<slug>/<run_id>/`
@@ -106,6 +130,7 @@ leetcode-ma score-trend --limit 30
 关键文件：
 
 - `run_summary.json`：流程摘要（含协议版本与调用模式）
+- `logs/run.jsonl`：结构化运行事件日志（协议 `v1`）
 - `test_rounds`：赢家扩展测试轮次
 - `score_agent.json`：评分 Agent 输出
 - `candidates/<solver_id>/test_rounds.json`：候选闭环明细

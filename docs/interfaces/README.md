@@ -8,6 +8,7 @@
 - `scoring_contract.md`：规则评分、ScoreAgent、融合协议
 - `runner_contract.md`：代码执行与测试生成脚本执行协议
 - `storage_schema.md`：SQLite 存储结构与字段定义
+- `logging_contract.md`：结构化日志事件协议
 
 约束：
 

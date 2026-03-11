@@ -71,6 +71,17 @@
 - `scorecards`
 - `memories`
 
+### 6. 日志层
+
+文件：`src/leetcode_multi_agent/logging_utils.py`
+
+能力：
+
+- 控制台日志 + `data/logs/app.log` 滚动日志。
+- 运行级结构化事件日志：`outputs/<slug>/<run_id>/logs/run.jsonl`。
+- 统一事件字段（`schema_version=v1`），支持 `run/candidate/agent/llm` 链路追踪。
+- 支持 Prompt/响应的 `off/hash/preview` 记录模式，默认脱敏记录。
+
 ## 主流程（含闭环）
 
 1. 读取题目。
@@ -85,6 +96,7 @@
 10. 候选投票选优。
 11. 写笔记与记忆入库。
 12. 落盘工件与数据库记录。
+13. 输出运行级结构化日志，支持按 `run_id` 调试追踪。
 
 ## 串行/并行 LLM 调用策略
 

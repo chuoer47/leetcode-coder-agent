@@ -24,3 +24,4 @@
 - `testagent_output`
 - `reviewer_decision`
 - `score_response`
+- `run_log_event`

@@ -73,3 +73,44 @@
 - 测试：`python -m pytest -q` 通过。
 - `stub` 端到端：`run-all` 通过。
 - `openai` 兼容链路：可运行，超时时按回退策略完成。
+
+## 2026-03-11（第二阶段日志增强）
+
+### 改造目标
+
+- 建立统一日志工具，支持快速定位 OpenAI/Qwen 调用与闭环阶段问题。
+- 将日志协议纳入 `v1` 接口体系。
+
+### 本次改造完成内容
+
+1. 日志工具与配置
+- 新增模块：`src/leetcode_multi_agent/logging_utils.py`。
+- 支持控制台日志 + 滚动文件 `data/logs/app.log`。
+- 支持运行级 JSONL：`outputs/<slug>/<run_id>/logs/run.jsonl`。
+- 新增配置：`LMA_LOG_LEVEL / LMA_LOG_FORMAT / LMA_LOG_*`。
+
+2. 主流程埋点
+- 编排器新增关键事件：
+  - `run.start/end`
+  - `candidate.start/end`
+  - `agent.*.start/end`
+  - `fallback.stub.used`
+  - `test.exec.*`
+- 日志事件包含 `run_id`、`candidate_id`、`round`、`duration_ms` 等上下文。
+
+3. LLM 链路埋点
+- OpenAI 兼容后端新增：
+  - `llm.request`
+  - `llm.request.fallback`
+  - `llm.response`
+  - `llm.error`
+  - `llm.parse_error`
+- 支持 Prompt/响应的 `off/hash/preview` 记录模式。
+
+4. CLI 调试能力
+- `run` / `run-all` 新增 `--debug`，可直接提升到 `DEBUG` 级日志。
+
+5. 文档与测试
+- 新增接口文档：`docs/interfaces/logging_contract.md`。
+- `README`、`USAGE`、`ARCHITECTURE` 已补日志说明。
+- 测试新增日志工件断言（`run.jsonl` 存在且含 `run.start/run.end`）。

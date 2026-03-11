@@ -82,3 +82,25 @@ python -m leetcode_multi_agent.cli run \
 
 - 在超时场景下，系统会自动回退 stub 并继续完成。
 - 回退信息写入 `run_summary.json -> candidates[].warnings`。
+
+## 6) 日志链路验证
+
+执行：
+
+```bash
+python -m leetcode_multi_agent.cli run \
+  --problem examples/problems/binary_search.json \
+  --backend stub \
+  --profiles baseline \
+  --max-test-rounds 1 \
+  --debug
+```
+
+验证点：
+
+- 控制台可见阶段事件：`run.start -> candidate.start -> agent.* -> run.end`。
+- 输出目录存在：`logs/run.jsonl`。
+- `run.jsonl` 至少包含：
+  - `run.start`
+  - `run.end`
+  - `fallback.stub.used`（仅当出现回退时）

@@ -100,6 +100,18 @@ leetcode-ma list-runs --limit 20
 leetcode-ma score-trend --limit 30
 ```
 
+## 日志与调试
+
+- 默认日志级别：`INFO`，可改为 `DEBUG`。
+- 控制台日志 + 滚动文件：`data/logs/app.log`。
+- 每次运行结构化日志：`outputs/<slug>/<run_id>/logs/run.jsonl`。
+
+调试建议命令：
+
+```bash
+leetcode-ma run --problem examples/problems/binary_search.json --backend openai --profiles baseline --max-test-rounds 0 --debug
+```
+
 ## 输出产物
 
 每次运行目录：`outputs/<slug>/<run_id>/`
@@ -111,6 +123,7 @@ leetcode-ma score-trend --limit 30
 - `scorecard.json` / `vote.json`
 - `score_rule.json` / `vote_rule.json`
 - `score_agent.json`
+- `logs/run.jsonl`（结构化事件日志）
 - `note.md` / `note.json`
 - `candidates/<solver_id>/...`（每个候选及测试轮次明细）
 
