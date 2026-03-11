@@ -8,5 +8,6 @@ __pycache__/
 
 data/*.db
 data/logs/
+data/leetcode/
 outputs/*
 !outputs/.gitkeep

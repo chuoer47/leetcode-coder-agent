@@ -6,7 +6,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from openai import OpenAI
+from openai import BadRequestError, OpenAI, UnprocessableEntityError
 
 from .logging_utils import EventLogger, sanitize_text_snapshot
 
@@ -124,6 +124,8 @@ class OpenAICompatibleBackend(BaseLLMBackend):
                 )
                 format_mode = "json_object"
             except Exception as exc:
+                if not self._should_retry_without_response_format(exc):
+                    raise
                 self._emit_event(
                     "llm.request.fallback",
                     level="WARNING",
@@ -186,3 +188,8 @@ class OpenAICompatibleBackend(BaseLLMBackend):
             )
             raise LLMError(f"Failed to parse model JSON output: {content}") from exc
 
+    @staticmethod
+    def _should_retry_without_response_format(exc: Exception) -> bool:
+        # 仅当服务明确不支持 response_format 时才降级重试。
+        # 对超时/网络错误不做二次请求，避免将一次失败放大为双倍等待。
+        return isinstance(exc, (BadRequestError, UnprocessableEntityError))

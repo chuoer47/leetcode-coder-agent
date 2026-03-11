@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from .config import Settings, load_settings
+from .leetcode_sync import fetch_normalize_and_cache
 from .orchestrator import MultiAgentOrchestrator
 
 
@@ -64,6 +65,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     trend_parser = sub.add_parser("score-trend", help="查看复盘评分趋势")
     trend_parser.add_argument("--limit", type=int, default=30)
+
+    fetch_parser = sub.add_parser("fetch-leetcode", help="从 leetcode.cn 拉题并归一化缓存")
+    fetch_parser.add_argument("--url", required=True, help="题目 URL 或 slug（例如 string-to-integer-atoi）")
+    fetch_parser.add_argument("--refresh", action="store_true", help="忽略缓存并重新拉取")
+    fetch_parser.add_argument("--timeout", type=float, default=30.0, help="拉题网络超时（秒）")
+    fetch_parser.add_argument("--cache-dir", type=Path, default=None, help="缓存目录，默认 data/leetcode")
+    fetch_parser.add_argument("--output", type=Path, default=None, help="归一化题目输出路径（可选）")
 
     return parser
 
@@ -177,6 +185,30 @@ def score_trend(limit: int) -> int:
     return 0
 
 
+def fetch_leetcode(
+    url: str,
+    refresh: bool,
+    timeout: float,
+    cache_dir: Path | None,
+    output: Path | None,
+) -> int:
+    settings = load_settings()
+    root = cache_dir or (settings.data_dir / "leetcode")
+    result = fetch_normalize_and_cache(
+        url_or_slug=url,
+        cache_dir=root,
+        refresh=refresh,
+        output_path=output,
+        timeout_seconds=timeout,
+    )
+    print(
+        f"[FETCH] slug={result.slug} title={result.title} tests={result.tests_count} "
+        f"cache={'hit' if result.cache_hit else 'miss'} "
+        f"raw={result.raw_path} normalized={result.normalized_path}"
+    )
+    return 0
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -213,6 +245,16 @@ def main() -> None:
         raise SystemExit(list_runs(limit=args.limit))
     if args.command == "score-trend":
         raise SystemExit(score_trend(limit=args.limit))
+    if args.command == "fetch-leetcode":
+        raise SystemExit(
+            fetch_leetcode(
+                url=args.url,
+                refresh=args.refresh,
+                timeout=args.timeout,
+                cache_dir=args.cache_dir,
+                output=args.output,
+            )
+        )
 
     parser.print_help()
     raise SystemExit(1)
