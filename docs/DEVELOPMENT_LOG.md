@@ -138,3 +138,53 @@
 3. 测试改造
 - 通过 `FakeBackend` 注入替代网络依赖，保证单测可稳定运行。
 - 保留日志工件断言与 RAG 回归断言。
+
+## 2026-03-11（任务修复：超时重试放大 + LeetCode 拉题归一化）
+
+### 任务背景
+
+1. 用户命令 `leetcode-ma run --problem examples/problems/two_sum.json --backend openai` 出现超时链路放大：
+   - `llm.request.fallback` 在超时场景被触发
+   - 单次超时后又发起第二次请求，导致总耗时放大
+2. 需要新增 `leetcode.cn` 拉题、归一化、本地缓存能力。
+
+### 修复与新增内容
+
+1. 超时放大修复（`src/leetcode_multi_agent/llm.py`）
+- 调整 fallback 逻辑：仅在 `BadRequestError/UnprocessableEntityError`（通常为 `response_format` 不支持）时，才降级重试无 `response_format` 请求。
+- `APITimeoutError`/网络错误不再触发二次请求，避免一次失败被放大为双倍等待。
+
+2. LeetCode 拉题与归一化
+- 新增模块：`src/leetcode_multi_agent/leetcode_sync.py`。
+- 新增 CLI 子命令：`fetch-leetcode`。
+- 支持：
+  - `leetcode.cn` URL/slug 解析
+  - GraphQL 拉题
+  - 题面 HTML 清洗
+  - `function_name/signature/constraints/tests` 归一化
+  - 原始响应与归一化对象缓存落盘
+- 缓存目录：
+  - `data/leetcode/raw/<slug>.raw.json`
+  - `data/leetcode/normalized/<slug>.json`
+
+3. 文档与接口
+- 新增接口文档：`docs/interfaces/leetcode_sync_contract.md`
+- `README` / `USAGE` 补充 `fetch-leetcode` 命令与缓存说明
+
+### 验证结果
+
+1. 单元测试
+- `python -m pytest -q` -> `7 passed`
+
+2. 用户命令复现与修复回归
+- 原命令已复现：
+  - 修复前：超时场景出现 `llm.request.fallback` + `llm.error`
+  - 修复后：不再出现超时触发的 `llm.request.fallback`（仅保留一次失败链路）
+
+3. `atoi` 完整流程测试
+- 拉题归一化：
+  - `leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/ --refresh`
+  - 输出：`tests=5`，落盘 `raw + normalized`
+- 运行验证：
+  - `python -m leetcode_multi_agent.cli run --problem data/leetcode/normalized/string-to-integer-atoi.json --backend openai --profiles baseline --max-test-rounds 0 --debug`
+  - 结果：`pass=5/5`

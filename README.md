@@ -111,6 +111,12 @@ leetcode-ma list-runs --limit 20
 leetcode-ma score-trend --limit 30
 ```
 
+- 拉取并归一化 leetcode.cn 题目：
+
+```bash
+leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/
+```
+
 ## 日志与调试
 
 - 默认日志级别：`INFO`，可改为 `DEBUG`。
@@ -137,6 +143,11 @@ leetcode-ma run --problem examples/problems/binary_search.json --backend openai 
 - `logs/run.jsonl`（结构化事件日志）
 - `note.md` / `note.json`
 - `candidates/<solver_id>/...`（每个候选及测试轮次明细）
+
+LeetCode 缓存目录：
+
+- `data/leetcode/raw/<slug>.raw.json`
+- `data/leetcode/normalized/<slug>.json`
 
 ## 文档
 

@@ -17,7 +17,7 @@ python -m pytest -q
 
 结果：
 
-- `5 passed`
+- `7 passed`
 
 ## 2) OpenAI 兼容链路（本地 Ollama Qwen）
 
@@ -88,3 +88,70 @@ python -m leetcode_multi_agent.cli run \
   - `run.end`
   - `llm.request`
   - `llm.response`
+
+## 6) 用户命令超时问题复盘（two-sum）
+
+用户命令：
+
+```bash
+leetcode-ma run --problem examples/problems/two_sum.json --backend openai
+```
+
+复现结果（修复前）：
+
+- 出现 `llm.request.fallback`（由 `APITimeoutError` 触发）
+- 随后再次请求并超时，形成超时链路放大
+
+修复内容：
+
+- 调整 `llm.py` 中 fallback 策略：
+  - 仅在 `BadRequestError/UnprocessableEntityError` 时回退到无 `response_format` 请求
+  - 超时/网络错误不再触发二次请求
+
+回归结果（修复后）：
+
+- 同命令执行中不再出现“超时触发 fallback”的日志模式。
+- 若模型本身生成慢导致超时，将直接抛出单次失败，不再放大等待时间。
+
+## 7) LeetCode 拉题 + 归一化 + 缓存（atoi）
+
+执行：
+
+```bash
+leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/ --refresh
+```
+
+结果：
+
+- `slug=string-to-integer-atoi`
+- `tests=5`
+- `cache=miss`
+- 原始缓存：`data/leetcode/raw/string-to-integer-atoi.raw.json`
+- 归一化缓存：`data/leetcode/normalized/string-to-integer-atoi.json`
+
+二次验证缓存命中：
+
+```bash
+leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/
+```
+
+结果：
+
+- `cache=hit`
+
+运行验证（使用归一化题目）：
+
+```bash
+python -m leetcode_multi_agent.cli run \
+  --problem data/leetcode/normalized/string-to-integer-atoi.json \
+  --backend openai \
+  --profiles baseline \
+  --max-test-rounds 0 \
+  --debug
+```
+
+结果：
+
+- `string-to-integer-atoi`: `5/5`
+- winner=`solver-baseline`
+- 输出目录：`outputs/string-to-integer-atoi/20260311_231630_065289_string-to-integer-atoi/`

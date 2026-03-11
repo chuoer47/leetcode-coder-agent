@@ -111,7 +111,19 @@ leetcode-ma list-runs --limit 20
 leetcode-ma score-trend --limit 30
 ```
 
-### 3.8 开启调试日志
+### 3.8 拉取并归一化 leetcode.cn 题目
+
+```bash
+leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/
+```
+
+强制刷新缓存：
+
+```bash
+leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/ --refresh
+```
+
+### 3.9 开启调试日志
 
 ```bash
 leetcode-ma run --problem examples/problems/binary_search.json --backend openai --profiles baseline --max-test-rounds 0 --debug
@@ -134,6 +146,11 @@ LMA_SERIAL_LLM_CALLS=1
 - `test_rounds`：赢家扩展测试轮次
 - `score_agent.json`：评分 Agent 输出
 - `candidates/<solver_id>/test_rounds.json`：候选闭环明细
+
+LeetCode 缓存目录：
+
+- `data/leetcode/raw/<slug>.raw.json`：原始 GraphQL 响应
+- `data/leetcode/normalized/<slug>.json`：归一化题目对象（可直接作为 `--problem` 输入）
 
 ## 5. 常见建议
 

@@ -82,6 +82,16 @@
 - 统一事件字段（`schema_version=v1`），支持 `run/candidate/agent/llm` 链路追踪。
 - 支持 Prompt/响应的 `off/hash/preview` 记录模式，默认脱敏记录。
 
+### 7. LeetCode 同步层
+
+文件：`src/leetcode_multi_agent/leetcode_sync.py`
+
+能力：
+
+- 从 `leetcode.cn` GraphQL 拉取题目原始数据。
+- 归一化为系统 `Problem` 可消费格式。
+- 本地缓存原始与归一化文件，支持增量复用。
+
 ## 主流程（含闭环）
 
 1. 读取题目。

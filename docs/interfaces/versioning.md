@@ -25,3 +25,4 @@
 - `reviewer_decision`
 - `score_response`
 - `run_log_event`
+- `leetcode_normalized_problem`
