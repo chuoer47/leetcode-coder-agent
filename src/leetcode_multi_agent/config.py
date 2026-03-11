@@ -30,6 +30,15 @@ class Settings:
     enable_score_agent: bool = True
     score_fusion_alpha: float = 0.6
     score_confidence_threshold: float = 0.65
+    log_level: str = "INFO"
+    log_format: str = "both"
+    log_dir: Path = Path("data/logs")
+    log_jsonl_per_run: bool = True
+    log_prompt_mode: str = "hash"
+    log_code_mode: str = "off"
+    log_max_bytes: int = 5_000_000
+    log_backup_count: int = 5
+    log_preview_chars: int = 160
     data_dir: Path = Path("data")
     outputs_dir: Path = Path("outputs")
     db_path: Path = Path("data/practice.db")
@@ -49,12 +58,22 @@ def _parse_bool(raw: str, default: bool = True) -> bool:
     return value in {"1", "true", "yes", "on", "y"}
 
 
+def _parse_choice(raw: str, default: str, choices: set[str]) -> str:
+    value = raw.strip().lower()
+    if not value:
+        return default
+    if value not in choices:
+        return default
+    return value
+
+
 def load_settings(backend_override: str | None = None, model_override: str | None = None) -> Settings:
     load_dotenv()
 
     data_dir = Path(os.getenv("LMA_DATA_DIR", "data"))
     outputs_dir = Path(os.getenv("LMA_OUTPUTS_DIR", "outputs"))
     db_path = Path(os.getenv("LMA_DB_PATH", str(data_dir / "practice.db")))
+    log_dir = Path(os.getenv("LMA_LOG_DIR", str(data_dir / "logs")))
 
     settings = Settings(
         backend=(backend_override or os.getenv("LMA_BACKEND", "stub")).strip().lower(),
@@ -78,6 +97,15 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
         enable_score_agent=_parse_bool(os.getenv("LMA_ENABLE_SCORE_AGENT", "1"), default=True),
         score_fusion_alpha=float(os.getenv("LMA_SCORE_FUSION_ALPHA", "0.6")),
         score_confidence_threshold=float(os.getenv("LMA_SCORE_CONFIDENCE_THRESHOLD", "0.65")),
+        log_level=os.getenv("LMA_LOG_LEVEL", "INFO").strip().upper(),
+        log_format=_parse_choice(os.getenv("LMA_LOG_FORMAT", "both"), "both", {"console", "json", "both"}),
+        log_dir=log_dir,
+        log_jsonl_per_run=_parse_bool(os.getenv("LMA_LOG_JSONL_PER_RUN", "1"), default=True),
+        log_prompt_mode=_parse_choice(os.getenv("LMA_LOG_PROMPT_MODE", "hash"), "hash", {"off", "hash", "preview"}),
+        log_code_mode=_parse_choice(os.getenv("LMA_LOG_CODE_MODE", "off"), "off", {"off", "hash", "preview"}),
+        log_max_bytes=int(os.getenv("LMA_LOG_MAX_BYTES", "5000000")),
+        log_backup_count=int(os.getenv("LMA_LOG_BACKUP_COUNT", "5")),
+        log_preview_chars=int(os.getenv("LMA_LOG_PREVIEW_CHARS", "160")),
         data_dir=data_dir,
         outputs_dir=outputs_dir,
         db_path=db_path,
@@ -86,4 +114,5 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     settings.outputs_dir.mkdir(parents=True, exist_ok=True)
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
+    settings.log_dir.mkdir(parents=True, exist_ok=True)
     return settings

@@ -34,6 +34,12 @@ class TestAgent(BaseAgent):
                 system_prompt=TEST_AGENT_SYSTEM_PROMPT,
                 user_prompt=build_test_agent_user_prompt(problem, draft, request, review),
                 temperature=self.temperature,
+                metadata={
+                    "agent": "test_agent",
+                    "operation": "generate_tests",
+                    "problem_slug": problem.slug,
+                    "priority": request.priority,
+                },
             )
             plan = response.get("test_plan", {})
             if not isinstance(plan, dict):

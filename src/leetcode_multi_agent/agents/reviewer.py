@@ -64,6 +64,11 @@ class ReviewerAgent(BaseAgent):
             system_prompt=REVIEWER_SYSTEM_PROMPT,
             user_prompt=build_reviewer_user_prompt(problem, draft, run_result),
             temperature=self.temperature,
+            metadata={
+                "agent": "reviewer",
+                "operation": "review",
+                "problem_slug": problem.slug,
+            },
         )
         return self._normalize_review(response, default_action="retest")
 
@@ -90,6 +95,12 @@ class ReviewerAgent(BaseAgent):
                 default_request=default_request,
             ),
             temperature=self.temperature,
+            metadata={
+                "agent": "reviewer",
+                "operation": "build_test_request",
+                "problem_slug": problem.slug,
+                "round_index": round_index,
+            },
         )
         return self._normalize_test_request(response, default_request)
 
@@ -116,6 +127,11 @@ class ReviewerAgent(BaseAgent):
                 request=request,
             ),
             temperature=self.temperature,
+            metadata={
+                "agent": "reviewer",
+                "operation": "reassess",
+                "problem_slug": problem.slug,
+            },
         )
         return self._normalize_review(response, default_action="stop")
 

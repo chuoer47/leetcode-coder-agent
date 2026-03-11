@@ -14,6 +14,11 @@ class NoteWriterAgent(BaseAgent):
             system_prompt=NOTE_SYSTEM_PROMPT,
             user_prompt=build_note_user_prompt(problem, final_code, review, final_run),
             temperature=self.temperature,
+            metadata={
+                "agent": "note_writer",
+                "operation": "write_note",
+                "problem_slug": problem.slug,
+            },
         )
 
         template_card = str(response.get("template_card", ""))

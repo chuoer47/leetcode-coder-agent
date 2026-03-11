@@ -22,6 +22,11 @@ class ScoreAgent(BaseAgent):
             system_prompt=SCORE_AGENT_SYSTEM_PROMPT,
             user_prompt=build_score_agent_user_prompt(payload),
             temperature=self.temperature,
+            metadata={
+                "agent": "score_agent",
+                "operation": "score",
+                "problem_slug": problem.slug,
+            },
         )
         return self._normalize(response, fallback=self._score_stub(problem, payload))
 

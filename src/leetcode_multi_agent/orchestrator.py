@@ -10,6 +10,7 @@ from pathlib import Path
 from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, TestAgent
 from .config import Settings
 from .llm import LLMError, OpenAICompatibleBackend, StubBackend
+from .logging_utils import EventLogger, NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
 from .models import (
     CandidateResult,
     NoteResult,
@@ -54,6 +55,8 @@ class MultiAgentOrchestrator:
         self.settings = settings
         self.backend = self._build_backend(settings)
         self.storage = SQLiteStorage(settings.db_path)
+        self.app_logger = setup_application_logger(settings)
+        self._run_logger: EventLogger = NOOP_EVENT_LOGGER
 
         self.solver = SolverAgent(self.backend, temperature=settings.temperature)
         self.reviewer = ReviewerAgent(self.backend, temperature=settings.temperature)
@@ -78,6 +81,9 @@ class MultiAgentOrchestrator:
                 model=settings.model,
                 timeout_seconds=settings.api_timeout_seconds,
                 max_retries=settings.api_max_retries,
+                prompt_log_mode=settings.log_prompt_mode,
+                code_log_mode=settings.log_code_mode,
+                log_preview_chars=settings.log_preview_chars,
             )
         raise LLMError(f"Unsupported backend: {settings.backend}")
 
@@ -134,6 +140,9 @@ class MultiAgentOrchestrator:
         if not test_rounds:
             return 0.0
         return max((item.run_result.elapsed_ms for item in test_rounds), default=0.0)
+
+    def _log(self, event_name: str, level: str = "INFO", **fields) -> None:
+        self._run_logger.event(event_name, level=level, **fields)
 
     def _build_score_payload(
         self,
@@ -217,6 +226,7 @@ class MultiAgentOrchestrator:
         current_code: str,
         current_base_run,
         review: ReviewResult,
+        candidate_logger: EventLogger | None = None,
     ) -> tuple[str, object]:
         if not review.improved_code:
             return current_code, current_base_run
@@ -228,7 +238,23 @@ class MultiAgentOrchestrator:
             timeout_seconds=self.settings.timeout_seconds,
         )
         if revised_run.passed_count >= current_base_run.passed_count:
+            if candidate_logger:
+                candidate_logger.event(
+                    "candidate.code_replaced",
+                    status="ok",
+                    reason="review_improved_code",
+                    old_pass_count=current_base_run.passed_count,
+                    new_pass_count=revised_run.passed_count,
+                )
             return review.improved_code, revised_run
+        if candidate_logger:
+            candidate_logger.event(
+                "candidate.code_kept",
+                status="ok",
+                reason="review_improved_code_not_better",
+                old_pass_count=current_base_run.passed_count,
+                new_pass_count=revised_run.passed_count,
+            )
         return current_code, current_base_run
 
     def _run_test_loop(
@@ -239,106 +265,166 @@ class MultiAgentOrchestrator:
         current_code: str,
         current_base_run,
         candidate_dir: Path,
+        candidate_logger: EventLogger,
     ) -> tuple[str, object, ReviewResult, list[TestRoundResult], list[str]]:
         test_rounds: list[TestRoundResult] = []
         warnings: list[str] = []
         review = base_review
 
         for round_index in range(max(0, self.settings.max_test_rounds)):
+            round_no = round_index + 1
+            round_logger = candidate_logger.bind(round=round_no)
+            round_logger.event("test.round.start", status="start")
             default_req = self._default_test_request()
-            try:
-                request = self.reviewer.build_test_request(
-                    problem=problem,
-                    draft=draft,
-                    review=review,
-                    base_run=current_base_run,
-                    round_index=round_index,
-                    default_request=default_req,
-                )
-            except Exception as exc:
-                warnings.append(f"Reviewer 测试请求失败，回退 stub：{type(exc).__name__}: {exc}")
-                request = self.stub_reviewer.build_test_request(
-                    problem=problem,
-                    draft=draft,
-                    review=review,
-                    base_run=current_base_run,
-                    round_index=round_index,
-                    default_request=default_req,
-                )
+            with round_logger.span("agent.reviewer.test_request", agent="reviewer"):
+                try:
+                    request = self.reviewer.build_test_request(
+                        problem=problem,
+                        draft=draft,
+                        review=review,
+                        base_run=current_base_run,
+                        round_index=round_index,
+                        default_request=default_req,
+                    )
+                except Exception as exc:
+                    message = f"Reviewer 测试请求失败，回退 stub：{type(exc).__name__}: {exc}"
+                    warnings.append(message)
+                    round_logger.event(
+                        "fallback.stub.used",
+                        level="WARNING",
+                        agent="reviewer",
+                        reason="build_test_request_failed",
+                        error_type=type(exc).__name__,
+                        error_msg=str(exc),
+                    )
+                    request = self.stub_reviewer.build_test_request(
+                        problem=problem,
+                        draft=draft,
+                        review=review,
+                        base_run=current_base_run,
+                        round_index=round_index,
+                        default_request=default_req,
+                    )
 
             if not request.should_generate:
+                round_logger.event(
+                    "test.round.end",
+                    status="skipped",
+                    reason=request.reason,
+                    should_generate=False,
+                )
                 break
 
             round_dir = candidate_dir / f"test_round_{round_index + 1}"
-            try:
-                bundle = self.test_agent.generate_tests(
-                    problem=problem,
-                    draft=draft,
-                    request=request,
-                    review=review,
-                    workdir=round_dir,
-                )
-            except Exception as exc:
-                warnings.append(f"TestAgent 失败，回退 stub：{type(exc).__name__}: {exc}")
-                bundle = self.stub_test_agent.generate_tests(
-                    problem=problem,
-                    draft=draft,
-                    request=request,
-                    review=review,
-                    workdir=round_dir,
-                )
+            with round_logger.span("agent.test_agent.generate", agent="test_agent"):
+                try:
+                    bundle = self.test_agent.generate_tests(
+                        problem=problem,
+                        draft=draft,
+                        request=request,
+                        review=review,
+                        workdir=round_dir,
+                    )
+                except Exception as exc:
+                    message = f"TestAgent 失败，回退 stub：{type(exc).__name__}: {exc}"
+                    warnings.append(message)
+                    round_logger.event(
+                        "fallback.stub.used",
+                        level="WARNING",
+                        agent="test_agent",
+                        reason="generate_tests_failed",
+                        error_type=type(exc).__name__,
+                        error_msg=str(exc),
+                    )
+                    bundle = self.stub_test_agent.generate_tests(
+                        problem=problem,
+                        draft=draft,
+                        request=request,
+                        review=review,
+                        workdir=round_dir,
+                    )
 
-            ext_run = run_python_solution(
-                code=current_code,
-                function_name=problem.function_name,
-                tests=bundle.tests,
-                timeout_seconds=self.settings.timeout_seconds,
-            )
-
-            try:
-                review_after = self.reviewer.reassess_with_extended_tests(
-                    problem=problem,
-                    draft=draft,
-                    review_before=review,
-                    base_run=current_base_run,
-                    ext_run=ext_run,
-                    request=request,
-                )
-            except Exception as exc:
-                warnings.append(f"Reviewer 复审失败，回退 stub：{type(exc).__name__}: {exc}")
-                review_after = self.stub_reviewer.reassess_with_extended_tests(
-                    problem=problem,
-                    draft=draft,
-                    review_before=review,
-                    base_run=current_base_run,
-                    ext_run=ext_run,
-                    request=request,
-                )
-
-            # 若复审给出改进代码，则以基础样例+扩展样例综合通过数进行替换判定。
-            if review_after.improved_code:
-                revised_base = run_python_solution(
-                    code=review_after.improved_code,
-                    function_name=problem.function_name,
-                    tests=problem.tests,
-                    timeout_seconds=self.settings.timeout_seconds,
-                )
-                revised_ext = run_python_solution(
-                    code=review_after.improved_code,
+            with round_logger.span(
+                "test.exec.extended",
+                agent="runner",
+                total_tests=len(bundle.tests),
+            ):
+                ext_run = run_python_solution(
+                    code=current_code,
                     function_name=problem.function_name,
                     tests=bundle.tests,
                     timeout_seconds=self.settings.timeout_seconds,
                 )
+
+            with round_logger.span("agent.reviewer.reassess", agent="reviewer"):
+                try:
+                    review_after = self.reviewer.reassess_with_extended_tests(
+                        problem=problem,
+                        draft=draft,
+                        review_before=review,
+                        base_run=current_base_run,
+                        ext_run=ext_run,
+                        request=request,
+                    )
+                except Exception as exc:
+                    message = f"Reviewer 复审失败，回退 stub：{type(exc).__name__}: {exc}"
+                    warnings.append(message)
+                    round_logger.event(
+                        "fallback.stub.used",
+                        level="WARNING",
+                        agent="reviewer",
+                        reason="reassess_failed",
+                        error_type=type(exc).__name__,
+                        error_msg=str(exc),
+                    )
+                    review_after = self.stub_reviewer.reassess_with_extended_tests(
+                        problem=problem,
+                        draft=draft,
+                        review_before=review,
+                        base_run=current_base_run,
+                        ext_run=ext_run,
+                        request=request,
+                    )
+
+            # 若复审给出改进代码，则以基础样例+扩展样例综合通过数进行替换判定。
+            if review_after.improved_code:
+                with round_logger.span("test.exec.revised_base", agent="runner", total_tests=len(problem.tests)):
+                    revised_base = run_python_solution(
+                        code=review_after.improved_code,
+                        function_name=problem.function_name,
+                        tests=problem.tests,
+                        timeout_seconds=self.settings.timeout_seconds,
+                    )
+                with round_logger.span("test.exec.revised_extended", agent="runner", total_tests=len(bundle.tests)):
+                    revised_ext = run_python_solution(
+                        code=review_after.improved_code,
+                        function_name=problem.function_name,
+                        tests=bundle.tests,
+                        timeout_seconds=self.settings.timeout_seconds,
+                    )
                 old_total = current_base_run.passed_count + ext_run.passed_count
                 new_total = revised_base.passed_count + revised_ext.passed_count
                 if new_total >= old_total:
                     current_code = review_after.improved_code
                     current_base_run = revised_base
                     ext_run = revised_ext
+                    round_logger.event(
+                        "candidate.code_replaced",
+                        status="ok",
+                        old_total=old_total,
+                        new_total=new_total,
+                    )
+                else:
+                    round_logger.event(
+                        "candidate.code_kept",
+                        status="ok",
+                        old_total=old_total,
+                        new_total=new_total,
+                    )
 
             test_rounds.append(
                 TestRoundResult(
-                    round_index=round_index + 1,
+                    round_index=round_no,
                     request=request,
                     bundle=bundle,
                     run_result=ext_run,
@@ -347,6 +433,14 @@ class MultiAgentOrchestrator:
             )
 
             review = review_after
+            round_logger.event(
+                "test.round.end",
+                status="ok",
+                should_generate=True,
+                pass_count=ext_run.passed_count,
+                total_tests=ext_run.total,
+                next_action=review_after.next_action,
+            )
             if review_after.next_action == "stop":
                 break
 
@@ -361,33 +455,62 @@ class MultiAgentOrchestrator:
     ) -> CandidateResult:
         warnings: list[str] = []
         solver_id = f"solver-{profile}"
+        candidate_logger = self._run_logger.bind(candidate_id=solver_id, solver_profile=profile)
+        candidate_logger.event("candidate.start", status="start")
 
-        try:
-            draft = self.solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
-            if not draft.code.strip():
-                raise ValueError("模型返回空代码")
-        except Exception as exc:
-            warnings.append(f"Solver 回退到 stub：{type(exc).__name__}: {exc}")
-            draft = self.stub_solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
+        with candidate_logger.span("agent.solve", agent="solver"):
+            try:
+                draft = self.solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
+                if not draft.code.strip():
+                    raise ValueError("模型返回空代码")
+            except Exception as exc:
+                warnings.append(f"Solver 回退到 stub：{type(exc).__name__}: {exc}")
+                candidate_logger.event(
+                    "fallback.stub.used",
+                    level="WARNING",
+                    agent="solver",
+                    reason="solve_failed",
+                    error_type=type(exc).__name__,
+                    error_msg=str(exc),
+                )
+                draft = self.stub_solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
 
-        solver_run = run_python_solution(
-            code=draft.code,
-            function_name=problem.function_name,
-            tests=problem.tests,
-            timeout_seconds=self.settings.timeout_seconds,
+        with candidate_logger.span("test.exec.base", agent="runner", total_tests=len(problem.tests)):
+            solver_run = run_python_solution(
+                code=draft.code,
+                function_name=problem.function_name,
+                tests=problem.tests,
+                timeout_seconds=self.settings.timeout_seconds,
+            )
+        candidate_logger.event(
+            "test.exec.base.result",
+            status="ok",
+            pass_count=solver_run.passed_count,
+            total_tests=solver_run.total,
+            all_passed=solver_run.all_passed,
         )
 
-        try:
-            review = self.reviewer.review(problem, draft, solver_run)
-        except Exception as exc:
-            warnings.append(f"Reviewer 回退到 stub：{type(exc).__name__}: {exc}")
-            review = self.stub_reviewer.review(problem, draft, solver_run)
+        with candidate_logger.span("agent.review", agent="reviewer"):
+            try:
+                review = self.reviewer.review(problem, draft, solver_run)
+            except Exception as exc:
+                warnings.append(f"Reviewer 回退到 stub：{type(exc).__name__}: {exc}")
+                candidate_logger.event(
+                    "fallback.stub.used",
+                    level="WARNING",
+                    agent="reviewer",
+                    reason="review_failed",
+                    error_type=type(exc).__name__,
+                    error_msg=str(exc),
+                )
+                review = self.stub_reviewer.review(problem, draft, solver_run)
 
         current_code, current_base_run = self._maybe_apply_revised_code(
             problem=problem,
             current_code=draft.code,
             current_base_run=solver_run,
             review=review,
+            candidate_logger=candidate_logger,
         )
 
         (
@@ -403,19 +526,28 @@ class MultiAgentOrchestrator:
             current_code=current_code,
             current_base_run=current_base_run,
             candidate_dir=candidate_dir,
+            candidate_logger=candidate_logger,
         )
         warnings.extend(loop_warnings)
 
-        scorecard, vote, rule_scorecard, rule_vote, score_agent_result = self._score_candidate(
-            problem=problem,
-            draft=draft,
-            final_code=final_code,
-            final_run=final_base_run,
-            review=final_review,
-            test_rounds=test_rounds,
+        with candidate_logger.span("agent.score", agent="score_agent"):
+            scorecard, vote, rule_scorecard, rule_vote, score_agent_result = self._score_candidate(
+                problem=problem,
+                draft=draft,
+                final_code=final_code,
+                final_run=final_base_run,
+                review=final_review,
+                test_rounds=test_rounds,
+            )
+        candidate_logger.event(
+            "agent.score.result",
+            status="ok",
+            score_total=round(scorecard.total, 2),
+            vote_total=round(vote.total_score, 2),
+            score_source=score_agent_result.source if score_agent_result else "rule",
         )
 
-        return CandidateResult(
+        result = CandidateResult(
             solver_id=solver_id,
             solver_profile=profile,
             draft=draft,
@@ -431,8 +563,26 @@ class MultiAgentOrchestrator:
             test_rounds=test_rounds,
             warnings=warnings,
         )
+        candidate_logger.event(
+            "candidate.end",
+            status="ok",
+            pass_count=result.final_run.passed_count,
+            total_tests=result.final_run.total,
+            warnings=len(result.warnings),
+            vote_total=round(result.vote.total_score, 2),
+        )
+        return result
 
     def _build_failed_candidate(self, problem: Problem, profile: str, error_msg: str) -> CandidateResult:
+        solver_id = f"solver-{profile}"
+        candidate_logger = self._run_logger.bind(candidate_id=solver_id, solver_profile=profile)
+        candidate_logger.event(
+            "candidate.error",
+            level="ERROR",
+            status="error",
+            error_type="CandidateExecutionError",
+            error_msg=error_msg,
+        )
         draft = SolutionDraft(
             approach=f"候选执行失败，回退错误：{error_msg}",
             time_complexity="unknown",
@@ -465,7 +615,7 @@ class MultiAgentOrchestrator:
             test_rounds=[],
         )
         return CandidateResult(
-            solver_id=f"solver-{profile}",
+            solver_id=solver_id,
             solver_profile=profile,
             draft=draft,
             solver_run=failed_run,
@@ -489,6 +639,13 @@ class MultiAgentOrchestrator:
         output_dir: Path,
     ) -> list[CandidateResult]:
         candidates_dir = output_dir / "candidates"
+        self._log(
+            "candidates.start",
+            status="start",
+            profiles=profiles,
+            profiles_count=len(profiles),
+            serial_mode=self.settings.serial_llm_calls or len(profiles) == 1,
+        )
 
         if len(profiles) == 1 or self.settings.serial_llm_calls:
             results: list[CandidateResult] = []
@@ -498,6 +655,7 @@ class MultiAgentOrchestrator:
                     results.append(self._run_candidate(problem, profile, memories, candidate_dir))
                 except Exception as exc:
                     results.append(self._build_failed_candidate(problem, profile, f"{type(exc).__name__}: {exc}"))
+            self._log("candidates.end", status="ok", profiles_count=len(profiles), workers=1)
             return results
 
         workers = max(1, min(self.settings.max_solver_workers, len(profiles)))
@@ -521,7 +679,9 @@ class MultiAgentOrchestrator:
                     result_map[profile] = self._build_failed_candidate(problem, profile, f"{type(exc).__name__}: {exc}")
 
         # 维持与 profile 配置一致的输出顺序，便于对比实验复现。
-        return [result_map[profile] for profile in profiles]
+        ordered = [result_map[profile] for profile in profiles]
+        self._log("candidates.end", status="ok", profiles_count=len(profiles), workers=workers)
+        return ordered
 
     @staticmethod
     def _extract_keywords(problem: Problem, note: NoteResult) -> list[str]:
@@ -555,95 +715,167 @@ class MultiAgentOrchestrator:
         output_dir.mkdir(parents=True, exist_ok=True)
 
         profiles = self._dedup_profiles(self.settings.solver_profiles)
-        memories = self._query_memories(problem)
-        candidates = self._run_candidates(problem, profiles, memories, output_dir)
-        winner = choose_winner(candidates)
-
-        try:
-            note_result = self.note_writer.write_note_result(problem, winner.final_code, winner.review, winner.final_run)
-        except Exception as exc:
-            fallback_review = winner.review
-            fallback_review.issues = [*fallback_review.issues, f"NoteWriter 回退：{type(exc).__name__}: {exc}"]
-            note_result = self.stub_note_writer.write_note_result(
-                problem,
-                winner.final_code,
-                fallback_review,
-                winner.final_run,
-            )
-
-        trend_snapshot = self.storage.list_score_trend(limit=max(1, self.settings.trend_window))
-
-        self._write_artifacts(
+        llm_call_mode = "serial" if self.settings.serial_llm_calls else "parallel"
+        self._run_logger = create_run_event_logger(
+            settings=self.settings,
+            app_logger=self.app_logger,
             output_dir=output_dir,
-            problem=problem,
-            memories=memories,
-            candidates=candidates,
-            winner=winner,
-            note_result=note_result,
-            trend_snapshot=trend_snapshot,
-        )
-
-        summary = ProblemRunSummary(
             run_id=run_id,
             slug=problem.slug,
-            title=problem.title,
             backend=self.backend.backend_name,
             model=self.backend.model,
-            solver_passed=winner.solver_run.all_passed,
-            final_passed=winner.final_run.all_passed,
-            solver_pass_count=winner.solver_run.passed_count,
-            final_pass_count=winner.final_run.passed_count,
-            total_tests=winner.final_run.total,
-            output_dir=str(output_dir),
-            winner_solver_id=winner.solver_id,
-            candidates_count=len(candidates),
-            winner_vote_total=round(winner.vote.total_score, 2),
+            llm_call_mode=llm_call_mode,
+        )
+        self.backend.set_event_logger(self._run_logger.bind(agent="llm"))
+        self._log(
+            "run.start",
+            status="start",
+            problem_path=str(problem_path),
+            title=problem.title,
+            profiles=profiles,
+            profiles_count=len(profiles),
+            max_test_rounds=self.settings.max_test_rounds,
         )
 
-        self.storage.record_run(
-            RunRecord(
-                run_id=summary.run_id,
-                slug=summary.slug,
-                title=summary.title,
-                backend=summary.backend,
-                model=summary.model,
-                solver_passed=summary.solver_passed,
+        try:
+            with self._run_logger.span("rag.retrieve", agent="storage"):
+                memories = self._query_memories(problem)
+            self._log("rag.retrieve.result", status="ok", memory_hits=len(memories))
+
+            candidates = self._run_candidates(problem, profiles, memories, output_dir)
+            winner = choose_winner(candidates)
+            self._log(
+                "winner.selected",
+                status="ok",
+                winner_solver_id=winner.solver_id,
+                winner_profile=winner.solver_profile,
+                winner_vote=round(winner.vote.total_score, 2),
+            )
+
+            with self._run_logger.span("agent.note_writer", agent="note_writer", candidate_id=winner.solver_id):
+                try:
+                    note_result = self.note_writer.write_note_result(
+                        problem,
+                        winner.final_code,
+                        winner.review,
+                        winner.final_run,
+                    )
+                except Exception as exc:
+                    self._log(
+                        "fallback.stub.used",
+                        level="WARNING",
+                        agent="note_writer",
+                        reason="write_note_failed",
+                        error_type=type(exc).__name__,
+                        error_msg=str(exc),
+                    )
+                    fallback_review = winner.review
+                    fallback_review.issues = [*fallback_review.issues, f"NoteWriter 回退：{type(exc).__name__}: {exc}"]
+                    note_result = self.stub_note_writer.write_note_result(
+                        problem,
+                        winner.final_code,
+                        fallback_review,
+                        winner.final_run,
+                    )
+
+            with self._run_logger.span("storage.trend_snapshot", agent="storage"):
+                trend_snapshot = self.storage.list_score_trend(limit=max(1, self.settings.trend_window))
+
+            with self._run_logger.span("artifacts.write", agent="storage"):
+                self._write_artifacts(
+                    output_dir=output_dir,
+                    problem=problem,
+                    memories=memories,
+                    candidates=candidates,
+                    winner=winner,
+                    note_result=note_result,
+                    trend_snapshot=trend_snapshot,
+                )
+
+            summary = ProblemRunSummary(
+                run_id=run_id,
+                slug=problem.slug,
+                title=problem.title,
+                backend=self.backend.backend_name,
+                model=self.backend.model,
+                solver_passed=winner.solver_run.all_passed,
+                final_passed=winner.final_run.all_passed,
+                solver_pass_count=winner.solver_run.passed_count,
+                final_pass_count=winner.final_run.passed_count,
+                total_tests=winner.final_run.total,
+                output_dir=str(output_dir),
+                winner_solver_id=winner.solver_id,
+                candidates_count=len(candidates),
+                winner_vote_total=round(winner.vote.total_score, 2),
+            )
+
+            with self._run_logger.span("storage.persist", agent="storage"):
+                self.storage.record_run(
+                    RunRecord(
+                        run_id=summary.run_id,
+                        slug=summary.slug,
+                        title=summary.title,
+                        backend=summary.backend,
+                        model=summary.model,
+                        solver_passed=summary.solver_passed,
+                        final_passed=summary.final_passed,
+                        solver_pass_count=summary.solver_pass_count,
+                        final_pass_count=summary.final_pass_count,
+                        total_tests=summary.total_tests,
+                        output_dir=summary.output_dir,
+                    )
+                )
+
+                note_path = str(output_dir / "note.md")
+                self.storage.record_note(summary.run_id, summary.slug, note_path)
+
+                for item in candidates:
+                    self.storage.record_scorecard(
+                        run_id=summary.run_id,
+                        slug=summary.slug,
+                        solver_id=item.solver_id,
+                        is_winner=(item.solver_id == winner.solver_id),
+                        scorecard=item.scorecard,
+                        vote=item.vote,
+                        pass_count=item.final_run.passed_count,
+                        total_tests=item.final_run.total,
+                    )
+
+                keywords = self._extract_keywords(problem, note_result)
+                self.storage.add_memory(
+                    slug=problem.slug,
+                    title=problem.title,
+                    keywords=keywords,
+                    template_card=note_result.template_card,
+                    reflection=note_result.reflection,
+                    mistake_patterns=note_result.mistake_patterns,
+                    trigger_signals=note_result.trigger_signals,
+                    code_snippet=winner.final_code,
+                )
+
+            self._log(
+                "run.end",
+                status="ok",
                 final_passed=summary.final_passed,
-                solver_pass_count=summary.solver_pass_count,
                 final_pass_count=summary.final_pass_count,
                 total_tests=summary.total_tests,
+                winner_solver_id=summary.winner_solver_id,
+                winner_vote_total=summary.winner_vote_total,
                 output_dir=summary.output_dir,
             )
-        )
-
-        note_path = str(output_dir / "note.md")
-        self.storage.record_note(summary.run_id, summary.slug, note_path)
-
-        for item in candidates:
-            self.storage.record_scorecard(
-                run_id=summary.run_id,
-                slug=summary.slug,
-                solver_id=item.solver_id,
-                is_winner=(item.solver_id == winner.solver_id),
-                scorecard=item.scorecard,
-                vote=item.vote,
-                pass_count=item.final_run.passed_count,
-                total_tests=item.final_run.total,
+            return summary
+        except Exception as exc:
+            self._log(
+                "run.end",
+                level="ERROR",
+                status="error",
+                error_type=type(exc).__name__,
+                error_msg=str(exc),
             )
-
-        keywords = self._extract_keywords(problem, note_result)
-        self.storage.add_memory(
-            slug=problem.slug,
-            title=problem.title,
-            keywords=keywords,
-            template_card=note_result.template_card,
-            reflection=note_result.reflection,
-            mistake_patterns=note_result.mistake_patterns,
-            trigger_signals=note_result.trigger_signals,
-            code_snippet=winner.final_code,
-        )
-
-        return summary
+            raise
+        finally:
+            self.backend.set_event_logger(None)
+            self._run_logger = NOOP_EVENT_LOGGER
 
     def _write_candidate_files(self, base_dir: Path, item: CandidateResult) -> None:
         base_dir.mkdir(parents=True, exist_ok=True)
@@ -744,6 +976,9 @@ class MultiAgentOrchestrator:
         summary_payload = {
             "schema_version": "v1",
             "llm_call_mode": "serial" if self.settings.serial_llm_calls else "parallel",
+            "logs": {
+                "run_jsonl": str(output_dir / "logs" / "run.jsonl") if self.settings.log_jsonl_per_run else None
+            },
             "problem": problem.to_prompt_payload(),
             "winner_solver_id": winner.solver_id,
             "winner_profile": winner.solver_profile,

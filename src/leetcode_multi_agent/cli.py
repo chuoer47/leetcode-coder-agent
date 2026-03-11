@@ -14,6 +14,7 @@ def _apply_overrides(
     llm_parallel: bool | None,
     max_test_rounds: int | None,
     disable_score_agent: bool,
+    debug: bool,
 ) -> Settings:
     if profiles:
         parsed = [item.strip().lower() for item in profiles.split(",") if item.strip()]
@@ -27,6 +28,8 @@ def _apply_overrides(
         settings.max_test_rounds = max_test_rounds
     if disable_score_agent:
         settings.enable_score_agent = False
+    if debug:
+        settings.log_level = "DEBUG"
     return settings
 
 
@@ -43,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--llm-parallel", action="store_true", help="启用并行 LLM 调用（默认关闭）")
     run_parser.add_argument("--max-test-rounds", type=int, default=None, help="覆盖扩展测试轮数")
     run_parser.add_argument("--disable-score-agent", action="store_true", help="关闭评分 Agent，仅使用规则评分")
+    run_parser.add_argument("--debug", action="store_true", help="开启 DEBUG 级日志")
 
     run_all_parser = sub.add_parser("run-all", help="批量运行题目目录")
     run_all_parser.add_argument("--problems-dir", type=Path, default=Path("examples/problems"))
@@ -53,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_all_parser.add_argument("--llm-parallel", action="store_true", help="启用并行 LLM 调用（默认关闭）")
     run_all_parser.add_argument("--max-test-rounds", type=int, default=None, help="覆盖扩展测试轮数")
     run_all_parser.add_argument("--disable-score-agent", action="store_true", help="关闭评分 Agent，仅使用规则评分")
+    run_all_parser.add_argument("--debug", action="store_true", help="开启 DEBUG 级日志")
 
     list_parser = sub.add_parser("list-runs", help="查看最近运行记录")
     list_parser.add_argument("--limit", type=int, default=20)
@@ -72,6 +77,7 @@ def run_one(
     llm_parallel: bool,
     max_test_rounds: int | None,
     disable_score_agent: bool,
+    debug: bool,
 ) -> int:
     settings = load_settings(backend_override=backend, model_override=model)
     settings = _apply_overrides(
@@ -81,6 +87,7 @@ def run_one(
         llm_parallel=llm_parallel if llm_parallel else None,
         max_test_rounds=max_test_rounds,
         disable_score_agent=disable_score_agent,
+        debug=debug,
     )
     orchestrator = MultiAgentOrchestrator(settings)
     summary = orchestrator.run_problem(problem)
@@ -102,6 +109,7 @@ def run_all(
     llm_parallel: bool,
     max_test_rounds: int | None,
     disable_score_agent: bool,
+    debug: bool,
 ) -> int:
     settings = load_settings(backend_override=backend, model_override=model)
     settings = _apply_overrides(
@@ -111,6 +119,7 @@ def run_all(
         llm_parallel=llm_parallel if llm_parallel else None,
         max_test_rounds=max_test_rounds,
         disable_score_agent=disable_score_agent,
+        debug=debug,
     )
     orchestrator = MultiAgentOrchestrator(settings)
 
@@ -183,6 +192,7 @@ def main() -> None:
                 llm_parallel=args.llm_parallel,
                 max_test_rounds=args.max_test_rounds,
                 disable_score_agent=args.disable_score_agent,
+                debug=args.debug,
             )
         )
     if args.command == "run-all":
@@ -196,6 +206,7 @@ def main() -> None:
                 llm_parallel=args.llm_parallel,
                 max_test_rounds=args.max_test_rounds,
                 disable_score_agent=args.disable_score_agent,
+                debug=args.debug,
             )
         )
     if args.command == "list-runs":

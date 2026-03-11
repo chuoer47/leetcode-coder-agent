@@ -19,6 +19,12 @@ class SolverAgent(BaseAgent):
             system_prompt=SOLVER_SYSTEM_PROMPT,
             user_prompt=build_solver_user_prompt(problem, solver_profile, retrieved_memories),
             temperature=self.temperature,
+            metadata={
+                "agent": "solver",
+                "operation": "solve",
+                "solver_profile": solver_profile,
+                "problem_slug": problem.slug,
+            },
         )
         return SolutionDraft(
             approach=str(response.get("approach", "")),

@@ -40,10 +40,22 @@ def test_orchestrator_stub_two_sum(tmp_path: Path) -> None:
     assert payload["winner_solver_id"] == "solver-baseline"
     assert len(payload["candidates"]) == 2
     assert payload["schema_version"] == "v1"
+    assert "logs" in payload
+    assert payload["logs"]["run_jsonl"] is not None
 
     candidate_rounds_path = Path(summary.output_dir) / "candidates" / "solver-baseline" / "test_rounds.json"
     rounds = json.loads(candidate_rounds_path.read_text(encoding="utf-8"))
     assert len(rounds) >= 1
+
+    run_log_path = Path(summary.output_dir) / "logs" / "run.jsonl"
+    assert run_log_path.exists()
+    events = [
+        json.loads(line)["event"]
+        for line in run_log_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert "run.start" in events
+    assert "run.end" in events
 
 
 def test_orchestrator_rag_memory_retrieval(tmp_path: Path) -> None:
