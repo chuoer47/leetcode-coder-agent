@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+def run_test_generator_script(script_path: Path, timeout_seconds: float = 10.0) -> tuple[list[dict], str]:
+    """执行测试生成脚本并解析输出。
+
+    约定：脚本输出 JSON，可以是：
+    1. list[dict]，每个元素是测试样例
+    2. {"tests": list[dict]}
+    """
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script_path)],
+            text=True,
+            capture_output=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return [], f"测试生成脚本超时（>{timeout_seconds}s）"
+
+    if proc.returncode != 0:
+        stderr = proc.stderr.strip() or "unknown error"
+        return [], f"测试生成脚本失败: {stderr}"
+
+    stdout = (proc.stdout or "").strip()
+    if not stdout:
+        return [], "测试生成脚本未输出数据"
+
+    try:
+        parsed = json.loads(stdout)
+    except Exception:
+        return [], f"测试生成脚本输出非 JSON: {stdout[:200]}"
+
+    if isinstance(parsed, dict):
+        tests = parsed.get("tests", [])
+    elif isinstance(parsed, list):
+        tests = parsed
+    else:
+        tests = []
+
+    if not isinstance(tests, list):
+        return [], "测试生成脚本 JSON 结构不符合约定"
+
+    cleaned: list[dict] = []
+    for item in tests:
+        if not isinstance(item, dict):
+            continue
+        if "input" not in item or "expected" not in item:
+            continue
+        payload = {
+            "input": item["input"],
+            "expected": item["expected"],
+            "unordered": bool(item.get("unordered", False)),
+        }
+        cleaned.append(payload)
+
+    return cleaned, ""
+
+
+def write_tests_jsonl(tests: list[dict], dataset_path: Path) -> None:
+    dataset_path.parent.mkdir(parents=True, exist_ok=True)
+    with dataset_path.open("w", encoding="utf-8") as f:
+        for item in tests:
+            f.write(json.dumps(item, ensure_ascii=False) + "\n")

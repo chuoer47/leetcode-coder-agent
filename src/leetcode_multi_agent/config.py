@@ -19,9 +19,17 @@ class Settings:
     api_max_retries: int = 1
     solver_profiles: list[str] | tuple[str, ...] = ("baseline", "optimized", "conservative")
     max_solver_workers: int = 3
+    serial_llm_calls: bool = True
     rag_top_k: int = 3
     enable_rag: bool = True
     trend_window: int = 30
+    max_test_rounds: int = 2
+    generated_test_max_cases: int = 200
+    generated_test_seed: int = 42
+    generated_test_timeout_seconds: float = 12.0
+    enable_score_agent: bool = True
+    score_fusion_alpha: float = 0.6
+    score_confidence_threshold: float = 0.65
     data_dir: Path = Path("data")
     outputs_dir: Path = Path("outputs")
     db_path: Path = Path("data/practice.db")
@@ -59,9 +67,17 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
         api_max_retries=int(os.getenv("LMA_API_MAX_RETRIES", "1")),
         solver_profiles=_parse_profiles(os.getenv("LMA_SOLVER_PROFILES", "baseline,optimized,conservative")),
         max_solver_workers=int(os.getenv("LMA_MAX_SOLVER_WORKERS", "3")),
+        serial_llm_calls=_parse_bool(os.getenv("LMA_SERIAL_LLM_CALLS", "1"), default=True),
         rag_top_k=int(os.getenv("LMA_RAG_TOP_K", "3")),
         enable_rag=_parse_bool(os.getenv("LMA_ENABLE_RAG", "1"), default=True),
         trend_window=int(os.getenv("LMA_TREND_WINDOW", "30")),
+        max_test_rounds=int(os.getenv("LMA_MAX_TEST_ROUNDS", "2")),
+        generated_test_max_cases=int(os.getenv("LMA_GENERATED_TEST_MAX_CASES", "200")),
+        generated_test_seed=int(os.getenv("LMA_GENERATED_TEST_SEED", "42")),
+        generated_test_timeout_seconds=float(os.getenv("LMA_GENERATED_TEST_TIMEOUT_SECONDS", "12")),
+        enable_score_agent=_parse_bool(os.getenv("LMA_ENABLE_SCORE_AGENT", "1"), default=True),
+        score_fusion_alpha=float(os.getenv("LMA_SCORE_FUSION_ALPHA", "0.6")),
+        score_confidence_threshold=float(os.getenv("LMA_SCORE_CONFIDENCE_THRESHOLD", "0.65")),
         data_dir=data_dir,
         outputs_dir=outputs_dir,
         db_path=db_path,

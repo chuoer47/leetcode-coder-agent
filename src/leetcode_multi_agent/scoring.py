@@ -93,7 +93,36 @@ def infer_mistake_tags(run: RunResult, review: ReviewResult, efficiency: float, 
     return tags
 
 
-def build_scorecard_and_vote(
+def build_vote(
+    correctness: float,
+    efficiency: float,
+    reviewer_risk_score: float,
+    concise: float,
+    stability: float,
+    pass_count: int,
+    code_len: int,
+) -> VoteResult:
+    vote_total = _clamp(
+        correctness * 0.40
+        + efficiency * 0.20
+        + reviewer_risk_score * 0.20
+        + concise * 0.10
+        + stability * 0.10
+    )
+    return VoteResult(
+        correctness_score=correctness,
+        complexity_score=efficiency,
+        reviewer_risk_score=reviewer_risk_score,
+        concise_score=concise,
+        stability_score=stability,
+        total_score=vote_total,
+        tie_break_pass_count=pass_count,
+        tie_break_efficiency=efficiency,
+        tie_break_code_len=code_len,
+    )
+
+
+def build_rule_scorecard_and_vote(
     code: str,
     time_complexity: str,
     space_complexity: str,
@@ -111,13 +140,6 @@ def build_scorecard_and_vote(
 
     robustness = _clamp((reviewer_risk + stable) / 2)
     score_total = _clamp(correctness * 0.35 + complexity * 0.25 + robustness * 0.25 + concise * 0.15)
-    vote_total = _clamp(
-        correctness * 0.40
-        + complexity * 0.20
-        + reviewer_risk * 0.20
-        + concise * 0.10
-        + stable * 0.10
-    )
 
     scorecard = ScoreCard(
         correctness=correctness,
@@ -127,18 +149,54 @@ def build_scorecard_and_vote(
         total=score_total,
         mistake_tags=infer_mistake_tags(final_run, review, complexity, concise),
     )
-    vote = VoteResult(
-        correctness_score=correctness,
-        complexity_score=complexity,
+    vote = build_vote(
+        correctness=correctness,
+        efficiency=complexity,
         reviewer_risk_score=reviewer_risk,
-        concise_score=concise,
-        stability_score=stable,
-        total_score=vote_total,
-        tie_break_pass_count=final_run.passed_count,
-        tie_break_efficiency=complexity,
-        tie_break_code_len=len(code),
+        concise=concise,
+        stability=stable,
+        pass_count=final_run.passed_count,
+        code_len=len(code),
     )
     return scorecard, vote
+
+
+def fuse_scorecard(
+    rule_score: ScoreCard,
+    agent_score: ScoreCard | None,
+    alpha: float,
+    confidence: float,
+    confidence_threshold: float,
+) -> tuple[ScoreCard, str]:
+    if agent_score is None:
+        return rule_score, "rule"
+    if confidence < confidence_threshold:
+        return rule_score, "rule"
+
+    a = _clamp(alpha, 0.0, 1.0)
+    final = ScoreCard(
+        correctness=rule_score.correctness * a + agent_score.correctness * (1 - a),
+        efficiency=rule_score.efficiency * a + agent_score.efficiency * (1 - a),
+        robustness=rule_score.robustness * a + agent_score.robustness * (1 - a),
+        readability=rule_score.readability * a + agent_score.readability * (1 - a),
+        total=rule_score.total * a + agent_score.total * (1 - a),
+        mistake_tags=rule_score.mistake_tags,
+    )
+    return final, "mixed"
+
+
+def scorecard_to_vote(scorecard: ScoreCard, review: ReviewResult, final_run: RunResult, code: str) -> VoteResult:
+    reviewer_risk = _clamp(100.0 - float(review.risk_score))
+    stable = _clamp((scorecard.robustness + 100 * final_run.pass_ratio) / 2)
+    return build_vote(
+        correctness=scorecard.correctness,
+        efficiency=scorecard.efficiency,
+        reviewer_risk_score=reviewer_risk,
+        concise=scorecard.readability,
+        stability=stable,
+        pass_count=final_run.passed_count,
+        code_len=len(code),
+    )
 
 
 def choose_winner(candidates: Iterable[CandidateResult]) -> CandidateResult:

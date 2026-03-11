@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
 from typing import Any
 
 from ..models import RunResult, TestCase, TestCaseResult
@@ -110,7 +111,7 @@ def _failure_for_all(tests: list[TestCase], error: str) -> RunResult:
         )
         for i, test_case in enumerate(tests)
     ]
-    return RunResult(results=results, runtime_error=error)
+    return RunResult(results=results, runtime_error=error, elapsed_ms=0.0)
 
 
 def run_python_solution(
@@ -119,6 +120,7 @@ def run_python_solution(
     tests: list[TestCase],
     timeout_seconds: float = 8.0,
 ) -> RunResult:
+    start = time.perf_counter()
     payload: dict[str, Any] = {
         "code": code,
         "function_name": function_name,
@@ -135,21 +137,29 @@ def run_python_solution(
             check=False,
         )
     except subprocess.TimeoutExpired:
-        return _failure_for_all(tests, f"Timeout after {timeout_seconds} seconds")
+        failed = _failure_for_all(tests, f"Timeout after {timeout_seconds} seconds")
+        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        return failed
 
     output = proc.stdout.strip()
     if not output:
         stderr = proc.stderr.strip() or "Runner produced no output"
-        return _failure_for_all(tests, f"Runner error: {stderr}")
+        failed = _failure_for_all(tests, f"Runner error: {stderr}")
+        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        return failed
 
     try:
         parsed = json.loads(output)
     except json.JSONDecodeError:
-        return _failure_for_all(tests, f"Invalid runner JSON output: {output}")
+        failed = _failure_for_all(tests, f"Invalid runner JSON output: {output}")
+        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        return failed
 
     if "error" in parsed:
         detail = str(parsed.get("detail", parsed["error"]))
-        return _failure_for_all(tests, detail)
+        failed = _failure_for_all(tests, detail)
+        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        return failed
 
     raw_results = parsed.get("results", [])
     results: list[TestCaseResult] = []
@@ -165,4 +175,5 @@ def run_python_solution(
             )
         )
 
-    return RunResult(results=results)
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    return RunResult(results=results, elapsed_ms=elapsed_ms)

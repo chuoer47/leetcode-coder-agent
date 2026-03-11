@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
-from .models import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionDraft
+from .models import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
 
 
 SOLVER_SYSTEM_PROMPT = """
@@ -30,11 +31,59 @@ REVIEWER_SYSTEM_PROMPT = """
 - risk_level: low / medium / high
 - risk_score: 0-100，分数越高风险越高
 - risk_tags: 字符串数组
+- next_action: stop 或 retest
+""".strip()
 
-规则：
-- 若测试失败，优先输出 improved_code。
-- 若测试通过，可保持 improved_code 为 null。
-- 审查结论要可执行、可落地。
+REVIEWER_TEST_REQUEST_PROMPT = """
+你是 ReviewerAgent，现在要给 TestAgent 下达测试生成任务。
+请严格返回 JSON，字段必须包含：
+- should_generate: bool
+- reason: string
+- priority: low/medium/high
+- focus_categories: string[]，候选值 edge/large/random/adversarial
+- max_cases: int
+- seed: int
+- max_generation_seconds: number
+""".strip()
+
+REVIEWER_REASSESS_PROMPT = """
+你是 ReviewerAgent，基于扩展测试结果复审候选代码。
+请严格返回 JSON，字段必须包含：
+- decision: accept 或 revise
+- rationale
+- issues: string[]
+- improved_code: string 或 null
+- risk_level: low/medium/high
+- risk_score: 0-100
+- risk_tags: string[]
+- next_action: stop 或 retest
+""".strip()
+
+TEST_AGENT_SYSTEM_PROMPT = """
+你是 TestAgent，负责自动生成测试数据与脚本。
+请严格返回 JSON，字段必须包含：
+- schema_version
+- test_plan: object
+- generator_script: string
+
+要求：
+- 生成的 Python 脚本应当打印 JSON 数组，每个元素格式为 {input, expected, unordered?}。
+- 结果需覆盖大数据、边界、随机、对抗样例中的至少两类。
+""".strip()
+
+SCORE_AGENT_SYSTEM_PROMPT = """
+你是 ScoreAgent，负责上下文感知评分。
+请严格返回 JSON，字段必须包含：
+- confidence: 0-1
+- rationale: object
+- scores: object，包含 correctness/efficiency/robustness/readability/total (0-100)
+
+评分时必须结合：
+- 题目约束规模
+- 复杂度声明
+- 基础与扩展测试结果
+- 性能数据
+- 审查风险
 """.strip()
 
 NOTE_SYSTEM_PROMPT = """
@@ -66,6 +115,63 @@ def build_reviewer_user_prompt(problem: Problem, draft: SolutionDraft, run_resul
         "draft": draft.to_dict(),
         "run_result": run_result.to_dict(),
     }
+    return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+def build_reviewer_test_request_prompt(
+    problem: Problem,
+    draft: SolutionDraft,
+    review: ReviewResult,
+    base_run: RunResult,
+    round_index: int,
+    default_request: TestGenerationRequest,
+) -> str:
+    payload = {
+        "problem": problem.to_prompt_payload(),
+        "draft": draft.to_dict(),
+        "review": review.to_dict(),
+        "base_run": base_run.to_dict(),
+        "round_index": round_index,
+        "default_request": default_request.to_dict(),
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+def build_reviewer_reassess_prompt(
+    problem: Problem,
+    draft: SolutionDraft,
+    review_before: ReviewResult,
+    base_run: RunResult,
+    ext_run: RunResult,
+    request: TestGenerationRequest,
+) -> str:
+    payload = {
+        "problem": problem.to_prompt_payload(),
+        "draft": draft.to_dict(),
+        "review_before": review_before.to_dict(),
+        "base_run": base_run.to_dict(),
+        "ext_run": ext_run.to_dict(),
+        "test_request": request.to_dict(),
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+def build_test_agent_user_prompt(
+    problem: Problem,
+    draft: SolutionDraft,
+    request: TestGenerationRequest,
+    review: ReviewResult,
+) -> str:
+    payload = {
+        "problem": problem.to_prompt_payload(),
+        "draft": draft.to_dict(),
+        "test_request": request.to_dict(),
+        "review": review.to_dict(),
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+def build_score_agent_user_prompt(payload: dict[str, Any]) -> str:
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 

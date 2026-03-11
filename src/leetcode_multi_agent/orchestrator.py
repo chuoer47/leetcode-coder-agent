@@ -7,11 +7,26 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from .agents import NoteWriterAgent, ReviewerAgent, SolverAgent
+from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, TestAgent
 from .config import Settings
 from .llm import LLMError, OpenAICompatibleBackend, StubBackend
-from .models import CandidateResult, NoteResult, Problem, RetrievedMemory, ReviewResult, SolutionDraft
-from .scoring import build_scorecard_and_vote, choose_winner
+from .models import (
+    CandidateResult,
+    NoteResult,
+    Problem,
+    RetrievedMemory,
+    ReviewResult,
+    ScoreAgentResult,
+    SolutionDraft,
+    TestGenerationRequest,
+    TestRoundResult,
+)
+from .scoring import (
+    build_rule_scorecard_and_vote,
+    choose_winner,
+    fuse_scorecard,
+    scorecard_to_vote,
+)
 from .storage import RunRecord, SQLiteStorage
 from .tools.code_runner import run_python_solution
 
@@ -42,11 +57,16 @@ class MultiAgentOrchestrator:
 
         self.solver = SolverAgent(self.backend, temperature=settings.temperature)
         self.reviewer = ReviewerAgent(self.backend, temperature=settings.temperature)
+        self.test_agent = TestAgent(self.backend, temperature=settings.temperature)
+        self.score_agent = ScoreAgent(self.backend, temperature=settings.temperature)
         self.note_writer = NoteWriterAgent(self.backend, temperature=settings.temperature)
 
-        self.stub_solver = SolverAgent(StubBackend(), temperature=0.0)
-        self.stub_reviewer = ReviewerAgent(StubBackend(), temperature=0.0)
-        self.stub_note_writer = NoteWriterAgent(StubBackend(), temperature=0.0)
+        stub_backend = StubBackend()
+        self.stub_solver = SolverAgent(stub_backend, temperature=0.0)
+        self.stub_reviewer = ReviewerAgent(stub_backend, temperature=0.0)
+        self.stub_test_agent = TestAgent(stub_backend, temperature=0.0)
+        self.stub_score_agent = ScoreAgent(stub_backend, temperature=0.0)
+        self.stub_note_writer = NoteWriterAgent(stub_backend, temperature=0.0)
 
     def _build_backend(self, settings: Settings):
         if settings.backend == "stub":
@@ -89,7 +109,256 @@ class MultiAgentOrchestrator:
             return ["baseline"]
         return result
 
-    def _run_candidate(self, problem: Problem, profile: str, memories: list[RetrievedMemory]) -> CandidateResult:
+    def _default_test_request(self) -> TestGenerationRequest:
+        return TestGenerationRequest(
+            should_generate=True,
+            reason="默认扩展测试策略",
+            priority="medium",
+            focus_categories=["edge", "large", "random", "adversarial"],
+            max_cases=self.settings.generated_test_max_cases,
+            seed=self.settings.generated_test_seed,
+            max_generation_seconds=self.settings.generated_test_timeout_seconds,
+        )
+
+    @staticmethod
+    def _combine_score(base_run, test_rounds: list[TestRoundResult]) -> tuple[float, float]:
+        base_ratio = base_run.pass_ratio
+        if not test_rounds:
+            return base_ratio, base_ratio
+        ext_ratios = [item.run_result.pass_ratio for item in test_rounds]
+        ext_avg = sum(ext_ratios) / len(ext_ratios)
+        return base_ratio, ext_avg
+
+    @staticmethod
+    def _extract_max_elapsed_ms(test_rounds: list[TestRoundResult]) -> float:
+        if not test_rounds:
+            return 0.0
+        return max((item.run_result.elapsed_ms for item in test_rounds), default=0.0)
+
+    def _build_score_payload(
+        self,
+        problem: Problem,
+        draft: SolutionDraft,
+        review: ReviewResult,
+        final_run,
+        test_rounds: list[TestRoundResult],
+        rule_scorecard,
+    ) -> dict:
+        base_ratio, ext_ratio = self._combine_score(final_run, test_rounds)
+        return {
+            "schema_version": "v1",
+            "problem": problem.to_prompt_payload(),
+            "time_complexity": draft.time_complexity,
+            "space_complexity": draft.space_complexity,
+            "base_pass_ratio": base_ratio,
+            "ext_pass_ratio": ext_ratio,
+            "risk_score": review.risk_score,
+            "risk_level": review.risk_level,
+            "readability_hint": rule_scorecard.readability,
+            "base_elapsed_ms": final_run.elapsed_ms,
+            "ext_elapsed_ms_max": self._extract_max_elapsed_ms(test_rounds),
+            "test_rounds": [item.to_dict() for item in test_rounds],
+        }
+
+    def _score_candidate(
+        self,
+        problem: Problem,
+        draft: SolutionDraft,
+        final_code: str,
+        final_run,
+        review: ReviewResult,
+        test_rounds: list[TestRoundResult],
+    ) -> tuple:
+        rule_scorecard, rule_vote = build_rule_scorecard_and_vote(
+            code=final_code,
+            time_complexity=draft.time_complexity,
+            space_complexity=draft.space_complexity,
+            final_run=final_run,
+            review=review,
+        )
+
+        score_result: ScoreAgentResult | None = None
+        if self.settings.enable_score_agent:
+            payload = self._build_score_payload(
+                problem=problem,
+                draft=draft,
+                review=review,
+                final_run=final_run,
+                test_rounds=test_rounds,
+                rule_scorecard=rule_scorecard,
+            )
+            try:
+                score_result = self.score_agent.score(problem, payload)
+            except Exception:
+                score_result = self.stub_score_agent.score(problem, payload)
+
+        fused_scorecard, source = fuse_scorecard(
+            rule_score=rule_scorecard,
+            agent_score=score_result.scorecard if score_result else None,
+            alpha=self.settings.score_fusion_alpha,
+            confidence=score_result.confidence if score_result else 0.0,
+            confidence_threshold=self.settings.score_confidence_threshold,
+        )
+
+        if score_result:
+            score_result.source = source
+
+        fused_vote = scorecard_to_vote(
+            scorecard=fused_scorecard,
+            review=review,
+            final_run=final_run,
+            code=final_code,
+        )
+        return fused_scorecard, fused_vote, rule_scorecard, rule_vote, score_result
+
+    def _maybe_apply_revised_code(
+        self,
+        problem: Problem,
+        current_code: str,
+        current_base_run,
+        review: ReviewResult,
+    ) -> tuple[str, object]:
+        if not review.improved_code:
+            return current_code, current_base_run
+
+        revised_run = run_python_solution(
+            code=review.improved_code,
+            function_name=problem.function_name,
+            tests=problem.tests,
+            timeout_seconds=self.settings.timeout_seconds,
+        )
+        if revised_run.passed_count >= current_base_run.passed_count:
+            return review.improved_code, revised_run
+        return current_code, current_base_run
+
+    def _run_test_loop(
+        self,
+        problem: Problem,
+        draft: SolutionDraft,
+        base_review: ReviewResult,
+        current_code: str,
+        current_base_run,
+        candidate_dir: Path,
+    ) -> tuple[str, object, ReviewResult, list[TestRoundResult], list[str]]:
+        test_rounds: list[TestRoundResult] = []
+        warnings: list[str] = []
+        review = base_review
+
+        for round_index in range(max(0, self.settings.max_test_rounds)):
+            default_req = self._default_test_request()
+            try:
+                request = self.reviewer.build_test_request(
+                    problem=problem,
+                    draft=draft,
+                    review=review,
+                    base_run=current_base_run,
+                    round_index=round_index,
+                    default_request=default_req,
+                )
+            except Exception as exc:
+                warnings.append(f"Reviewer 测试请求失败，回退 stub：{type(exc).__name__}: {exc}")
+                request = self.stub_reviewer.build_test_request(
+                    problem=problem,
+                    draft=draft,
+                    review=review,
+                    base_run=current_base_run,
+                    round_index=round_index,
+                    default_request=default_req,
+                )
+
+            if not request.should_generate:
+                break
+
+            round_dir = candidate_dir / f"test_round_{round_index + 1}"
+            try:
+                bundle = self.test_agent.generate_tests(
+                    problem=problem,
+                    draft=draft,
+                    request=request,
+                    review=review,
+                    workdir=round_dir,
+                )
+            except Exception as exc:
+                warnings.append(f"TestAgent 失败，回退 stub：{type(exc).__name__}: {exc}")
+                bundle = self.stub_test_agent.generate_tests(
+                    problem=problem,
+                    draft=draft,
+                    request=request,
+                    review=review,
+                    workdir=round_dir,
+                )
+
+            ext_run = run_python_solution(
+                code=current_code,
+                function_name=problem.function_name,
+                tests=bundle.tests,
+                timeout_seconds=self.settings.timeout_seconds,
+            )
+
+            try:
+                review_after = self.reviewer.reassess_with_extended_tests(
+                    problem=problem,
+                    draft=draft,
+                    review_before=review,
+                    base_run=current_base_run,
+                    ext_run=ext_run,
+                    request=request,
+                )
+            except Exception as exc:
+                warnings.append(f"Reviewer 复审失败，回退 stub：{type(exc).__name__}: {exc}")
+                review_after = self.stub_reviewer.reassess_with_extended_tests(
+                    problem=problem,
+                    draft=draft,
+                    review_before=review,
+                    base_run=current_base_run,
+                    ext_run=ext_run,
+                    request=request,
+                )
+
+            # 若复审给出改进代码，则以基础样例+扩展样例综合通过数进行替换判定。
+            if review_after.improved_code:
+                revised_base = run_python_solution(
+                    code=review_after.improved_code,
+                    function_name=problem.function_name,
+                    tests=problem.tests,
+                    timeout_seconds=self.settings.timeout_seconds,
+                )
+                revised_ext = run_python_solution(
+                    code=review_after.improved_code,
+                    function_name=problem.function_name,
+                    tests=bundle.tests,
+                    timeout_seconds=self.settings.timeout_seconds,
+                )
+                old_total = current_base_run.passed_count + ext_run.passed_count
+                new_total = revised_base.passed_count + revised_ext.passed_count
+                if new_total >= old_total:
+                    current_code = review_after.improved_code
+                    current_base_run = revised_base
+                    ext_run = revised_ext
+
+            test_rounds.append(
+                TestRoundResult(
+                    round_index=round_index + 1,
+                    request=request,
+                    bundle=bundle,
+                    run_result=ext_run,
+                    review_after=review_after,
+                )
+            )
+
+            review = review_after
+            if review_after.next_action == "stop":
+                break
+
+        return current_code, current_base_run, review, test_rounds, warnings
+
+    def _run_candidate(
+        self,
+        problem: Problem,
+        profile: str,
+        memories: list[RetrievedMemory],
+        candidate_dir: Path,
+    ) -> CandidateResult:
         warnings: list[str] = []
         solver_id = f"solver-{profile}"
 
@@ -114,25 +383,36 @@ class MultiAgentOrchestrator:
             warnings.append(f"Reviewer 回退到 stub：{type(exc).__name__}: {exc}")
             review = self.stub_reviewer.review(problem, draft, solver_run)
 
-        final_code = draft.code
-        final_run = solver_run
-        if review.improved_code:
-            revised_run = run_python_solution(
-                code=review.improved_code,
-                function_name=problem.function_name,
-                tests=problem.tests,
-                timeout_seconds=self.settings.timeout_seconds,
-            )
-            if revised_run.passed_count >= solver_run.passed_count:
-                final_code = review.improved_code
-                final_run = revised_run
-
-        scorecard, vote = build_scorecard_and_vote(
-            code=final_code,
-            time_complexity=draft.time_complexity,
-            space_complexity=draft.space_complexity,
-            final_run=final_run,
+        current_code, current_base_run = self._maybe_apply_revised_code(
+            problem=problem,
+            current_code=draft.code,
+            current_base_run=solver_run,
             review=review,
+        )
+
+        (
+            final_code,
+            final_base_run,
+            final_review,
+            test_rounds,
+            loop_warnings,
+        ) = self._run_test_loop(
+            problem=problem,
+            draft=draft,
+            base_review=review,
+            current_code=current_code,
+            current_base_run=current_base_run,
+            candidate_dir=candidate_dir,
+        )
+        warnings.extend(loop_warnings)
+
+        scorecard, vote, rule_scorecard, rule_vote, score_agent_result = self._score_candidate(
+            problem=problem,
+            draft=draft,
+            final_code=final_code,
+            final_run=final_base_run,
+            review=final_review,
+            test_rounds=test_rounds,
         )
 
         return CandidateResult(
@@ -140,11 +420,15 @@ class MultiAgentOrchestrator:
             solver_profile=profile,
             draft=draft,
             solver_run=solver_run,
-            review=review,
-            final_run=final_run,
+            review=final_review,
+            final_run=final_base_run,
             final_code=final_code,
             scorecard=scorecard,
             vote=vote,
+            rule_scorecard=rule_scorecard,
+            rule_vote=rule_vote,
+            score_agent_result=score_agent_result,
+            test_rounds=test_rounds,
             warnings=warnings,
         )
 
@@ -170,13 +454,15 @@ class MultiAgentOrchestrator:
             risk_level="high",
             risk_score=95.0,
             risk_tags=["系统异常"],
+            next_action="stop",
         )
-        scorecard, vote = build_scorecard_and_vote(
-            code=draft.code,
-            time_complexity=draft.time_complexity,
-            space_complexity=draft.space_complexity,
+        scorecard, vote, rule_scorecard, rule_vote, score_agent_result = self._score_candidate(
+            problem=problem,
+            draft=draft,
+            final_code=draft.code,
             final_run=failed_run,
             review=review,
+            test_rounds=[],
         )
         return CandidateResult(
             solver_id=f"solver-{profile}",
@@ -188,34 +474,54 @@ class MultiAgentOrchestrator:
             final_code=draft.code,
             scorecard=scorecard,
             vote=vote,
+            rule_scorecard=rule_scorecard,
+            rule_vote=rule_vote,
+            score_agent_result=score_agent_result,
+            test_rounds=[],
             warnings=[f"候选异常：{error_msg}"],
         )
 
-    def _run_candidates_parallel(
+    def _run_candidates(
         self,
         problem: Problem,
         profiles: list[str],
         memories: list[RetrievedMemory],
+        output_dir: Path,
     ) -> list[CandidateResult]:
-        if len(profiles) == 1:
-            return [self._run_candidate(problem, profiles[0], memories)]
+        candidates_dir = output_dir / "candidates"
+
+        if len(profiles) == 1 or self.settings.serial_llm_calls:
+            results: list[CandidateResult] = []
+            for profile in profiles:
+                candidate_dir = candidates_dir / f"solver-{profile}"
+                try:
+                    results.append(self._run_candidate(problem, profile, memories, candidate_dir))
+                except Exception as exc:
+                    results.append(self._build_failed_candidate(problem, profile, f"{type(exc).__name__}: {exc}"))
+            return results
 
         workers = max(1, min(self.settings.max_solver_workers, len(profiles)))
-        results: dict[str, CandidateResult] = {}
-
+        result_map: dict[str, CandidateResult] = {}
         with ThreadPoolExecutor(max_workers=workers) as pool:
             future_map = {
-                pool.submit(self._run_candidate, problem, profile, memories): profile for profile in profiles
+                pool.submit(
+                    self._run_candidate,
+                    problem,
+                    profile,
+                    memories,
+                    candidates_dir / f"solver-{profile}",
+                ): profile
+                for profile in profiles
             }
             for future in as_completed(future_map):
                 profile = future_map[future]
                 try:
-                    results[profile] = future.result()
+                    result_map[profile] = future.result()
                 except Exception as exc:
-                    results[profile] = self._build_failed_candidate(problem, profile, f"{type(exc).__name__}: {exc}")
+                    result_map[profile] = self._build_failed_candidate(problem, profile, f"{type(exc).__name__}: {exc}")
 
         # 维持与 profile 配置一致的输出顺序，便于对比实验复现。
-        return [results[profile] for profile in profiles]
+        return [result_map[profile] for profile in profiles]
 
     @staticmethod
     def _extract_keywords(problem: Problem, note: NoteResult) -> list[str]:
@@ -244,13 +550,13 @@ class MultiAgentOrchestrator:
     def run_problem(self, problem_path: Path) -> ProblemRunSummary:
         problem = Problem.from_file(problem_path)
 
-        run_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{problem.slug}"
+        run_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}_{problem.slug}"
         output_dir = self.settings.outputs_dir / problem.slug / run_id
         output_dir.mkdir(parents=True, exist_ok=True)
 
         profiles = self._dedup_profiles(self.settings.solver_profiles)
         memories = self._query_memories(problem)
-        candidates = self._run_candidates_parallel(problem, profiles, memories)
+        candidates = self._run_candidates(problem, profiles, memories, output_dir)
         winner = choose_winner(candidates)
 
         try:
@@ -358,6 +664,22 @@ class MultiAgentOrchestrator:
             json.dumps(item.vote.to_dict(), ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+        (base_dir / "score_rule.json").write_text(
+            json.dumps(item.rule_scorecard.to_dict() if item.rule_scorecard else {}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (base_dir / "vote_rule.json").write_text(
+            json.dumps(item.rule_vote.to_dict() if item.rule_vote else {}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (base_dir / "score_agent.json").write_text(
+            json.dumps(item.score_agent_result.to_dict() if item.score_agent_result else {}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (base_dir / "test_rounds.json").write_text(
+            json.dumps([r.to_dict() for r in item.test_rounds], ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
         (base_dir / "run.json").write_text(
             json.dumps(
                 {
@@ -394,6 +716,22 @@ class MultiAgentOrchestrator:
         (output_dir / "vote.json").write_text(
             json.dumps(winner.vote.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
         )
+        (output_dir / "score_rule.json").write_text(
+            json.dumps(winner.rule_scorecard.to_dict() if winner.rule_scorecard else {}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (output_dir / "vote_rule.json").write_text(
+            json.dumps(winner.rule_vote.to_dict() if winner.rule_vote else {}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (output_dir / "score_agent.json").write_text(
+            json.dumps(
+                winner.score_agent_result.to_dict() if winner.score_agent_result else {},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
         (output_dir / "note.md").write_text(note_result.markdown, encoding="utf-8")
         (output_dir / "note.json").write_text(
             json.dumps(note_result.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
@@ -404,13 +742,18 @@ class MultiAgentOrchestrator:
             self._write_candidate_files(candidates_dir / item.solver_id, item)
 
         summary_payload = {
+            "schema_version": "v1",
+            "llm_call_mode": "serial" if self.settings.serial_llm_calls else "parallel",
             "problem": problem.to_prompt_payload(),
             "winner_solver_id": winner.solver_id,
             "winner_profile": winner.solver_profile,
             "winner_vote": winner.vote.to_dict(),
             "winner_scorecard": winner.scorecard.to_dict(),
+            "winner_rule_scorecard": winner.rule_scorecard.to_dict() if winner.rule_scorecard else None,
+            "winner_score_agent": winner.score_agent_result.to_dict() if winner.score_agent_result else None,
             "solver_run": winner.solver_run.to_dict(),
             "final_run": winner.final_run.to_dict(),
+            "test_rounds": [item.to_dict() for item in winner.test_rounds],
             "retrieved_memories": [item.to_prompt_payload() for item in memories],
             "candidates": [
                 {
@@ -420,6 +763,8 @@ class MultiAgentOrchestrator:
                     "vote_total": round(item.vote.total_score, 2),
                     "score_total": round(item.scorecard.total, 2),
                     "time_complexity": item.draft.time_complexity,
+                    "test_rounds": len(item.test_rounds),
+                    "score_source": item.score_agent_result.source if item.score_agent_result else "rule",
                     "warnings": item.warnings,
                 }
                 for item in candidates

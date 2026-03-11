@@ -141,6 +141,7 @@ class TestCaseResult:
 class RunResult:
     results: list[TestCaseResult]
     runtime_error: str = ""
+    elapsed_ms: float = 0.0
 
     @property
     def total(self) -> int:
@@ -167,12 +168,58 @@ class RunResult:
     def to_dict(self) -> dict[str, Any]:
         return {
             "runtime_error": self.runtime_error,
+            "elapsed_ms": _round2(self.elapsed_ms),
             "total": self.total,
             "passed_count": self.passed_count,
             "failed_count": self.failed_count,
             "pass_ratio": _round2(self.pass_ratio),
             "all_passed": self.all_passed,
             "results": [item.to_dict() for item in self.results],
+        }
+
+
+@dataclass
+class TestGenerationRequest:
+    should_generate: bool
+    reason: str
+    priority: str = "medium"
+    focus_categories: list[str] = field(default_factory=list)
+    max_cases: int = 200
+    seed: int = 42
+    max_generation_seconds: float = 10.0
+    schema_version: str = "v1"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "should_generate": self.should_generate,
+            "reason": self.reason,
+            "priority": self.priority,
+            "focus_categories": self.focus_categories,
+            "max_cases": self.max_cases,
+            "seed": self.seed,
+            "max_generation_seconds": _round2(self.max_generation_seconds),
+        }
+
+
+@dataclass
+class GeneratedTestBundle:
+    schema_version: str
+    test_plan: dict[str, Any]
+    generator_script: str
+    tests: list[TestCase] = field(default_factory=list)
+    script_path: str = ""
+    dataset_path: str = ""
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "test_plan": self.test_plan,
+            "script_path": self.script_path,
+            "dataset_path": self.dataset_path,
+            "tests_count": len(self.tests),
+            "warnings": self.warnings,
         }
 
 
@@ -185,6 +232,7 @@ class ReviewResult:
     risk_level: str = "medium"
     risk_score: float = 50.0
     risk_tags: list[str] = field(default_factory=list)
+    next_action: str = "stop"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -195,6 +243,25 @@ class ReviewResult:
             "risk_level": self.risk_level,
             "risk_score": _round2(self.risk_score),
             "risk_tags": self.risk_tags,
+            "next_action": self.next_action,
+        }
+
+
+@dataclass
+class TestRoundResult:
+    round_index: int
+    request: TestGenerationRequest
+    bundle: GeneratedTestBundle
+    run_result: RunResult
+    review_after: ReviewResult
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "round_index": self.round_index,
+            "request": self.request.to_dict(),
+            "bundle": self.bundle.to_dict(),
+            "run_result": self.run_result.to_dict(),
+            "review_after": self.review_after.to_dict(),
         }
 
 
@@ -262,6 +329,24 @@ class VoteResult:
 
 
 @dataclass
+class ScoreAgentResult:
+    confidence: float
+    rationale: dict[str, str]
+    scorecard: ScoreCard
+    source: str = "agent"
+    schema_version: str = "v1"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "confidence": _round2(self.confidence),
+            "rationale": self.rationale,
+            "scorecard": self.scorecard.to_dict(),
+            "source": self.source,
+        }
+
+
+@dataclass
 class CandidateResult:
     solver_id: str
     solver_profile: str
@@ -272,6 +357,10 @@ class CandidateResult:
     final_code: str
     scorecard: ScoreCard
     vote: VoteResult
+    rule_scorecard: ScoreCard | None = None
+    rule_vote: VoteResult | None = None
+    score_agent_result: ScoreAgentResult | None = None
+    test_rounds: list[TestRoundResult] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -289,5 +378,9 @@ class CandidateResult:
             "final_code": self.final_code,
             "scorecard": self.scorecard.to_dict(),
             "vote": self.vote.to_dict(),
+            "rule_scorecard": self.rule_scorecard.to_dict() if self.rule_scorecard else None,
+            "rule_vote": self.rule_vote.to_dict() if self.rule_vote else None,
+            "score_agent_result": self.score_agent_result.to_dict() if self.score_agent_result else None,
+            "test_rounds": [item.to_dict() for item in self.test_rounds],
             "warnings": self.warnings,
         }
