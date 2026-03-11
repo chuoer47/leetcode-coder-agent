@@ -3,8 +3,8 @@
 ## 验证环境
 
 - 日期：2026-03-11
-- Python：3.13.3
-- 虚拟环境：`.venv_stage2`
+- Python：3.13.2
+- Conda 环境：`leetcode-ma`（base：`/home/amax01/miniconda3/bin/python`）
 - 安装命令：`python -m pip install -e '.[dev]'`
 
 ## 1) 单元测试

@@ -2,8 +2,13 @@
 
 ## 1. 安装
 
+先使用你指定的 Miniconda base Python 创建环境：
+
 ```bash
-python3 -m pip install -e .
+eval "$(/home/amax01/miniconda3/bin/conda shell.bash hook)"
+conda create -y -n leetcode-ma python=3.13 pip
+conda activate leetcode-ma
+python -m pip install -e '.[dev]'
 ```
 
 ## 2. 环境配置

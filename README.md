@@ -31,19 +31,27 @@
 cp .env.example .env
 ```
 
-2. 安装项目。
+2. 创建并激活 Conda 环境（base Python 路径：`/home/amax01/miniconda3/bin/python`）。
 
 ```bash
-python3 -m pip install -e .
+eval "$(/home/amax01/miniconda3/bin/conda shell.bash hook)"
+conda create -y -n leetcode-ma python=3.13 pip
+conda activate leetcode-ma
 ```
 
-3. 先用离线 `stub` 跑单题。
+3. 安装项目。
+
+```bash
+python -m pip install -e '.[dev]'
+```
+
+4. 先用离线 `stub` 跑单题。
 
 ```bash
 leetcode-ma run --problem examples/problems/two_sum.json --backend stub
 ```
 
-4. 批量跑样例题。
+5. 批量跑样例题。
 
 ```bash
 leetcode-ma run-all --problems-dir examples/problems --backend stub
