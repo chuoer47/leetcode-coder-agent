@@ -186,21 +186,3 @@ class OpenAICompatibleBackend(BaseLLMBackend):
             )
             raise LLMError(f"Failed to parse model JSON output: {content}") from exc
 
-
-@dataclass
-class StubBackend(BaseLLMBackend):
-    model: str = "stub"
-
-    backend_name = "stub"
-
-    def __post_init__(self) -> None:
-        BaseLLMBackend.__init__(self, self.model)
-
-    def chat_json(
-        self,
-        system_prompt: str,
-        user_prompt: str,
-        temperature: float = 0.0,
-        metadata: dict[str, Any] | None = None,
-    ) -> dict:
-        return {}

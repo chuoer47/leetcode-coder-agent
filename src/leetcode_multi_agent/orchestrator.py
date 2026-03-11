@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, TestAgent
 from .config import Settings
-from .llm import LLMError, OpenAICompatibleBackend, StubBackend
+from .llm import BaseLLMBackend, LLMError, OpenAICompatibleBackend
 from .logging_utils import EventLogger, NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
 from .models import (
     CandidateResult,
@@ -51,9 +51,9 @@ class ProblemRunSummary:
 
 
 class MultiAgentOrchestrator:
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, backend: BaseLLMBackend | None = None):
         self.settings = settings
-        self.backend = self._build_backend(settings)
+        self.backend = backend or self._build_backend(settings)
         self.storage = SQLiteStorage(settings.db_path)
         self.app_logger = setup_application_logger(settings)
         self._run_logger: EventLogger = NOOP_EVENT_LOGGER
@@ -64,28 +64,19 @@ class MultiAgentOrchestrator:
         self.score_agent = ScoreAgent(self.backend, temperature=settings.temperature)
         self.note_writer = NoteWriterAgent(self.backend, temperature=settings.temperature)
 
-        stub_backend = StubBackend()
-        self.stub_solver = SolverAgent(stub_backend, temperature=0.0)
-        self.stub_reviewer = ReviewerAgent(stub_backend, temperature=0.0)
-        self.stub_test_agent = TestAgent(stub_backend, temperature=0.0)
-        self.stub_score_agent = ScoreAgent(stub_backend, temperature=0.0)
-        self.stub_note_writer = NoteWriterAgent(stub_backend, temperature=0.0)
-
     def _build_backend(self, settings: Settings):
-        if settings.backend == "stub":
-            return StubBackend()
-        if settings.backend == "openai":
-            return OpenAICompatibleBackend(
-                api_key=settings.api_key,
-                base_url=settings.base_url,
-                model=settings.model,
-                timeout_seconds=settings.api_timeout_seconds,
-                max_retries=settings.api_max_retries,
-                prompt_log_mode=settings.log_prompt_mode,
-                code_log_mode=settings.log_code_mode,
-                log_preview_chars=settings.log_preview_chars,
-            )
-        raise LLMError(f"Unsupported backend: {settings.backend}")
+        if settings.backend != "openai":
+            raise LLMError(f"Unsupported backend: {settings.backend}. Only 'openai' compatible API is supported.")
+        return OpenAICompatibleBackend(
+            api_key=settings.api_key,
+            base_url=settings.base_url,
+            model=settings.model,
+            timeout_seconds=settings.api_timeout_seconds,
+            max_retries=settings.api_max_retries,
+            prompt_log_mode=settings.log_prompt_mode,
+            code_log_mode=settings.log_code_mode,
+            log_preview_chars=settings.log_preview_chars,
+        )
 
     def _query_memories(self, problem: Problem) -> list[RetrievedMemory]:
         if not self.settings.enable_rag:
@@ -196,10 +187,7 @@ class MultiAgentOrchestrator:
                 test_rounds=test_rounds,
                 rule_scorecard=rule_scorecard,
             )
-            try:
-                score_result = self.score_agent.score(problem, payload)
-            except Exception:
-                score_result = self.stub_score_agent.score(problem, payload)
+            score_result = self.score_agent.score(problem, payload)
 
         fused_scorecard, source = fuse_scorecard(
             rule_score=rule_scorecard,
@@ -266,9 +254,8 @@ class MultiAgentOrchestrator:
         current_base_run,
         candidate_dir: Path,
         candidate_logger: EventLogger,
-    ) -> tuple[str, object, ReviewResult, list[TestRoundResult], list[str]]:
+    ) -> tuple[str, object, ReviewResult, list[TestRoundResult]]:
         test_rounds: list[TestRoundResult] = []
-        warnings: list[str] = []
         review = base_review
 
         for round_index in range(max(0, self.settings.max_test_rounds)):
@@ -277,34 +264,14 @@ class MultiAgentOrchestrator:
             round_logger.event("test.round.start", status="start")
             default_req = self._default_test_request()
             with round_logger.span("agent.reviewer.test_request", agent="reviewer"):
-                try:
-                    request = self.reviewer.build_test_request(
-                        problem=problem,
-                        draft=draft,
-                        review=review,
-                        base_run=current_base_run,
-                        round_index=round_index,
-                        default_request=default_req,
-                    )
-                except Exception as exc:
-                    message = f"Reviewer 测试请求失败，回退 stub：{type(exc).__name__}: {exc}"
-                    warnings.append(message)
-                    round_logger.event(
-                        "fallback.stub.used",
-                        level="WARNING",
-                        agent="reviewer",
-                        reason="build_test_request_failed",
-                        error_type=type(exc).__name__,
-                        error_msg=str(exc),
-                    )
-                    request = self.stub_reviewer.build_test_request(
-                        problem=problem,
-                        draft=draft,
-                        review=review,
-                        base_run=current_base_run,
-                        round_index=round_index,
-                        default_request=default_req,
-                    )
+                request = self.reviewer.build_test_request(
+                    problem=problem,
+                    draft=draft,
+                    review=review,
+                    base_run=current_base_run,
+                    round_index=round_index,
+                    default_request=default_req,
+                )
 
             if not request.should_generate:
                 round_logger.event(
@@ -317,32 +284,13 @@ class MultiAgentOrchestrator:
 
             round_dir = candidate_dir / f"test_round_{round_index + 1}"
             with round_logger.span("agent.test_agent.generate", agent="test_agent"):
-                try:
-                    bundle = self.test_agent.generate_tests(
-                        problem=problem,
-                        draft=draft,
-                        request=request,
-                        review=review,
-                        workdir=round_dir,
-                    )
-                except Exception as exc:
-                    message = f"TestAgent 失败，回退 stub：{type(exc).__name__}: {exc}"
-                    warnings.append(message)
-                    round_logger.event(
-                        "fallback.stub.used",
-                        level="WARNING",
-                        agent="test_agent",
-                        reason="generate_tests_failed",
-                        error_type=type(exc).__name__,
-                        error_msg=str(exc),
-                    )
-                    bundle = self.stub_test_agent.generate_tests(
-                        problem=problem,
-                        draft=draft,
-                        request=request,
-                        review=review,
-                        workdir=round_dir,
-                    )
+                bundle = self.test_agent.generate_tests(
+                    problem=problem,
+                    draft=draft,
+                    request=request,
+                    review=review,
+                    workdir=round_dir,
+                )
 
             with round_logger.span(
                 "test.exec.extended",
@@ -357,34 +305,14 @@ class MultiAgentOrchestrator:
                 )
 
             with round_logger.span("agent.reviewer.reassess", agent="reviewer"):
-                try:
-                    review_after = self.reviewer.reassess_with_extended_tests(
-                        problem=problem,
-                        draft=draft,
-                        review_before=review,
-                        base_run=current_base_run,
-                        ext_run=ext_run,
-                        request=request,
-                    )
-                except Exception as exc:
-                    message = f"Reviewer 复审失败，回退 stub：{type(exc).__name__}: {exc}"
-                    warnings.append(message)
-                    round_logger.event(
-                        "fallback.stub.used",
-                        level="WARNING",
-                        agent="reviewer",
-                        reason="reassess_failed",
-                        error_type=type(exc).__name__,
-                        error_msg=str(exc),
-                    )
-                    review_after = self.stub_reviewer.reassess_with_extended_tests(
-                        problem=problem,
-                        draft=draft,
-                        review_before=review,
-                        base_run=current_base_run,
-                        ext_run=ext_run,
-                        request=request,
-                    )
+                review_after = self.reviewer.reassess_with_extended_tests(
+                    problem=problem,
+                    draft=draft,
+                    review_before=review,
+                    base_run=current_base_run,
+                    ext_run=ext_run,
+                    request=request,
+                )
 
             # 若复审给出改进代码，则以基础样例+扩展样例综合通过数进行替换判定。
             if review_after.improved_code:
@@ -444,7 +372,7 @@ class MultiAgentOrchestrator:
             if review_after.next_action == "stop":
                 break
 
-        return current_code, current_base_run, review, test_rounds, warnings
+        return current_code, current_base_run, review, test_rounds
 
     def _run_candidate(
         self,
@@ -453,27 +381,12 @@ class MultiAgentOrchestrator:
         memories: list[RetrievedMemory],
         candidate_dir: Path,
     ) -> CandidateResult:
-        warnings: list[str] = []
         solver_id = f"solver-{profile}"
         candidate_logger = self._run_logger.bind(candidate_id=solver_id, solver_profile=profile)
         candidate_logger.event("candidate.start", status="start")
 
         with candidate_logger.span("agent.solve", agent="solver"):
-            try:
-                draft = self.solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
-                if not draft.code.strip():
-                    raise ValueError("模型返回空代码")
-            except Exception as exc:
-                warnings.append(f"Solver 回退到 stub：{type(exc).__name__}: {exc}")
-                candidate_logger.event(
-                    "fallback.stub.used",
-                    level="WARNING",
-                    agent="solver",
-                    reason="solve_failed",
-                    error_type=type(exc).__name__,
-                    error_msg=str(exc),
-                )
-                draft = self.stub_solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
+            draft = self.solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
 
         with candidate_logger.span("test.exec.base", agent="runner", total_tests=len(problem.tests)):
             solver_run = run_python_solution(
@@ -491,19 +404,7 @@ class MultiAgentOrchestrator:
         )
 
         with candidate_logger.span("agent.review", agent="reviewer"):
-            try:
-                review = self.reviewer.review(problem, draft, solver_run)
-            except Exception as exc:
-                warnings.append(f"Reviewer 回退到 stub：{type(exc).__name__}: {exc}")
-                candidate_logger.event(
-                    "fallback.stub.used",
-                    level="WARNING",
-                    agent="reviewer",
-                    reason="review_failed",
-                    error_type=type(exc).__name__,
-                    error_msg=str(exc),
-                )
-                review = self.stub_reviewer.review(problem, draft, solver_run)
+            review = self.reviewer.review(problem, draft, solver_run)
 
         current_code, current_base_run = self._maybe_apply_revised_code(
             problem=problem,
@@ -518,7 +419,6 @@ class MultiAgentOrchestrator:
             final_base_run,
             final_review,
             test_rounds,
-            loop_warnings,
         ) = self._run_test_loop(
             problem=problem,
             draft=draft,
@@ -528,7 +428,6 @@ class MultiAgentOrchestrator:
             candidate_dir=candidate_dir,
             candidate_logger=candidate_logger,
         )
-        warnings.extend(loop_warnings)
 
         with candidate_logger.span("agent.score", agent="score_agent"):
             scorecard, vote, rule_scorecard, rule_vote, score_agent_result = self._score_candidate(
@@ -561,75 +460,17 @@ class MultiAgentOrchestrator:
             rule_vote=rule_vote,
             score_agent_result=score_agent_result,
             test_rounds=test_rounds,
-            warnings=warnings,
+            warnings=[],
         )
         candidate_logger.event(
             "candidate.end",
             status="ok",
             pass_count=result.final_run.passed_count,
             total_tests=result.final_run.total,
-            warnings=len(result.warnings),
+            warnings=0,
             vote_total=round(result.vote.total_score, 2),
         )
         return result
-
-    def _build_failed_candidate(self, problem: Problem, profile: str, error_msg: str) -> CandidateResult:
-        solver_id = f"solver-{profile}"
-        candidate_logger = self._run_logger.bind(candidate_id=solver_id, solver_profile=profile)
-        candidate_logger.event(
-            "candidate.error",
-            level="ERROR",
-            status="error",
-            error_type="CandidateExecutionError",
-            error_msg=error_msg,
-        )
-        draft = SolutionDraft(
-            approach=f"候选执行失败，回退错误：{error_msg}",
-            time_complexity="unknown",
-            space_complexity="unknown",
-            code=f"def {problem.function_name}(*args, **kwargs):\n    raise RuntimeError('candidate failed')\n",
-            solver_profile=profile,
-        )
-        failed_run = run_python_solution(
-            code=draft.code,
-            function_name=problem.function_name,
-            tests=problem.tests,
-            timeout_seconds=self.settings.timeout_seconds,
-        )
-        review = ReviewResult(
-            decision="revise",
-            rationale="候选在并行流程中异常终止，已标记为失败。",
-            issues=[error_msg],
-            improved_code=None,
-            risk_level="high",
-            risk_score=95.0,
-            risk_tags=["系统异常"],
-            next_action="stop",
-        )
-        scorecard, vote, rule_scorecard, rule_vote, score_agent_result = self._score_candidate(
-            problem=problem,
-            draft=draft,
-            final_code=draft.code,
-            final_run=failed_run,
-            review=review,
-            test_rounds=[],
-        )
-        return CandidateResult(
-            solver_id=solver_id,
-            solver_profile=profile,
-            draft=draft,
-            solver_run=failed_run,
-            review=review,
-            final_run=failed_run,
-            final_code=draft.code,
-            scorecard=scorecard,
-            vote=vote,
-            rule_scorecard=rule_scorecard,
-            rule_vote=rule_vote,
-            score_agent_result=score_agent_result,
-            test_rounds=[],
-            warnings=[f"候选异常：{error_msg}"],
-        )
 
     def _run_candidates(
         self,
@@ -651,10 +492,7 @@ class MultiAgentOrchestrator:
             results: list[CandidateResult] = []
             for profile in profiles:
                 candidate_dir = candidates_dir / f"solver-{profile}"
-                try:
-                    results.append(self._run_candidate(problem, profile, memories, candidate_dir))
-                except Exception as exc:
-                    results.append(self._build_failed_candidate(problem, profile, f"{type(exc).__name__}: {exc}"))
+                results.append(self._run_candidate(problem, profile, memories, candidate_dir))
             self._log("candidates.end", status="ok", profiles_count=len(profiles), workers=1)
             return results
 
@@ -673,10 +511,7 @@ class MultiAgentOrchestrator:
             }
             for future in as_completed(future_map):
                 profile = future_map[future]
-                try:
-                    result_map[profile] = future.result()
-                except Exception as exc:
-                    result_map[profile] = self._build_failed_candidate(problem, profile, f"{type(exc).__name__}: {exc}")
+                result_map[profile] = future.result()
 
         # 维持与 profile 配置一致的输出顺序，便于对比实验复现。
         ordered = [result_map[profile] for profile in profiles]
@@ -753,30 +588,12 @@ class MultiAgentOrchestrator:
             )
 
             with self._run_logger.span("agent.note_writer", agent="note_writer", candidate_id=winner.solver_id):
-                try:
-                    note_result = self.note_writer.write_note_result(
-                        problem,
-                        winner.final_code,
-                        winner.review,
-                        winner.final_run,
-                    )
-                except Exception as exc:
-                    self._log(
-                        "fallback.stub.used",
-                        level="WARNING",
-                        agent="note_writer",
-                        reason="write_note_failed",
-                        error_type=type(exc).__name__,
-                        error_msg=str(exc),
-                    )
-                    fallback_review = winner.review
-                    fallback_review.issues = [*fallback_review.issues, f"NoteWriter 回退：{type(exc).__name__}: {exc}"]
-                    note_result = self.stub_note_writer.write_note_result(
-                        problem,
-                        winner.final_code,
-                        fallback_review,
-                        winner.final_run,
-                    )
+                note_result = self.note_writer.write_note_result(
+                    problem,
+                    winner.final_code,
+                    winner.review,
+                    winner.final_run,
+                )
 
             with self._run_logger.span("storage.trend_snapshot", agent="storage"):
                 trend_snapshot = self.storage.list_score_trend(limit=max(1, self.settings.trend_window))

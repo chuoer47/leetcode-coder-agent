@@ -28,9 +28,9 @@ def load_env(env_file: Path | None) -> None:
 
 
 def resolve_config(model_override: str | None) -> tuple[str, str, str]:
-    api_key = (os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
-    base_url = (os.getenv("LLM_BASE_URL") or os.getenv("OPENAI_BASE_URL") or "").strip()
-    model = (model_override or os.getenv("LLM_MODEL_ID") or os.getenv("OPENAI_MODEL") or "qwen-plus").strip()
+    api_key = (os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "ollama").strip()
+    base_url = (os.getenv("LLM_BASE_URL") or os.getenv("OPENAI_BASE_URL") or "http://localhost:11434/v1").strip()
+    model = (model_override or os.getenv("LLM_MODEL_ID") or os.getenv("OPENAI_MODEL") or "qwen3-coder-next:latest").strip()
     return api_key, base_url, model
 
 
@@ -79,7 +79,7 @@ def call_qwen(api_key: str, base_url: str, model: str, timeout: float) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Qwen/OpenAI-compatible API smoke test")
+    parser = argparse.ArgumentParser(description="Ollama/OpenAI-compatible API smoke test")
     parser.add_argument("--env-file", type=Path, default=Path(".env"), help="Path to env file (default: .env)")
     parser.add_argument("--model", default=None, help="Optional model override")
     parser.add_argument("--timeout", type=float, default=30.0, help="API timeout seconds")

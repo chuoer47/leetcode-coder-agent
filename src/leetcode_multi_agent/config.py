@@ -9,10 +9,10 @@ from dotenv import load_dotenv
 
 @dataclass
 class Settings:
-    backend: str = "stub"
-    model: str = "qwen-plus"
-    api_key: str = ""
-    base_url: str = ""
+    backend: str = "openai"
+    model: str = "qwen3-coder-next:latest"
+    api_key: str = "ollama"
+    base_url: str = "http://localhost:11434/v1"
     temperature: float = 0.2
     timeout_seconds: float = 8.0
     api_timeout_seconds: float = 60.0
@@ -76,10 +76,10 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
     log_dir = Path(os.getenv("LMA_LOG_DIR", str(data_dir / "logs")))
 
     settings = Settings(
-        backend=(backend_override or os.getenv("LMA_BACKEND", "stub")).strip().lower(),
-        model=(model_override or os.getenv("LLM_MODEL_ID", os.getenv("OPENAI_MODEL", "qwen-plus"))).strip(),
-        api_key=os.getenv("LLM_API_KEY", os.getenv("OPENAI_API_KEY", "")).strip(),
-        base_url=os.getenv("LLM_BASE_URL", os.getenv("OPENAI_BASE_URL", "")).strip(),
+        backend=(backend_override or os.getenv("LMA_BACKEND", "openai")).strip().lower(),
+        model=(model_override or os.getenv("LLM_MODEL_ID", os.getenv("OPENAI_MODEL", "qwen3-coder-next:latest"))).strip(),
+        api_key=os.getenv("LLM_API_KEY", os.getenv("OPENAI_API_KEY", "ollama")).strip(),
+        base_url=os.getenv("LLM_BASE_URL", os.getenv("OPENAI_BASE_URL", "http://localhost:11434/v1")).strip(),
         temperature=float(os.getenv("LMA_TEMPERATURE", "0.2")),
         timeout_seconds=float(os.getenv("LMA_TIMEOUT_SECONDS", "8")),
         api_timeout_seconds=float(os.getenv("LMA_API_TIMEOUT_SECONDS", "60")),

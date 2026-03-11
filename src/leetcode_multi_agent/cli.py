@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_parser = sub.add_parser("run", help="运行单题")
     run_parser.add_argument("--problem", required=True, type=Path)
-    run_parser.add_argument("--backend", choices=["stub", "openai"], default=None)
+    run_parser.add_argument("--backend", choices=["openai"], default=None)
     run_parser.add_argument("--model", default=None)
     run_parser.add_argument("--profiles", default=None, help="覆盖默认 solver profiles，例如 baseline,optimized,conservative")
     run_parser.add_argument("--rag-top-k", type=int, default=None)
@@ -50,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_all_parser = sub.add_parser("run-all", help="批量运行题目目录")
     run_all_parser.add_argument("--problems-dir", type=Path, default=Path("examples/problems"))
-    run_all_parser.add_argument("--backend", choices=["stub", "openai"], default=None)
+    run_all_parser.add_argument("--backend", choices=["openai"], default=None)
     run_all_parser.add_argument("--model", default=None)
     run_all_parser.add_argument("--profiles", default=None, help="覆盖默认 solver profiles")
     run_all_parser.add_argument("--rag-top-k", type=int, default=None)

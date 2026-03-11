@@ -7,9 +7,6 @@ from .base import BaseAgent
 
 class NoteWriterAgent(BaseAgent):
     def write_note_result(self, problem: Problem, final_code: str, review: ReviewResult, final_run: RunResult) -> NoteResult:
-        if self.is_stub:
-            return self._write_stub(problem, review, final_run, final_code)
-
         response = self.backend.chat_json(
             system_prompt=NOTE_SYSTEM_PROMPT,
             user_prompt=build_note_user_prompt(problem, final_code, review, final_run),
@@ -21,15 +18,19 @@ class NoteWriterAgent(BaseAgent):
             },
         )
 
-        template_card = str(response.get("template_card", ""))
-        reflection = str(response.get("reflection", ""))
+        template_card = str(response.get("template_card", "")).strip()
+        reflection = str(response.get("reflection", "")).strip()
         mistake_patterns = response.get("mistake_patterns", [])
         trigger_signals = response.get("trigger_signals", [])
 
+        if not template_card:
+            raise ValueError("NoteWriter template_card 为空")
+        if not reflection:
+            raise ValueError("NoteWriter reflection 为空")
         if not isinstance(mistake_patterns, list):
-            mistake_patterns = [str(mistake_patterns)]
+            raise ValueError("NoteWriter mistake_patterns 必须为数组")
         if not isinstance(trigger_signals, list):
-            trigger_signals = [str(trigger_signals)]
+            raise ValueError("NoteWriter trigger_signals 必须为数组")
 
         markdown = self._render_markdown(
             problem=problem,
@@ -51,48 +52,6 @@ class NoteWriterAgent(BaseAgent):
 
     def write_note(self, problem: Problem, final_code: str, review: ReviewResult, final_run: RunResult) -> str:
         return self.write_note_result(problem, final_code, review, final_run).markdown
-
-    def _write_stub(self, problem: Problem, review: ReviewResult, final_run: RunResult, final_code: str) -> NoteResult:
-        template_card = "\n".join(
-            [
-                f"- 函数签名：`{problem.signature}`",
-                "- 核心套路：先识别数据结构，再建立不变量。",
-                "- 复杂度目标：优先 O(n) 或 O(log n)。",
-            ]
-        )
-        reflection = "\n".join(
-            [
-                "- 有效策略：先保证正确性，再优化复杂度。",
-                "- 待改进点：提交前增加边界与异常输入测试。",
-            ]
-        )
-        if review.issues:
-            mistake_patterns = [*review.issues]
-        else:
-            mistake_patterns = ["当前样例下未发现明显错误模式"]
-        trigger_signals = [
-            "看到有序数组时，优先考虑二分或双指针",
-            "看到括号配对时，优先考虑栈",
-            "看到两数求和时，优先考虑哈希表",
-        ]
-
-        markdown = self._render_markdown(
-            problem=problem,
-            template_card=template_card,
-            reflection=reflection,
-            mistake_patterns=mistake_patterns,
-            trigger_signals=trigger_signals,
-            review=review,
-            final_run=final_run,
-            final_code=final_code,
-        )
-        return NoteResult(
-            markdown=markdown,
-            template_card=template_card,
-            reflection=reflection,
-            mistake_patterns=mistake_patterns,
-            trigger_signals=trigger_signals,
-        )
 
     def _render_markdown(
         self,
