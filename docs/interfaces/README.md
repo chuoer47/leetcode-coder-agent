@@ -1,0 +1,15 @@
+# 接口文档总览
+
+本目录用于定义系统技术接口与协议。
+
+- `versioning.md`：协议版本策略（当前冻结 `v1`）
+- `agent_protocol.md`：各 Agent 输入/输出协议
+- `reviewer_test_loop.md`：Reviewer/TestAgent 闭环状态机
+- `scoring_contract.md`：规则评分、ScoreAgent、融合协议
+- `runner_contract.md`：代码执行与测试生成脚本执行协议
+- `storage_schema.md`：SQLite 存储结构与字段定义
+
+约束：
+
+1. 所有协议对象必须包含 `schema_version`。
+2. `v1` 字段已冻结，新增字段仅允许“向后兼容追加”。

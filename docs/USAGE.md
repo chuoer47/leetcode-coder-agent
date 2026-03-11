@@ -6,33 +6,48 @@
 python3 -m pip install -e .
 ```
 
-## 2. 环境变量
-
-先复制模板：
+## 2. 环境配置
 
 ```bash
 cp .env.example .env
 ```
 
-### OpenAI 兼容模式必填
+### 2.1 OpenAI 兼容必填
 
 - `LLM_API_KEY`
 - `LLM_MODEL_ID`
 - `LLM_BASE_URL`
 
-### 推荐配置（第二阶段）
+### 2.2 串行/并行 LLM
 
-- `LMA_SOLVER_PROFILES`：并行 Solver 画像，逗号分隔。
-- `LMA_MAX_SOLVER_WORKERS`：并发 worker 数。
-- `LMA_ENABLE_RAG`：是否启用记忆检索（`1/0`）。
-- `LMA_RAG_TOP_K`：每题检索记忆数量。
-- `LMA_TREND_WINDOW`：趋势快照窗口大小。
+- `LMA_SERIAL_LLM_CALLS=1`：串行（默认，推荐 Qwen 场景）
+- `LMA_SERIAL_LLM_CALLS=0`：并行
 
-### 稳定性配置
+也可命令行临时开启并行：`--llm-parallel`
 
-- `LMA_TIMEOUT_SECONDS`：代码执行超时。
-- `LMA_API_TIMEOUT_SECONDS`：LLM 请求超时。
-- `LMA_API_MAX_RETRIES`：LLM 重试次数。
+### 2.3 Reviewer/TestAgent 闭环
+
+- `LMA_MAX_TEST_ROUNDS`：最大闭环轮数
+- `LMA_GENERATED_TEST_MAX_CASES`：每轮生成样例上限
+- `LMA_GENERATED_TEST_SEED`：随机种子
+- `LMA_GENERATED_TEST_TIMEOUT_SECONDS`：生成脚本超时
+
+### 2.4 ScoreAgent
+
+- `LMA_ENABLE_SCORE_AGENT`：是否启用评分 Agent
+- `LMA_SCORE_FUSION_ALPHA`：规则分融合权重
+- `LMA_SCORE_CONFIDENCE_THRESHOLD`：低置信度回退阈值
+
+### 2.5 其他
+
+- `LMA_SOLVER_PROFILES`
+- `LMA_MAX_SOLVER_WORKERS`
+- `LMA_ENABLE_RAG`
+- `LMA_RAG_TOP_K`
+- `LMA_TREND_WINDOW`
+- `LMA_TIMEOUT_SECONDS`
+- `LMA_API_TIMEOUT_SECONDS`
+- `LMA_API_MAX_RETRIES`
 
 ## 3. 命令
 
@@ -48,39 +63,50 @@ leetcode-ma run --problem examples/problems/two_sum.json --backend stub
 leetcode-ma run-all --problems-dir examples/problems --backend stub
 ```
 
-### 3.3 临时覆盖 Solver 画像
+### 3.3 覆盖 Solver profile
 
 ```bash
 leetcode-ma run --problem examples/problems/binary_search.json --backend stub --profiles baseline,optimized,conservative
 ```
 
-### 3.4 查看运行记录
+### 3.4 开启并行 LLM（可选）
+
+```bash
+leetcode-ma run-all --problems-dir examples/problems --backend openai --llm-parallel
+```
+
+### 3.5 控制测试闭环
+
+```bash
+leetcode-ma run --problem examples/problems/two_sum.json --backend stub --max-test-rounds 1
+```
+
+### 3.6 关闭 ScoreAgent
+
+```bash
+leetcode-ma run --problem examples/problems/two_sum.json --backend stub --disable-score-agent
+```
+
+### 3.7 查看记录与趋势
 
 ```bash
 leetcode-ma list-runs --limit 20
-```
-
-### 3.5 查看评分趋势
-
-```bash
 leetcode-ma score-trend --limit 30
 ```
 
-## 4. 产物说明
+## 4. 输出工件说明
 
 每次运行目录：`outputs/<slug>/<run_id>/`
 
 关键文件：
 
-- `solution.py`：最终胜出代码
-- `run_summary.json`：完整过程摘要（含检索命中、候选对比、赢家）
-- `scorecard.json`：复盘评分卡
-- `vote.json`：投票分项
-- `note.md`：复盘笔记
-- `candidates/<solver_id>/`：每个候选解明细
+- `run_summary.json`：流程摘要（含协议版本与调用模式）
+- `test_rounds`：赢家扩展测试轮次
+- `score_agent.json`：评分 Agent 输出
+- `candidates/<solver_id>/test_rounds.json`：候选闭环明细
 
-## 5. 推荐运行顺序
+## 5. 常见建议
 
-1. 先用 `--backend stub` 确认流程稳定。
-2. 再切换 `--backend openai` 验证真实模型。
-3. 观察 `score-trend`，持续调参（profiles、top-k、超时）。
+1. 先用 `stub` 跑稳流程，再切换 `openai`。
+2. Qwen 场景默认保持串行，避免并发冲突。
+3. 若运行耗时上升，先降低 `LMA_GENERATED_TEST_MAX_CASES`。

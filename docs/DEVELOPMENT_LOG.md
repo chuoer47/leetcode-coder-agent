@@ -11,74 +11,65 @@
 ### 完成内容
 
 - 初始化项目结构：`src / examples / tests / docs / outputs / data`。
-- 实现核心模块：
-  - 配置加载 `config.py`
-  - LLM 适配 `llm.py`
-  - 运行编排 `orchestrator.py`
-  - 本地执行器 `tools/code_runner.py`
-  - 存储层 `storage.py`
-  - 命令行入口 `cli.py`
-- 增加 3 道示例题：
-  - `two_sum.json`
-  - `valid_parentheses.json`
-  - `binary_search.json`
-- 增加测试：
-  - `test_code_runner.py`
-  - `test_orchestrator_stub.py`
-- 完成首轮验证：`stub` 全题跑通，`openai` 兼容模式可运行。
-
-### 第一阶段问题修复
-
-- 修复 `two_sum` 样例中“多解导致误判”的问题。
-- 增加 OpenAI 请求超时与重试参数。
-- 增加 LLM 失败时自动回退到 `stub` 的稳定性策略。
+- 实现核心模块：配置、LLM 适配、编排器、执行器、存储、CLI。
+- 增加 3 道示例题与基础测试。
+- 完成 `stub` 与 `openai` 兼容链路验证。
 
 ## 2026-03-11（第二阶段）
 
 ### 阶段目标
 
 - 完成并行多 Solver、投票选优、RAG 记忆检索、复盘评分体系。
-- 将第一阶段文档和关键注释统一改为中文。
+- 文档与注释统一中文化。
 
-### 关键改造
+### 完成内容
 
-1. 并行多 Solver
-- 在配置中新增：
-  - `LMA_SOLVER_PROFILES`
-  - `LMA_MAX_SOLVER_WORKERS`
-- 编排器并发执行多个 profile 候选解。
-- 每个候选独立执行、独立评审、独立评分。
+- 新增多候选求解 + 投票机制。
+- 新增记忆检索与入库。
+- 新增评分趋势查询。
+- 文档重写为中文。
 
-2. 投票选优
-- 新增 `scoring.py`：
-  - 投票总分 = 正确性40 + 复杂度20 + 风险20 + 简洁10 + 稳定10。
-- 新增 Tie-Break：
-  1. 通过用例数
-  2. 效率分
-  3. 代码长度
+## 2026-03-11（第二阶段改进）
 
-3. RAG 题型记忆检索
-- `storage.py` 新增 `memories` 表。
-- 运行前按关键词重叠检索 `top-k` 历史记忆。
-- 运行后自动将模板、反思、触发信号写回记忆库。
+### 改造目标（按优先级）
 
-4. 复盘评分体系
-- 新增四维评分卡（0-100）：
-  - 正确性
-  - 效率
-  - 稳健性
-  - 可读性
-- 新增 `scorecards` 表记录每个候选与赢家分数。
-- CLI 新增 `score-trend` 查看趋势。
+1. 先做 `TestAgent + Reviewer/TestAgent` 闭环。
+2. 再做 `ScoreAgent`。
+3. 最后补接口文档并冻结协议版本 `v1`。
+4. 增加“串行 LLM 调用”开关并默认启用。
 
-5. 中文化重写
-- 重写中文文档：`README / ARCHITECTURE / USAGE / RUN_REPORT`。
-- 将第二阶段新增注释与说明统一为中文。
-- 后续阶段文档继续使用中文维护。
+### 本次改造完成内容
 
-### 第二阶段验证结论
+1. 闭环测试
+- 新增 `TestAgent`（`generated_test_agent.py`）。
+- Reviewer 新增：
+  - 测试请求生成 `build_test_request`
+  - 扩展测试复审 `reassess_with_extended_tests`
+- 编排器接入 `Reviewer -> TestAgent -> Reviewer` 轮次流程。
+- 产物新增：
+  - 候选目录 `test_rounds.json`
+  - 生成脚本 `gen_tests.py`
+  - 生成数据 `generated_tests.jsonl`
 
-- 单元测试通过：`4 passed`。
-- `stub` 模式：3 道样例题全部通过，且稳定选出 `solver-baseline`。
-- `openai` 模式：链路可运行；超时时可自动回退并完成流程。
-- 输出中已包含：候选对比、投票明细、评分卡、检索命中、趋势快照。
+2. 评分 Agent
+- 新增 `ScoreAgent`（`score_agent.py`）。
+- 新增规则分与 Agent 分融合策略：
+  - `fuse_scorecard`
+  - 置信度阈值回退
+- 评分输入包含题目约束、基础/扩展通过率、风险、性能等上下文。
+
+3. 串行 LLM 调用
+- 新增配置 `LMA_SERIAL_LLM_CALLS`，默认 `1`（串行）。
+- 支持 CLI 临时开启并行：`--llm-parallel`。
+- 编排器在串行模式下按 profile 顺序执行，避免并发 LLM 调用。
+
+4. 协议文档与版本冻结
+- 新增 `docs/interfaces/` 全套接口文档。
+- 固定协议版本：`v1`。
+- `run_summary.json` 增加 `schema_version` 与 `llm_call_mode`。
+
+### 验证结论
+
+- 测试：`python -m pytest -q` 通过。
+- `stub` 端到端：`run-all` 通过。
+- `openai` 兼容链路：可运行，超时时按回退策略完成。

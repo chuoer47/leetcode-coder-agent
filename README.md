@@ -1,22 +1,27 @@
 # leetcode-multi-agent
 
-一个可运行的 LeetCode 多智能体刷题项目，面向 Agent 工程学习与实验。
+一个可运行的 LeetCode 多智能体刷题工程，面向 Agent 协作、测试闭环、评分体系和记忆检索实践。
 
-## 项目能力
+## 当前能力
 
-- 多智能体分工：
+- 多角色协作：
   - `SolverAgent`：生成算法思路与代码。
-  - `ReviewerAgent`：审查候选解、给出风险评分并可修复代码。
-  - `NoteWriterAgent`：沉淀模板卡片与复盘笔记。
-- 第二阶段核心能力：
-  - 并行多 Solver（同题多候选并发求解）。
-  - 投票选优（通过率/复杂度/风险/简洁度/稳定性加权）。
-  - 题型记忆检索（RAG，关键词召回历史模板）。
-  - 复盘评分体系（正确性、效率、稳健性、可读性 0-100）。
-- 工程能力：
-  - 本地沙箱执行代码并跑样例。
-  - SQLite 记录运行、评分与记忆库。
-  - 输出完整产物到 `outputs/`，便于回放与对比。
+  - `ReviewerAgent`：代码审查、风险评估、发起测试请求。
+  - `TestAgent`：生成测试脚本并自动产出扩展测试数据。
+  - `ScoreAgent`：基于题目约束与执行上下文做评分。
+  - `NoteWriterAgent`：产出模板卡片和复盘笔记。
+- `Reviewer -> TestAgent -> Reviewer` 闭环：
+  - 审查发现风险后自动补测。
+  - 扩展测试结果再进入复审决策。
+- 评分体系：
+  - 规则评分 + 评分 Agent 融合（可配置 alpha 和置信度阈值）。
+- RAG 记忆库：
+  - 运行前检索历史模板。
+  - 运行后自动入库新记忆。
+- 稳定性：
+  - OpenAI 兼容接口支持（Qwen 可用）。
+  - LLM 失败自动回退 stub。
+  - 支持 `串行/并行` LLM 调用开关，默认串行（适配不支持并发调用的模型）。
 
 ## 快速开始
 
@@ -38,66 +43,73 @@ python3 -m pip install -e .
 leetcode-ma run --problem examples/problems/two_sum.json --backend stub
 ```
 
-4. 跑全部样例题。
+4. 批量跑样例题。
 
 ```bash
 leetcode-ma run-all --problems-dir examples/problems --backend stub
 ```
 
-## 使用 Qwen（OpenAI 兼容）
+## Qwen / OpenAI 兼容运行
 
-确保 `.env` 中有：
+确保 `.env` 中配置：
 
 - `LLM_API_KEY`
 - `LLM_MODEL_ID`
 - `LLM_BASE_URL`
 
-然后执行：
+执行：
 
 ```bash
-leetcode-ma run --problem examples/problems/valid_parentheses.json --backend openai
+leetcode-ma run --problem examples/problems/valid_parentheses.json --backend openai --profiles baseline
 ```
 
-## 第二阶段常用命令
+## 串行/并行 LLM 调用
 
-- 指定并行 Solver 画像：
+- 默认串行：`LMA_SERIAL_LLM_CALLS=1`
+- 若模型支持并行，可显式开启：
+
+```bash
+leetcode-ma run-all --problems-dir examples/problems --backend openai --llm-parallel
+```
+
+## 常用命令
+
+- 单题：
 
 ```bash
 leetcode-ma run --problem examples/problems/two_sum.json --backend stub --profiles baseline,optimized,conservative
 ```
 
-- 查看最近运行：
+- 最近运行记录：
 
 ```bash
 leetcode-ma list-runs --limit 20
 ```
 
-- 查看复盘评分趋势：
+- 评分趋势：
 
 ```bash
 leetcode-ma score-trend --limit 30
 ```
 
-## 产物结构
+## 输出产物
 
-每次运行会写入：
+每次运行目录：`outputs/<slug>/<run_id>/`
+
+包含：
 
 - `solution.py`（最终胜出代码）
-- `solver.json`
-- `review.json`
-- `scorecard.json`
-- `vote.json`
-- `run_summary.json`
+- `run_summary.json`（主流程摘要，协议版本 `v1`）
+- `scorecard.json` / `vote.json`
+- `score_rule.json` / `vote_rule.json`
+- `score_agent.json`
 - `note.md` / `note.json`
-- `candidates/<solver_id>/...`（每个候选解的完整记录）
-
-目录位置：
-
-- `outputs/<problem_slug>/<run_id>/`
+- `candidates/<solver_id>/...`（每个候选及测试轮次明细）
 
 ## 文档
 
-- `docs/ARCHITECTURE.md`：架构说明（中文）
-- `docs/USAGE.md`：使用说明（中文）
-- `docs/DEVELOPMENT_LOG.md`：开发日志（中文）
-- `docs/RUN_REPORT.md`：运行报告（中文）
+- `docs/ARCHITECTURE.md`
+- `docs/USAGE.md`
+- `docs/DEVELOPMENT_LOG.md`
+- `docs/RUN_REPORT.md`
+- `docs/interfaces/`（接口协议与版本说明）

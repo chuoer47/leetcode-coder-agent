@@ -1,0 +1,82 @@
+# Agent 协议（v1）
+
+## 1. Reviewer -> TestAgent 请求
+
+```json
+{
+  "schema_version": "v1",
+  "should_generate": true,
+  "reason": "基础样例风险较高，触发扩展测试",
+  "priority": "high",
+  "focus_categories": ["edge", "large", "random", "adversarial"],
+  "max_cases": 200,
+  "seed": 42,
+  "max_generation_seconds": 12.0
+}
+```
+
+字段说明：
+
+- `should_generate`：是否触发本轮扩展测试。
+- `focus_categories`：测试类别建议。
+- `max_cases`：测试样例预算上限。
+
+## 2. TestAgent 输出
+
+```json
+{
+  "schema_version": "v1",
+  "test_plan": {
+    "problem_slug": "two-sum",
+    "categories": ["edge", "large", "random", "adversarial"],
+    "seed": 42,
+    "max_cases": 200
+  },
+  "script_path": "outputs/.../gen_tests.py",
+  "dataset_path": "outputs/.../generated_tests.jsonl",
+  "tests_count": 200,
+  "warnings": []
+}
+```
+
+约束：
+
+1. `gen_tests.py` 必须可执行。
+2. 生成结果需可复现（同 seed）。
+
+## 3. Reviewer 复审结果
+
+```json
+{
+  "schema_version": "v1",
+  "decision": "accept",
+  "next_action": "stop",
+  "rationale": "基础和扩展样例均通过",
+  "issues": [],
+  "improved_code": null,
+  "risk_level": "low",
+  "risk_score": 10,
+  "risk_tags": ["扩展测试通过"]
+}
+```
+
+## 4. ScoreAgent 输出
+
+```json
+{
+  "schema_version": "v1",
+  "confidence": 0.82,
+  "source": "mixed",
+  "rationale": {
+    "efficiency": "约束规模较小，复杂度惩罚降低"
+  },
+  "scorecard": {
+    "correctness": 98,
+    "efficiency": 86,
+    "robustness": 92,
+    "readability": 88,
+    "total": 91,
+    "mistake_tags": ["无明显缺陷"]
+  }
+}
+```
