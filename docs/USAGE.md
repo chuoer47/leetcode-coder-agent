@@ -17,11 +17,11 @@ python -m pip install -e '.[dev]'
 cp .env.example .env
 ```
 
-### 2.1 OpenAI 兼容必填
+### 2.1 本地 Ollama（OpenAI 兼容）必填
 
-- `LLM_API_KEY`
-- `LLM_MODEL_ID`
-- `LLM_BASE_URL`
+- `LLM_API_KEY=ollama`
+- `LLM_MODEL_ID=qwen3-coder-next:latest`（按你本地模型名调整）
+- `LLM_BASE_URL=http://localhost:11434/v1`
 
 ### 2.2 串行/并行 LLM
 
@@ -71,19 +71,19 @@ cp .env.example .env
 ### 3.1 单题运行
 
 ```bash
-leetcode-ma run --problem examples/problems/two_sum.json --backend stub
+leetcode-ma run --problem examples/problems/two_sum.json --backend openai
 ```
 
 ### 3.2 批量运行
 
 ```bash
-leetcode-ma run-all --problems-dir examples/problems --backend stub
+leetcode-ma run-all --problems-dir examples/problems --backend openai
 ```
 
 ### 3.3 覆盖 Solver profile
 
 ```bash
-leetcode-ma run --problem examples/problems/binary_search.json --backend stub --profiles baseline,optimized,conservative
+leetcode-ma run --problem examples/problems/binary_search.json --backend openai --profiles baseline,optimized,conservative
 ```
 
 ### 3.4 开启并行 LLM（可选）
@@ -95,13 +95,13 @@ leetcode-ma run-all --problems-dir examples/problems --backend openai --llm-para
 ### 3.5 控制测试闭环
 
 ```bash
-leetcode-ma run --problem examples/problems/two_sum.json --backend stub --max-test-rounds 1
+leetcode-ma run --problem examples/problems/two_sum.json --backend openai --max-test-rounds 1
 ```
 
 ### 3.6 关闭 ScoreAgent
 
 ```bash
-leetcode-ma run --problem examples/problems/two_sum.json --backend stub --disable-score-agent
+leetcode-ma run --problem examples/problems/two_sum.json --backend openai --disable-score-agent
 ```
 
 ### 3.7 查看记录与趋势
@@ -137,6 +137,6 @@ LMA_SERIAL_LLM_CALLS=1
 
 ## 5. 常见建议
 
-1. 先用 `stub` 跑稳流程，再切换 `openai`。
-2. Qwen 场景默认保持串行，避免并发冲突。
+1. 本项目不再提供 stub 降级；API 异常会直接抛错并终止运行。
+2. 本地 Ollama 场景建议默认保持串行，避免并发冲突。
 3. 若运行耗时上升，先降低 `LMA_GENERATED_TEST_MAX_CASES`。

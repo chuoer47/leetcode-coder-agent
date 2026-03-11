@@ -13,7 +13,7 @@
 - 初始化项目结构：`src / examples / tests / docs / outputs / data`。
 - 实现核心模块：配置、LLM 适配、编排器、执行器、存储、CLI。
 - 增加 3 道示例题与基础测试。
-- 完成 `stub` 与 `openai` 兼容链路验证。
+- 完成 OpenAI 兼容链路验证。
 
 ## 2026-03-11（第二阶段）
 
@@ -71,8 +71,7 @@
 ### 验证结论
 
 - 测试：`python -m pytest -q` 通过。
-- `stub` 端到端：`run-all` 通过。
-- `openai` 兼容链路：可运行，超时时按回退策略完成。
+- OpenAI 兼容链路：可运行。
 
 ## 2026-03-11（第二阶段日志增强）
 
@@ -94,7 +93,6 @@
   - `run.start/end`
   - `candidate.start/end`
   - `agent.*.start/end`
-  - `fallback.stub.used`
   - `test.exec.*`
 - 日志事件包含 `run_id`、`candidate_id`、`round`、`duration_ms` 等上下文。
 
@@ -114,3 +112,29 @@
 - 新增接口文档：`docs/interfaces/logging_contract.md`。
 - `README`、`USAGE`、`ARCHITECTURE` 已补日志说明。
 - 测试新增日志工件断言（`run.jsonl` 存在且含 `run.start/run.end`）。
+
+## 2026-03-11（大版本改造：Ollama 本地化 + 移除降级实现）
+
+### 改造目标
+
+1. API 调用统一切换到本地 Ollama（OpenAI 兼容）。
+2. 删除所有 stub 功能与降级分支，LLM 异常直接抛出。
+
+### 本次改造内容
+
+1. 基础配置
+- 默认配置切换为：
+  - `LLM_BASE_URL=http://localhost:11434/v1`
+  - `LLM_API_KEY=ollama`
+  - `LLM_MODEL_ID=qwen3-coder-next:latest`
+- CLI backend 仅保留 `openai`（OpenAI 兼容接口）。
+
+2. 代码清理
+- 删除 `StubBackend`。
+- 删除各 Agent 内 `_xxx_stub` 分支与方法。
+- 删除 orchestrator 所有回退逻辑（含候选失败降级继续跑）。
+- 保留异常日志并向上抛出，run 直接失败。
+
+3. 测试改造
+- 通过 `FakeBackend` 注入替代网络依赖，保证单测可稳定运行。
+- 保留日志工件断言与 RAG 回归断言。

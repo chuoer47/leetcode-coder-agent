@@ -20,7 +20,7 @@
   "run_id": "20260311_145735_073181_binary-search",
   "slug": "binary-search",
   "backend": "openai",
-  "model": "qwen3.5-plus",
+  "model": "qwen3-coder-next:latest",
   "llm_call_mode": "serial"
 }
 ```
@@ -44,14 +44,14 @@
 - `duration_ms`：耗时（毫秒）。
 - `pass_count` / `total_tests`：测试统计。
 - `error_type` / `error_msg`：错误类型与错误信息。
-- `reason`：回退或分支决策原因。
+- `reason`：分支决策原因。
 
 ## 5. 核心事件集（v1）
 
 - `run.start` / `run.end`
 - `rag.retrieve.start` / `rag.retrieve.end` / `rag.retrieve.result`
 - `candidates.start` / `candidates.end`
-- `candidate.start` / `candidate.end` / `candidate.error`
+- `candidate.start` / `candidate.end`
 - `agent.solve.start/end`
 - `agent.review.start/end`
 - `agent.reviewer.test_request.start/end`
@@ -64,7 +64,6 @@
 - `test.exec.revised_base.start/end`
 - `test.exec.revised_extended.start/end`
 - `test.round.start/end`
-- `fallback.stub.used`
 - `llm.request` / `llm.request.fallback` / `llm.response` / `llm.error` / `llm.parse_error`
 - `storage.trend_snapshot.start/end`
 - `artifacts.write.start/end`

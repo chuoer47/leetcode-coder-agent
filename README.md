@@ -19,9 +19,9 @@
   - 运行前检索历史模板。
   - 运行后自动入库新记忆。
 - 稳定性：
-  - OpenAI 兼容接口支持（Qwen 可用）。
-  - LLM 失败自动回退 stub。
-  - 支持 `串行/并行` LLM 调用开关，默认串行（适配不支持并发调用的模型）。
+  - 使用 OpenAI 兼容接口接入本地 Ollama（Qwen 可用）。
+  - 不包含 stub 降级路径，LLM 调用异常会直接抛出。
+  - 支持 `串行/并行` LLM 调用开关，默认串行。
 
 ## 快速开始
 
@@ -45,25 +45,36 @@ conda activate leetcode-ma
 python -m pip install -e '.[dev]'
 ```
 
-4. 先用离线 `stub` 跑单题。
+4. 使用本地 Ollama 跑单题。
 
 ```bash
-leetcode-ma run --problem examples/problems/two_sum.json --backend stub
+leetcode-ma run --problem examples/problems/two_sum.json --backend openai
 ```
 
 5. 批量跑样例题。
 
 ```bash
-leetcode-ma run-all --problems-dir examples/problems --backend stub
+leetcode-ma run-all --problems-dir examples/problems --backend openai
 ```
 
-## Qwen / OpenAI 兼容运行
+## 本地 Ollama 配置
 
 确保 `.env` 中配置：
 
-- `LLM_API_KEY`
-- `LLM_MODEL_ID`
-- `LLM_BASE_URL`
+- `LLM_API_KEY=ollama`
+- `LLM_MODEL_ID=qwen3-coder-next:latest`（按你本地模型名调整）
+- `LLM_BASE_URL=http://localhost:11434/v1`
+
+等价 Python 调用方式：
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:11434/v1",
+    api_key="ollama",
+)
+```
 
 执行：
 
@@ -85,7 +96,7 @@ leetcode-ma run-all --problems-dir examples/problems --backend openai --llm-para
 - 单题：
 
 ```bash
-leetcode-ma run --problem examples/problems/two_sum.json --backend stub --profiles baseline,optimized,conservative
+leetcode-ma run --problem examples/problems/two_sum.json --backend openai --profiles baseline,optimized,conservative
 ```
 
 - 最近运行记录：

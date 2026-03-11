@@ -19,25 +19,32 @@ python -m pytest -q
 
 - `5 passed`
 
-## 2) Reviewer/TestAgent 闭环（stub）
+## 2) OpenAI 兼容链路（本地 Ollama Qwen）
 
 执行：
 
 ```bash
-python -m leetcode_multi_agent.cli run-all --problems-dir examples/problems --backend stub
+LLM_BASE_URL=http://localhost:11434/v1 \
+LLM_API_KEY=ollama \
+LLM_MODEL_ID=qwen3-coder-next:latest \
+python -m leetcode_multi_agent.cli run \
+  --problem examples/problems/binary_search.json \
+  --backend openai \
+  --profiles baseline \
+  --max-test-rounds 0 \
+  --debug
 ```
 
 结果：
 
 - `binary-search`: `4/4`
-- `two-sum`: `4/4`
-- `valid-parentheses`: `5/5`
-- 总失败：`0`
+- winner=`solver-baseline`
+- 输出目录：`outputs/binary-search/20260311_223618_834737_binary-search/`
 
 说明：
 
-- 候选目录中可见 `test_rounds.json`。
-- 生成脚本与数据文件可在 `candidates/<solver_id>/test_round_*/` 找到。
+- 本版本不提供 stub 降级；API 超时或解析失败会直接抛异常。
+- 运行日志写入 `logs/run.jsonl`。
 
 ## 3) ScoreAgent 融合评分
 
@@ -59,38 +66,14 @@ python -m leetcode_multi_agent.cli run-all --problems-dir examples/problems --ba
   - `schema_version: v1`
   - `llm_call_mode: serial`
 
-## 5) OpenAI 兼容链路（Qwen）
-
-执行：
-
-```bash
-LMA_API_TIMEOUT_SECONDS=20 LMA_API_MAX_RETRIES=0 \
-python -m leetcode_multi_agent.cli run \
-  --problem examples/problems/valid_parentheses.json \
-  --backend openai \
-  --profiles baseline \
-  --max-test-rounds 1
-```
-
-结果：
-
-- `valid-parentheses`: `5/5`
-- winner=`solver-baseline`
-- 输出目录：`outputs/valid-parentheses/20260311_124152_115192_valid-parentheses/`
-
-说明：
-
-- 在超时场景下，系统会自动回退 stub 并继续完成。
-- 回退信息写入 `run_summary.json -> candidates[].warnings`。
-
-## 6) 日志链路验证
+## 5) 日志链路验证
 
 执行：
 
 ```bash
 python -m leetcode_multi_agent.cli run \
   --problem examples/problems/binary_search.json \
-  --backend stub \
+  --backend openai \
   --profiles baseline \
   --max-test-rounds 1 \
   --debug
@@ -103,4 +86,5 @@ python -m leetcode_multi_agent.cli run \
 - `run.jsonl` 至少包含：
   - `run.start`
   - `run.end`
-  - `fallback.stub.used`（仅当出现回退时）
+  - `llm.request`
+  - `llm.response`

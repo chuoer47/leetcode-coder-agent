@@ -16,8 +16,8 @@
 - 每轮样例预算：`LMA_GENERATED_TEST_MAX_CASES`
 - 脚本执行超时：`LMA_GENERATED_TEST_TIMEOUT_SECONDS`
 
-## 降级策略
+## 异常策略
 
-1. Reviewer 请求失败 -> 回退 stub Reviewer。
-2. TestAgent 失败 -> 回退 stub TestAgent。
-3. 扩展数据为空 -> 回退原始题目样例，保证流程不终止。
+1. Reviewer 请求失败 -> 直接抛错并终止本次运行。
+2. TestAgent 失败 -> 直接抛错并终止本次运行。
+3. 扩展数据为空 -> 视为错误，直接终止本次运行。
