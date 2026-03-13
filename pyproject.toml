@@ -9,6 +9,7 @@ description = "Multi-agent LeetCode practice pipeline with solver, reviewer, and
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+  "flask>=3.0.0",
   "openai>=1.54.0",
   "python-dotenv>=1.0.1",
 ]
@@ -20,9 +21,13 @@ dev = [
 
 [project.scripts]
 leetcode-ma = "leetcode_multi_agent.cli:main"
+leetcode-ma-web = "leetcode_ma_webui.app:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+leetcode_ma_webui = ["static/*"]
