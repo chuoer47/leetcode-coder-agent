@@ -135,6 +135,24 @@ leetcode-ma run --problem examples/problems/binary_search.json --backend openai 
 LMA_SERIAL_LLM_CALLS=1
 ```
 
+### 3.10 启动 Web 控制台
+
+```bash
+leetcode-ma-web --host 127.0.0.1 --port 17890
+```
+
+打开浏览器访问：
+
+- `http://127.0.0.1:17890/`
+
+可视化调用以下能力：
+
+- `run`
+- `run-all`
+- `list-runs`
+- `score-trend`
+- `fetch-leetcode`
+
 ## 4. 输出工件说明
 
 每次运行目录：`outputs/<slug>/<run_id>/`

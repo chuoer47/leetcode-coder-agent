@@ -156,3 +156,37 @@ python -m leetcode_multi_agent.cli run \
 - `string-to-integer-atoi`: `5/5`
 - winner=`solver-baseline`
 - 输出目录：`outputs/string-to-integer-atoi/20260311_231630_065289_string-to-integer-atoi/`
+
+## 8) Web 前端（Flask + 原生页面）
+
+日期：2026-03-14
+
+安装：
+
+```bash
+python -m pip install -e '.[dev]'
+```
+
+测试：
+
+```bash
+python -m pytest -q
+```
+
+结果：
+
+- `14 passed`
+
+启动与访问验证：
+
+```bash
+leetcode-ma-web --host 127.0.0.1 --port 17891
+curl -sS http://127.0.0.1:17891/api/health
+curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
+```
+
+关键结果：
+
+- `GET /api/health` 返回：`{\"ok\":true,\"data\":{\"status\":\"up\",\"schema_version\":\"v1\"}}`
+- 页面入口 `GET /` 正常返回 `index.html`。
+- `GET /api/list-runs` 可读到历史运行记录。

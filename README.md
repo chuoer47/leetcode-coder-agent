@@ -57,6 +57,12 @@ leetcode-ma run --problem examples/problems/two_sum.json --backend openai
 leetcode-ma run-all --problems-dir examples/problems --backend openai
 ```
 
+6. 启动 Web 控制台。
+
+```bash
+leetcode-ma-web --host 127.0.0.1 --port 17890
+```
+
 ## 本地 Ollama 配置
 
 确保 `.env` 中配置：
@@ -117,6 +123,12 @@ leetcode-ma score-trend --limit 30
 leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/
 ```
 
+- 启动 Web 前端：
+
+```bash
+leetcode-ma-web --host 127.0.0.1 --port 17890
+```
+
 ## 日志与调试
 
 - 默认日志级别：`INFO`，可改为 `DEBUG`。
@@ -149,10 +161,23 @@ LeetCode 缓存目录：
 - `data/leetcode/raw/<slug>.raw.json`
 - `data/leetcode/normalized/<slug>.json`
 
+## Web 前端
+
+- 技术栈：`Flask + 原生 HTML/CSS/JS`
+- 代码目录：`src/leetcode_ma_webui/`
+- 页面入口：`/`
+- API 入口：
+  - `POST /api/run`
+  - `POST /api/run-all`
+  - `GET /api/list-runs`
+  - `GET /api/score-trend`
+  - `POST /api/fetch-leetcode`
+
 ## 文档
 
 - `docs/ARCHITECTURE.md`
 - `docs/USAGE.md`
+- `docs/WEBUI.md`
 - `docs/DEVELOPMENT_LOG.md`
 - `docs/RUN_REPORT.md`
 - `docs/interfaces/`（接口协议与版本说明）

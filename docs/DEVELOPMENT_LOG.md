@@ -188,3 +188,42 @@
 - 运行验证：
   - `python -m leetcode_multi_agent.cli run --problem data/leetcode/normalized/string-to-integer-atoi.json --backend openai --profiles baseline --max-test-rounds 0 --debug`
   - 结果：`pass=5/5`
+
+## 2026-03-14（Web 前端接入）
+
+### 阶段目标
+
+- 提供一套可启动、可调用现有能力的轻量 Web 前端。
+- 保持前端与核心业务低耦合，避免过多杂糅。
+- 补齐前端测试与接口文档。
+
+### 完成内容
+
+1. 独立 WebUI 包
+- 新增 `src/leetcode_ma_webui/`：
+  - `app.py`：启动入口（命令 `leetcode-ma-web`）
+  - `api.py`：Flask API 路由
+  - `services.py`：对接 orchestrator 与 leetcode_sync
+  - `static/`：页面与静态资源
+
+2. 轻量前端页面
+- 使用原生 `HTML/CSS/JS`，支持：
+  - 单题运行（`run`）
+  - 批量运行（`run-all`）
+  - 拉题归一化（`fetch-leetcode`）
+  - 记录查询（`list-runs` / `score-trend`）
+- 输出区统一展示请求/响应与错误信息。
+
+3. API 协议
+- 新增 `docs/interfaces/webui_contract.md`。
+- 统一响应包络：
+  - 成功：`ok=true, data=...`
+  - 失败：`ok=false, error={type,message}`
+
+4. 测试与验证
+- 新增 `tests/webui/test_api.py`，覆盖：
+  - 页面和静态资源访问
+  - health/run/run-all/list-runs/score-trend/fetch-leetcode 路由
+  - 错误分支（400）
+- 全量测试通过：`14 passed`
+- 启动 smoke 通过：`leetcode-ma-web --host 127.0.0.1 --port 17891`，接口可访问。
