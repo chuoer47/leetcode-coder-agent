@@ -227,3 +227,48 @@
   - 错误分支（400）
 - 全量测试通过：`14 passed`
 - 启动 smoke 通过：`leetcode-ma-web --host 127.0.0.1 --port 17891`，接口可访问。
+
+## 2026-03-16（LeetCode 半自动提交 + 前端改版）
+
+### 阶段目标
+
+- 参考 `vscode-leetcode` 的提交流程，补齐 `leetcode.cn` 半自动提交能力。
+- 提交前必须人工确认，不允许静默自动提交。
+- 同步改造 Web 前端交互与视觉样式。
+
+### 本次改造完成内容
+
+1. 提交模块
+- 新增 `src/leetcode_multi_agent/leetcode_submit.py`：
+  - `prepare_submission_from_output`：从 `output_dir` 读取运行产物并生成提交代码
+  - `build_leetcode_submission_code`：自动封装 `class Solution` 方法
+  - `submit_leetcode_cn_solution`：调用提交接口
+  - `check_leetcode_cn_submission`：查询评测状态
+- 新增 `confirm_token` 校验，防止误提交。
+
+2. Web API 扩展
+- 新增接口：
+  - `POST /api/prepare-submit`
+  - `POST /api/submit-leetcode`
+  - `GET /api/submission-status`
+- 服务层新增 Cookie/CSRF 校验，缺失时直接报错，不做降级。
+
+3. 前端改版
+- 重新设计页面结构与样式：
+  - 左侧工作流操作区（run/run-all/fetch/query）
+  - 右侧半自动提交区（准备/确认/查状态）
+  - 底部统一控制台输出
+- 运行成功后自动回填 `output_dir` 到提交表单。
+
+4. 配置与协议
+- 新增环境变量：
+  - `LMA_LEETCODE_COOKIE`
+  - `LMA_LEETCODE_CSRF_TOKEN`
+  - `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`
+- 新增接口文档：
+  - `docs/interfaces/leetcode_submit_contract.md`
+- 更新 `webui_contract.md`，纳入提交接口协议。
+
+### 本轮说明
+
+- 按需求，本轮未执行联调测试（当前 Ollama 服务暂停，待恢复后统一回归）。

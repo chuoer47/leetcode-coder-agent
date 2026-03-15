@@ -26,4 +26,6 @@
 - `score_response`
 - `run_log_event`
 - `leetcode_normalized_problem`
+- `leetcode_submission_payload`
+- `leetcode_submission_status`
 - `web_api_response`

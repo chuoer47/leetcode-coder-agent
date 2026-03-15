@@ -66,6 +66,12 @@ cp .env.example .env
 - `LMA_LOG_BACKUP_COUNT`：滚动备份数量
 - `LMA_LOG_PREVIEW_CHARS`：`preview` 模式截断长度
 
+### 2.7 LeetCode 半自动提交配置（leetcode.cn）
+
+- `LMA_LEETCODE_COOKIE`：浏览器复制的完整 Cookie 字符串（必填）
+- `LMA_LEETCODE_CSRF_TOKEN`：可选，不填则自动从 Cookie 提取 `csrftoken`
+- `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`：提交与查状态请求超时
+
 ## 3. 命令
 
 ### 3.1 单题运行
@@ -152,6 +158,21 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 - `list-runs`
 - `score-trend`
 - `fetch-leetcode`
+- `prepare-submit`
+- `submit-leetcode`
+- `submission-status`
+
+### 3.11 Web 半自动提交流程（人工确认）
+
+1. 在控制台先跑题，拿到 `output_dir`。
+2. 在 Web 填写 `output_dir`，点击“准备提交代码”。
+3. 查看提交代码预览后，点击“人工确认并提交”。
+4. 点击“查询评测状态”轮询结果。
+
+说明：
+
+- 该流程不会自动跳过人工确认。
+- 若 Cookie/CSRF 无效，提交接口会返回错误并终止。
 
 ## 4. 输出工件说明
 

@@ -5,6 +5,7 @@
 - 使用轻量架构：`Flask + 原生 HTML/CSS/JS`。
 - 保持低耦合：Web 代码独立在 `src/leetcode_ma_webui/`，通过服务层调用已有核心流程。
 - 覆盖现有能力：`run`、`run-all`、`list-runs`、`score-trend`、`fetch-leetcode`。
+- 新增 LeetCode 半自动提交：`prepare-submit`、`submit-leetcode`、`submission-status`。
 
 ## 2. 目录结构
 
@@ -37,11 +38,21 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 
 - `http://127.0.0.1:17890/`
 
+LeetCode 提交配置（`.env`）：
+
+- `LMA_LEETCODE_COOKIE`
+- `LMA_LEETCODE_CSRF_TOKEN`（可选）
+- `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`
+
 ## 4. 提供的功能
 
 - 单题运行：填写 `problem_path` 后发起 `POST /api/run`。
 - 批量运行：填写 `problems_dir` 后发起 `POST /api/run-all`。
 - LeetCode 拉题：发起 `POST /api/fetch-leetcode`。
+- LeetCode 半自动提交：
+  - `POST /api/prepare-submit`：读取 `output_dir` 并生成提交代码（不提交）。
+  - `POST /api/submit-leetcode`：人工确认后提交。
+  - `GET /api/submission-status`：查询提交评测状态。
 - 记录查询：
   - `GET /api/list-runs`
   - `GET /api/score-trend`

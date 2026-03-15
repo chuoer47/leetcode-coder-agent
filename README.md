@@ -18,6 +18,10 @@
 - RAG 记忆库：
   - 运行前检索历史模板。
   - 运行后自动入库新记忆。
+- LeetCode 半自动提交（人工确认）：
+  - 参考 `vscode-leetcode` 的 Cookie + CSRF 方案。
+  - `prepare -> confirm -> submit -> status` 四步流程。
+  - 不做自动无确认提交。
 - 稳定性：
   - 使用 OpenAI 兼容接口接入本地 Ollama（Qwen 可用）。
   - 不包含 stub 降级路径，LLM 调用异常会直接抛出。
@@ -172,6 +176,15 @@ LeetCode 缓存目录：
   - `GET /api/list-runs`
   - `GET /api/score-trend`
   - `POST /api/fetch-leetcode`
+  - `POST /api/prepare-submit`
+  - `POST /api/submit-leetcode`
+  - `GET /api/submission-status`
+
+LeetCode 提交需要在 `.env` 配置：
+
+- `LMA_LEETCODE_COOKIE`
+- `LMA_LEETCODE_CSRF_TOKEN`（可选，不填时自动从 cookie 提取）
+- `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`
 
 ## 文档
 

@@ -10,6 +10,7 @@
 - `storage_schema.md`：SQLite 存储结构与字段定义
 - `logging_contract.md`：结构化日志事件协议
 - `leetcode_sync_contract.md`：leetcode.cn 拉题与归一化缓存协议
+- `leetcode_submit_contract.md`：leetcode.cn 半自动提交协议
 - `webui_contract.md`：Web 前端 API 协议（Flask）
 
 约束：

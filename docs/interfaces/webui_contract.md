@@ -90,21 +90,77 @@
 - `cache_dir`：`string`，可选。
 - `output`：`string`，可选。
 
+成功响应 `data`：归一化题目缓存信息。
+
+### 2.7 `POST /api/prepare-submit`
+
+说明：半自动提交流程的“准备”步骤，只生成待提交代码，不执行提交。
+
+请求体字段：
+
+- `output_dir`：`string`，必填，运行产物目录。
+- `url_or_slug`：`string`，可选，覆盖 `run_summary` 中的 slug。
+- `lang`：`string`，可选，默认 `python3`。
+- `timeout`：`float`，可选。
+
 成功响应 `data`：
 
-```json
-{
-  "slug": "string-to-integer-atoi",
-  "title": "字符串转换整数 (atoi)",
-  "tests_count": 5,
-  "cache_hit": false,
-  "raw_path": "data/leetcode/raw/string-to-integer-atoi.raw.json",
-  "normalized_path": "data/leetcode/normalized/string-to-integer-atoi.json"
-}
-```
+- `slug` / `title` / `question_id`
+- `function_name`
+- `typed_code`（完整提交代码）
+- `typed_code_preview`（截断预览）
+- `confirm_token`（提交前校验 token）
+- `submit_endpoint` / `status_endpoint_template`
 
-## 3. 错误语义
+### 2.8 `POST /api/submit-leetcode`
+
+说明：半自动提交流程的“真实提交”步骤，必须人工确认后调用。
+
+请求体字段：
+
+- `slug`：`string`，必填。
+- `question_id`：`string`，必填。
+- `typed_code`：`string`，必填。
+- `lang`：`string`，可选，默认 `python3`。
+- `confirm_token`：`string`，必填。
+- `confirm`：`bool`，必填，必须为 `true`。
+- `timeout`：`float`，可选。
+
+成功响应 `data`：
+
+- `submission_id`
+- `status_endpoint`
+- `submissions_url`
+- `raw_response`
+
+### 2.9 `GET /api/submission-status`
+
+查询参数：
+
+- `slug`：`string`，必填。
+- `submission_id`：`string`，必填。
+- `timeout`：`float`，可选。
+
+成功响应 `data`：
+
+- `state`
+- `status_msg`
+- `status_runtime`
+- `status_memory`
+- `compare_result`
+- `finished`
+- `raw_response`
+
+## 3. 鉴权与安全约束
+
+- 提交相关接口依赖 `.env`：
+  - `LMA_LEETCODE_COOKIE`
+  - `LMA_LEETCODE_CSRF_TOKEN`（可选）
+- 若未显式提供 CSRF token，服务端会尝试从 Cookie 中提取 `csrftoken`。
+- `submit-leetcode` 必须通过 `confirm=true` 且 `confirm_token` 校验才能执行，避免误提交。
+
+## 4. 错误语义
 
 - 参数错误或路径不存在：HTTP `400`
-- 运行期异常（如 LLM 超时、网络异常）：HTTP `500`
+- 运行期异常（如 LLM 超时、网络异常、LeetCode 接口错误）：HTTP `500`
 - 错误类型来自 Python 异常类名，错误信息来自异常文本。

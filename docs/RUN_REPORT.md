@@ -190,3 +190,19 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 - `GET /api/health` 返回：`{\"ok\":true,\"data\":{\"status\":\"up\",\"schema_version\":\"v1\"}}`
 - 页面入口 `GET /` 正常返回 `index.html`。
 - `GET /api/list-runs` 可读到历史运行记录。
+
+## 9) LeetCode 半自动提交（待服务恢复后回归）
+
+日期：2026-03-16
+
+本次改造完成：
+
+- 新增 `prepare-submit -> submit-leetcode -> submission-status` 三个接口。
+- 新增提交代码自动封装与 `confirm_token` 人工确认门禁。
+- 新增 Cookie/CSRF 配置项。
+- Web 前端完成新版交互与提交面板。
+
+说明：
+
+- 按当前任务约束，未执行运行/联调测试（Ollama 服务暂停）。
+- 待服务恢复后再执行完整回归并补充本节实际结果。

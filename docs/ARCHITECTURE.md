@@ -103,6 +103,17 @@
 - 服务层仅复用现有核心流程，不侵入 Agent 业务逻辑。
 - 输出统一响应包络（`ok/data` 或 `ok/error`），便于前端展示和调试。
 
+### 9. LeetCode 半自动提交层
+
+文件：`src/leetcode_multi_agent/leetcode_submit.py`
+
+能力：
+
+- 从 `output_dir` 自动读取 `solution.py` 与 `run_summary.json`。
+- 按 `function_name` 自动封装 `class Solution` 方法签名，生成可提交代码。
+- 通过 `confirm_token + confirm=true` 实现人工确认门禁，避免误提交。
+- 基于 `Cookie + CSRF` 调用 `leetcode.cn` 提交接口并查询评测状态。
+
 ## 主流程（含闭环）
 
 1. 读取题目。
