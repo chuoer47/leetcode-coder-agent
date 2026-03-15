@@ -88,4 +88,38 @@ def create_app() -> Flask:
         except Exception as exc:
             return _error(exc, 500)
 
+    @app.post("/api/prepare-submit")
+    def prepare_submit_api():
+        payload = request.get_json(silent=True) or {}
+        try:
+            return _ok(services.prepare_submit(payload))
+        except (ValueError, FileNotFoundError) as exc:
+            return _error(exc, 400)
+        except Exception as exc:
+            return _error(exc, 500)
+
+    @app.post("/api/submit-leetcode")
+    def submit_leetcode_api():
+        payload = request.get_json(silent=True) or {}
+        try:
+            return _ok(services.submit_leetcode(payload))
+        except (ValueError, FileNotFoundError) as exc:
+            return _error(exc, 400)
+        except Exception as exc:
+            return _error(exc, 500)
+
+    @app.get("/api/submission-status")
+    def submission_status_api():
+        payload = {
+            "slug": request.args.get("slug", ""),
+            "submission_id": request.args.get("submission_id", ""),
+            "timeout": request.args.get("timeout", ""),
+        }
+        try:
+            return _ok(services.submission_status(payload))
+        except (ValueError, FileNotFoundError) as exc:
+            return _error(exc, 400)
+        except Exception as exc:
+            return _error(exc, 500)
+
     return app

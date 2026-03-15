@@ -6,6 +6,13 @@ from typing import Any
 
 from leetcode_multi_agent.config import Settings, load_settings
 from leetcode_multi_agent.leetcode_sync import fetch_normalize_and_cache
+from leetcode_multi_agent.leetcode_submit import (
+    build_confirm_token,
+    check_leetcode_cn_submission,
+    extract_csrf_from_cookie,
+    prepare_submission_from_output,
+    submit_leetcode_cn_solution,
+)
 from leetcode_multi_agent.orchestrator import MultiAgentOrchestrator, ProblemRunSummary
 
 
@@ -26,6 +33,12 @@ def _to_optional_bool(value: Any) -> bool | None:
     if text in {"0", "false", "no", "off"}:
         return False
     raise ValueError(f"无法解析布尔值: {value}")
+
+
+def _to_optional_float(value: Any) -> float | None:
+    if value is None or value == "":
+        return None
+    return float(value)
 
 
 def _parse_profiles(value: str | list[str] | None) -> list[str] | None:
@@ -179,3 +192,99 @@ def fetch_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
         "raw_path": str(result.raw_path),
         "normalized_path": str(result.normalized_path),
     }
+
+
+def prepare_submit(payload: dict[str, Any]) -> dict[str, Any]:
+    output_dir_raw = str(payload.get("output_dir", "")).strip()
+    if not output_dir_raw:
+        raise ValueError("output_dir 不能为空")
+
+    settings = load_settings()
+    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    if timeout <= 0:
+        raise ValueError("timeout 必须大于 0")
+
+    prepared = prepare_submission_from_output(
+        output_dir=Path(output_dir_raw),
+        url_or_slug=str(payload.get("url_or_slug", "")).strip() or None,
+        lang=str(payload.get("lang", "python3")).strip() or "python3",
+        timeout_seconds=timeout,
+    )
+    return prepared.to_dict()
+
+
+def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
+    confirm = bool(_to_optional_bool(payload.get("confirm")))
+    if not confirm:
+        raise ValueError("本接口为半自动提交流程，必须设置 confirm=true")
+
+    slug = str(payload.get("slug", "")).strip()
+    question_id = str(payload.get("question_id", "")).strip()
+    typed_code = str(payload.get("typed_code", "")).strip()
+    confirm_token = str(payload.get("confirm_token", "")).strip()
+    lang = str(payload.get("lang", "python3")).strip() or "python3"
+
+    if not slug:
+        raise ValueError("slug 不能为空")
+    if not question_id:
+        raise ValueError("question_id 不能为空")
+    if not typed_code:
+        raise ValueError("typed_code 不能为空")
+    if not confirm_token:
+        raise ValueError("confirm_token 不能为空，请先调用 prepare-submit")
+
+    expected_token = build_confirm_token(slug=slug, question_id=question_id, typed_code=typed_code)
+    if confirm_token != expected_token:
+        raise ValueError("confirm_token 校验失败，请重新 prepare-submit 后确认")
+
+    settings = load_settings()
+    cookie = settings.leetcode_cookie
+    if not cookie:
+        raise ValueError("未配置 LMA_LEETCODE_COOKIE，无法提交")
+
+    csrf = settings.leetcode_csrf_token or extract_csrf_from_cookie(cookie)
+    if not csrf:
+        raise ValueError("未配置 LMA_LEETCODE_CSRF_TOKEN，且无法从 Cookie 自动提取 csrftoken")
+
+    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    if timeout <= 0:
+        raise ValueError("timeout 必须大于 0")
+
+    return submit_leetcode_cn_solution(
+        slug=slug,
+        question_id=question_id,
+        typed_code=typed_code,
+        lang=lang,
+        cookie=cookie,
+        csrf_token=csrf,
+        timeout_seconds=timeout,
+    )
+
+
+def submission_status(payload: dict[str, Any]) -> dict[str, Any]:
+    slug = str(payload.get("slug", "")).strip()
+    submission_id = str(payload.get("submission_id", "")).strip()
+    if not slug:
+        raise ValueError("slug 不能为空")
+    if not submission_id:
+        raise ValueError("submission_id 不能为空")
+
+    settings = load_settings()
+    cookie = settings.leetcode_cookie
+    if not cookie:
+        raise ValueError("未配置 LMA_LEETCODE_COOKIE，无法查询提交状态")
+    csrf = settings.leetcode_csrf_token or extract_csrf_from_cookie(cookie)
+    if not csrf:
+        raise ValueError("未配置 LMA_LEETCODE_CSRF_TOKEN，且无法从 Cookie 自动提取 csrftoken")
+
+    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    if timeout <= 0:
+        raise ValueError("timeout 必须大于 0")
+
+    return check_leetcode_cn_submission(
+        slug=slug,
+        submission_id=submission_id,
+        cookie=cookie,
+        csrf_token=csrf,
+        timeout_seconds=timeout,
+    )
