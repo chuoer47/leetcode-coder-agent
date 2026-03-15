@@ -3,85 +3,118 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>LeetCode Multi-Agent 控制台</title>
+  <title>LeetCode Multi-Agent Studio</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="page-bg" aria-hidden="true"></div>
-  <header class="hero">
-    <h1>LeetCode Multi-Agent 控制台</h1>
-    <p>轻量 Web 面板，直接调用现有多 Agent 流程</p>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <p class="tag">LEETCODE MULTI-AGENT STUDIO</p>
+    <h1>刷题运行台 + 半自动提交台</h1>
+    <p class="subtitle">参考 vscode-leetcode 的提交思路：Cookie 鉴权 + CSRF + 人工确认后提交</p>
   </header>
 
-  <main class="grid">
-    <section class="card">
-      <h2>单题运行</h2>
-      <form id="run-form" class="form">
-        <label>题目 JSON 路径<input name="problem_path" value="examples/problems/two_sum.json" required /></label>
-        <label>Backend
-          <select name="backend">
-            <option value="openai">openai</option>
-          </select>
-        </label>
-        <label>模型名（可空）<input name="model" placeholder="qwen3-coder-next:latest" /></label>
-        <label>Profiles（逗号分隔）<input name="profiles" value="baseline,optimized,conservative" /></label>
-        <label>RAG Top-K<input name="rag_top_k" type="number" value="3" min="1" /></label>
-        <label>最大测试轮数<input name="max_test_rounds" type="number" value="2" min="0" /></label>
-        <label class="inline"><input type="checkbox" name="llm_parallel" />并行 LLM（默认串行）</label>
-        <label class="inline"><input type="checkbox" name="disable_score_agent" />关闭评分 Agent</label>
-        <label class="inline"><input type="checkbox" name="debug" />DEBUG 日志</label>
-        <button type="submit">执行 run</button>
-      </form>
+  <main class="layout">
+    <section class="panel panel-workflow">
+      <h2>工作流操作区</h2>
+      <div class="panel-grid">
+        <article class="mini-card">
+          <h3>1) 单题运行</h3>
+          <form id="run-form" class="form">
+            <label>题目 JSON 路径<input name="problem_path" value="examples/problems/two_sum.json" required /></label>
+            <label>Backend
+              <select name="backend">
+                <option value="openai">openai</option>
+              </select>
+            </label>
+            <label>模型名（可空）<input name="model" placeholder="qwen3-coder-next:latest" /></label>
+            <label>Profiles（逗号分隔）<input name="profiles" value="baseline,optimized,conservative" /></label>
+            <label>RAG Top-K<input name="rag_top_k" type="number" value="3" min="1" /></label>
+            <label>最大测试轮数<input name="max_test_rounds" type="number" value="2" min="0" /></label>
+            <label class="inline"><input type="checkbox" name="llm_parallel" />并行 LLM（默认串行）</label>
+            <label class="inline"><input type="checkbox" name="disable_score_agent" />关闭评分 Agent</label>
+            <label class="inline"><input type="checkbox" name="debug" />DEBUG 日志</label>
+            <button type="submit">执行 run</button>
+          </form>
+        </article>
+
+        <article class="mini-card">
+          <h3>2) 批量运行</h3>
+          <form id="run-all-form" class="form">
+            <label>题目目录<input name="problems_dir" value="examples/problems" required /></label>
+            <label>Backend
+              <select name="backend">
+                <option value="openai">openai</option>
+              </select>
+            </label>
+            <label>模型名（可空）<input name="model" placeholder="qwen3-coder-next:latest" /></label>
+            <label>Profiles（逗号分隔）<input name="profiles" value="baseline,optimized,conservative" /></label>
+            <label>RAG Top-K<input name="rag_top_k" type="number" value="3" min="1" /></label>
+            <label>最大测试轮数<input name="max_test_rounds" type="number" value="1" min="0" /></label>
+            <label class="inline"><input type="checkbox" name="llm_parallel" />并行 LLM（默认串行）</label>
+            <label class="inline"><input type="checkbox" name="disable_score_agent" />关闭评分 Agent</label>
+            <label class="inline"><input type="checkbox" name="debug" />DEBUG 日志</label>
+            <button type="submit">执行 run-all</button>
+          </form>
+        </article>
+
+        <article class="mini-card">
+          <h3>3) 拉题归一化</h3>
+          <form id="fetch-form" class="form">
+            <label>URL 或 slug<input name="url" value="https://leetcode.cn/problems/string-to-integer-atoi/description/" required /></label>
+            <label>网络超时（秒）<input name="timeout" type="number" step="0.1" value="30" min="1" /></label>
+            <label>缓存目录（可空）<input name="cache_dir" placeholder="data/leetcode" /></label>
+            <label>输出路径（可空）<input name="output" placeholder="data/leetcode/normalized/xxx.json" /></label>
+            <label class="inline"><input type="checkbox" name="refresh" />强制刷新缓存</label>
+            <button type="submit">执行 fetch-leetcode</button>
+          </form>
+        </article>
+
+        <article class="mini-card">
+          <h3>4) 记录查询</h3>
+          <form id="query-form" class="form compact">
+            <label>Limit<input name="limit" type="number" value="20" min="1" /></label>
+            <div class="row-btn">
+              <button type="button" id="btn-health">健康检查</button>
+              <button type="button" id="btn-runs">list-runs</button>
+              <button type="button" id="btn-trend">score-trend</button>
+            </div>
+          </form>
+        </article>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>批量运行</h2>
-      <form id="run-all-form" class="form">
-        <label>题目目录<input name="problems_dir" value="examples/problems" required /></label>
-        <label>Backend
-          <select name="backend">
-            <option value="openai">openai</option>
+    <section class="panel panel-submit">
+      <h2>LeetCode 半自动提交（人工确认）</h2>
+      <p class="hint">
+        流程：先从 <code>output_dir</code> 读取 <code>solution.py + run_summary.json</code> 生成提交代码，确认后再调用 LeetCode 提交接口。
+      </p>
+      <form id="prepare-submit-form" class="form">
+        <label>输出目录 output_dir<input id="submit-output-dir" name="output_dir" placeholder="outputs/<slug>/<run_id>" required /></label>
+        <label>URL 或 slug（可空，默认用 run_summary 中 slug）<input name="url_or_slug" placeholder="https://leetcode.cn/problems/two-sum/description/" /></label>
+        <label>语言
+          <select name="lang">
+            <option value="python3">python3</option>
           </select>
         </label>
-        <label>模型名（可空）<input name="model" placeholder="qwen3-coder-next:latest" /></label>
-        <label>Profiles（逗号分隔）<input name="profiles" value="baseline,optimized,conservative" /></label>
-        <label>RAG Top-K<input name="rag_top_k" type="number" value="3" min="1" /></label>
-        <label>最大测试轮数<input name="max_test_rounds" type="number" value="1" min="0" /></label>
-        <label class="inline"><input type="checkbox" name="llm_parallel" />并行 LLM（默认串行）</label>
-        <label class="inline"><input type="checkbox" name="disable_score_agent" />关闭评分 Agent</label>
-        <label class="inline"><input type="checkbox" name="debug" />DEBUG 日志</label>
-        <button type="submit">执行 run-all</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>LeetCode 拉题</h2>
-      <form id="fetch-form" class="form">
-        <label>URL 或 slug<input name="url" value="https://leetcode.cn/problems/string-to-integer-atoi/description/" required /></label>
         <label>网络超时（秒）<input name="timeout" type="number" step="0.1" value="30" min="1" /></label>
-        <label>缓存目录（可空）<input name="cache_dir" placeholder="data/leetcode" /></label>
-        <label>输出路径（可空）<input name="output" placeholder="data/leetcode/normalized/xxx.json" /></label>
-        <label class="inline"><input type="checkbox" name="refresh" />强制刷新缓存</label>
-        <button type="submit">执行 fetch-leetcode</button>
+        <button type="submit">1) 准备提交代码</button>
       </form>
+
+      <div class="submit-actions">
+        <button type="button" id="btn-submit-confirm" disabled>2) 人工确认并提交</button>
+        <button type="button" id="btn-submit-status" disabled>3) 查询评测状态</button>
+      </div>
+
+      <h3>提交代码预览（截断展示）</h3>
+      <pre id="submit-preview">尚未准备提交。</pre>
     </section>
 
-    <section class="card">
-      <h2>记录查询</h2>
-      <form id="query-form" class="form compact">
-        <label>Limit<input name="limit" type="number" value="20" min="1" /></label>
-        <div class="row-btn">
-          <button type="button" id="btn-health">健康检查</button>
-          <button type="button" id="btn-runs">list-runs</button>
-          <button type="button" id="btn-trend">score-trend</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="card output-card">
+    <section class="panel panel-console">
       <div class="output-head">
-        <h2>输出</h2>
-        <button id="btn-clear" type="button">清空</button>
+        <h2>控制台输出</h2>
+        <button id="btn-clear" type="button" class="danger">清空</button>
       </div>
       <pre id="output">等待操作...</pre>
     </section>
