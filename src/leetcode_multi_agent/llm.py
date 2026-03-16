@@ -5,9 +5,8 @@ import time
 import uuid
 from typing import Any
 
+from activity_log import EventLogger, sanitize_text_snapshot
 from openai import BadRequestError, OpenAI, UnprocessableEntityError
-
-from .logging_utils import EventLogger, sanitize_text_snapshot
 
 
 class LLMError(RuntimeError):

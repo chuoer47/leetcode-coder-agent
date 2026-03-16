@@ -11,6 +11,8 @@ from typing import Any
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from activity_log import EventLogger, NOOP_EVENT_LOGGER
+
 
 LEETCODE_CN_GRAPHQL = "https://leetcode.cn/graphql/"
 QUESTION_QUERY = """
@@ -70,7 +72,19 @@ def extract_leetcode_slug(url_or_slug: str) -> str:
     return value.strip("/").lower()
 
 
-def fetch_leetcode_cn_question(slug: str, timeout_seconds: float = 30.0) -> dict[str, Any]:
+def fetch_leetcode_cn_question(
+    slug: str,
+    timeout_seconds: float = 30.0,
+    event_logger: EventLogger | None = None,
+) -> dict[str, Any]:
+    logger = event_logger or NOOP_EVENT_LOGGER
+    logger.event(
+        "leetcode_core.fetch_question.start",
+        status="start",
+        component="leetcode_core",
+        slug=slug,
+        timeout_seconds=timeout_seconds,
+    )
     payload = json.dumps(
         {
             "query": QUESTION_QUERY,
@@ -96,10 +110,35 @@ def fetch_leetcode_cn_question(slug: str, timeout_seconds: float = 30.0) -> dict
 
     errors = raw.get("errors")
     if errors:
+        logger.event(
+            "leetcode_core.fetch_question.end",
+            level="ERROR",
+            status="error",
+            component="leetcode_core",
+            slug=slug,
+            error_type="GraphQLError",
+            error_msg=str(errors),
+        )
         raise RuntimeError(f"GraphQL 返回错误: {errors}")
     question = raw.get("data", {}).get("question")
     if not question:
+        logger.event(
+            "leetcode_core.fetch_question.end",
+            level="ERROR",
+            status="error",
+            component="leetcode_core",
+            slug=slug,
+            error_type="NotFound",
+            error_msg=f"未找到题目: {slug}",
+        )
         raise RuntimeError(f"未找到题目: {slug}")
+    logger.event(
+        "leetcode_core.fetch_question.end",
+        status="ok",
+        component="leetcode_core",
+        slug=slug,
+        question_id=str(question.get("questionId", "")),
+    )
     return question
 
 
@@ -153,8 +192,18 @@ def fetch_normalize_and_cache(
     refresh: bool = False,
     output_path: Path | None = None,
     timeout_seconds: float = 30.0,
+    event_logger: EventLogger | None = None,
 ) -> LeetCodeCacheResult:
+    logger = event_logger or NOOP_EVENT_LOGGER
     slug = extract_leetcode_slug(url_or_slug)
+    logger.event(
+        "leetcode_core.fetch_normalize.start",
+        status="start",
+        component="leetcode_core",
+        slug=slug,
+        refresh=refresh,
+        cache_dir=str(cache_dir),
+    )
     raw_dir = cache_dir / "raw"
     normalized_dir = cache_dir / "normalized"
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -169,6 +218,14 @@ def fetch_normalize_and_cache(
         if output_path and output_path.resolve() != cache_problem_path.resolve():
             output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_text(json.dumps(normalized, ensure_ascii=False, indent=2), encoding="utf-8")
+        logger.event(
+            "leetcode_core.fetch_normalize.end",
+            status="ok",
+            component="leetcode_core",
+            slug=normalized["slug"],
+            cache_hit=True,
+            tests_count=len(normalized.get("tests", [])),
+        )
         return LeetCodeCacheResult(
             slug=normalized["slug"],
             title=normalized["title"],
@@ -178,7 +235,11 @@ def fetch_normalize_and_cache(
             cache_hit=True,
         )
 
-    question = fetch_leetcode_cn_question(slug=slug, timeout_seconds=timeout_seconds)
+    question = fetch_leetcode_cn_question(
+        slug=slug,
+        timeout_seconds=timeout_seconds,
+        event_logger=logger,
+    )
     fetched_at = datetime.now(timezone.utc).isoformat()
 
     raw_payload = {
@@ -198,7 +259,7 @@ def fetch_normalize_and_cache(
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(json.dumps(normalized, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    return LeetCodeCacheResult(
+    result = LeetCodeCacheResult(
         slug=normalized["slug"],
         title=normalized["title"],
         tests_count=len(normalized.get("tests", [])),
@@ -206,6 +267,17 @@ def fetch_normalize_and_cache(
         normalized_path=final_problem_path,
         cache_hit=False,
     )
+    logger.event(
+        "leetcode_core.fetch_normalize.end",
+        status="ok",
+        component="leetcode_core",
+        slug=result.slug,
+        cache_hit=False,
+        tests_count=result.tests_count,
+        raw_path=str(result.raw_path),
+        normalized_path=str(result.normalized_path),
+    )
+    return result
 
 
 def _parse_metadata(raw_meta: Any) -> dict[str, Any]:

@@ -4,12 +4,18 @@
 
 统一运行期日志字段，保证可按 `run_id` 回放问题链路。
 
-## 2. 日志类型
+## 2. 实现位置
+
+- 日志基础设施：`src/activity_log/logger.py`
+- 编排层接入：`src/leetcode_multi_agent/orchestrator.py`
+
+## 3. 日志类型
 
 1. 进程日志：`data/logs/app.log`（滚动文件）
 2. 运行日志：`outputs/<slug>/<run_id>/logs/run.jsonl`（结构化 JSONL）
+3. 事件数据库：`data/logs/events.db`（SQLite）
 
-## 3. 运行日志通用字段
+## 4. 运行日志通用字段
 
 ```json
 {
@@ -34,7 +40,7 @@
 - `backend` / `model`：本次运行的 LLM 后端与模型。
 - `llm_call_mode`：`serial` 或 `parallel`。
 
-## 4. 可选扩展字段
+## 5. 可选扩展字段
 
 - `candidate_id`：候选标识（如 `solver-baseline`）。
 - `solver_profile`：候选 profile。
@@ -46,7 +52,7 @@
 - `error_type` / `error_msg`：错误类型与错误信息。
 - `reason`：分支决策原因。
 
-## 5. 核心事件集（v1）
+## 6. 核心事件集（v1）
 
 - `run.start` / `run.end`
 - `rag.retrieve.start` / `rag.retrieve.end` / `rag.retrieve.result`
@@ -68,8 +74,13 @@
 - `storage.trend_snapshot.start/end`
 - `artifacts.write.start/end`
 - `storage.persist.start/end`
+- `execution.run_solution.start/end`
+- `execution.run_test_generator.start/end`
+- `leetcode_core.fetch_normalize.start/end`
+- `leetcode_core.submit.start/end`
+- `leetcode_core.submission_status.start/end`
 
-## 6. 脱敏约束
+## 7. 脱敏约束
 
 - API Key、完整密钥信息禁止写入日志。
 - Prompt 与模型响应按配置记录：
@@ -77,7 +88,13 @@
   - `hash`：记录长度与 `sha256`
   - `preview`：记录截断预览（默认长度由 `LMA_LOG_PREVIEW_CHARS` 控制）
 
-## 7. 兼容策略
+## 8. SQLite 存储说明
+
+- 数据表：`events`
+- 关键字段：`ts/level/event/run_id/slug/component/payload_json`
+- 典型用途：按 `run_id` 回放、按 `event` 过滤、按 `component` 检索跨项目活动。
+
+## 9. 兼容策略
 
 1. `v1` 仅允许新增可选字段。
 2. 不允许删除或重命名已存在字段与事件名。

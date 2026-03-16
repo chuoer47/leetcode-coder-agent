@@ -10,6 +10,7 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from activity_log import EventLogger, NOOP_EVENT_LOGGER
 from .sync import extract_leetcode_slug, fetch_leetcode_cn_question
 
 
@@ -104,7 +105,9 @@ def prepare_submission_from_output(
     url_or_slug: str | None = None,
     lang: str = "python3",
     timeout_seconds: float = 30.0,
+    event_logger: EventLogger | None = None,
 ) -> PreparedSubmission:
+    logger = event_logger or NOOP_EVENT_LOGGER
     output_dir = output_dir.resolve()
     summary_path = output_dir / "run_summary.json"
     solution_path = output_dir / "solution.py"
@@ -120,6 +123,13 @@ def prepare_submission_from_output(
     problem = summary.get("problem") if isinstance(summary.get("problem"), dict) else {}
 
     slug = extract_leetcode_slug(url_or_slug or str(problem.get("slug", "")))
+    logger.event(
+        "leetcode_core.prepare_submission.start",
+        status="start",
+        component="leetcode_core",
+        slug=slug,
+        output_dir=str(output_dir),
+    )
     function_name = str(problem.get("function_name", "")).strip()
     if not function_name:
         raise ValueError("run_summary.json 中缺少 problem.function_name，无法构建提交代码")
@@ -127,7 +137,11 @@ def prepare_submission_from_output(
     solution_code = solution_path.read_text(encoding="utf-8")
     typed_code = build_leetcode_submission_code(solution_code, function_name=function_name)
 
-    question = fetch_leetcode_cn_question(slug=slug, timeout_seconds=timeout_seconds)
+    question = fetch_leetcode_cn_question(
+        slug=slug,
+        timeout_seconds=timeout_seconds,
+        event_logger=logger,
+    )
     question_id = str(question.get("questionId") or "").strip()
     title = str(question.get("translatedTitle") or question.get("title") or slug)
     if not question_id:
@@ -139,7 +153,7 @@ def prepare_submission_from_output(
         preview += "\n... (已截断)"
 
     confirm_token = build_confirm_token(slug=slug, question_id=question_id, typed_code=typed_code)
-    return PreparedSubmission(
+    prepared = PreparedSubmission(
         schema_version="v1",
         slug=slug,
         title=title,
@@ -155,6 +169,15 @@ def prepare_submission_from_output(
         submit_endpoint=f"{LEETCODE_CN_BASE}/problems/{slug}/submit/",
         status_endpoint_template=f"{LEETCODE_CN_BASE}/submissions/detail/{{submission_id}}/check/",
     )
+    logger.event(
+        "leetcode_core.prepare_submission.end",
+        status="ok",
+        component="leetcode_core",
+        slug=prepared.slug,
+        question_id=prepared.question_id,
+        lang=prepared.lang,
+    )
+    return prepared
 
 
 def submit_leetcode_cn_solution(
@@ -165,7 +188,17 @@ def submit_leetcode_cn_solution(
     cookie: str,
     csrf_token: str,
     timeout_seconds: float = 30.0,
+    event_logger: EventLogger | None = None,
 ) -> dict[str, Any]:
+    logger = event_logger or NOOP_EVENT_LOGGER
+    logger.event(
+        "leetcode_core.submit.start",
+        status="start",
+        component="leetcode_core",
+        slug=slug,
+        question_id=question_id,
+        lang=lang,
+    )
     payload = {
         "lang": lang,
         "question_id": question_id,
@@ -186,7 +219,7 @@ def submit_leetcode_cn_solution(
     if not submission_id:
         raise RuntimeError(f"提交响应中缺少 submission_id: {response}")
 
-    return {
+    result = {
         "schema_version": "v1",
         "slug": slug,
         "question_id": question_id,
@@ -196,6 +229,15 @@ def submit_leetcode_cn_solution(
         "submissions_url": f"{LEETCODE_CN_BASE}/problems/{slug}/submissions/",
         "raw_response": response,
     }
+    logger.event(
+        "leetcode_core.submit.end",
+        status="ok",
+        component="leetcode_core",
+        slug=slug,
+        question_id=question_id,
+        submission_id=str(submission_id),
+    )
+    return result
 
 
 def check_leetcode_cn_submission(
@@ -204,7 +246,16 @@ def check_leetcode_cn_submission(
     cookie: str,
     csrf_token: str,
     timeout_seconds: float = 30.0,
+    event_logger: EventLogger | None = None,
 ) -> dict[str, Any]:
+    logger = event_logger or NOOP_EVENT_LOGGER
+    logger.event(
+        "leetcode_core.submission_status.start",
+        status="start",
+        component="leetcode_core",
+        slug=slug,
+        submission_id=str(submission_id),
+    )
     status_endpoint = f"{LEETCODE_CN_BASE}/submissions/detail/{submission_id}/check/"
     response = _request_json(
         url=status_endpoint,
@@ -216,7 +267,7 @@ def check_leetcode_cn_submission(
         referer=f"{LEETCODE_CN_BASE}/problems/{slug}/submissions/",
     )
 
-    return {
+    result = {
         "schema_version": "v1",
         "slug": slug,
         "submission_id": str(submission_id),
@@ -228,6 +279,16 @@ def check_leetcode_cn_submission(
         "finished": str(response.get("state")) == "SUCCESS" and bool(response.get("status_msg")),
         "raw_response": response,
     }
+    logger.event(
+        "leetcode_core.submission_status.end",
+        status="ok",
+        component="leetcode_core",
+        slug=slug,
+        submission_id=str(submission_id),
+        state=result.get("state"),
+        finished=result.get("finished"),
+    )
+    return result
 
 
 def _find_top_level_function(module: ast.Module, function_name: str) -> ast.FunctionDef | None:

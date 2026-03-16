@@ -4,6 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from activity_log import create_component_event_logger, setup_application_logger
 from leetcode_core.submit import (
     build_confirm_token,
     check_leetcode_cn_submission,
@@ -78,6 +79,15 @@ def _apply_overrides(
 
 def _summary_to_dict(summary: ProblemRunSummary) -> dict[str, Any]:
     return asdict(summary)
+
+
+def _core_event_logger(settings: Settings):
+    app_logger = setup_application_logger(settings, logger_namespace="leetcode_ma_webui")
+    return create_component_event_logger(
+        settings=settings,
+        app_logger=app_logger,
+        component="leetcode_core",
+    )
 
 
 def run_problem(payload: dict[str, Any]) -> dict[str, Any]:
@@ -176,12 +186,14 @@ def fetch_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = float(payload.get("timeout", 30.0))
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
+    core_logger = _core_event_logger(settings)
     result = fetch_normalize_and_cache(
         url_or_slug=url,
         cache_dir=cache_dir,
         refresh=bool(payload.get("refresh", False)),
         output_path=output,
         timeout_seconds=timeout,
+        event_logger=core_logger,
     )
 
     return {
@@ -203,12 +215,14 @@ def prepare_submit(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
+    core_logger = _core_event_logger(settings)
 
     prepared = prepare_submission_from_output(
         output_dir=Path(output_dir_raw),
         url_or_slug=str(payload.get("url_or_slug", "")).strip() or None,
         lang=str(payload.get("lang", "python3")).strip() or "python3",
         timeout_seconds=timeout,
+        event_logger=core_logger,
     )
     return prepared.to_dict()
 
@@ -249,6 +263,7 @@ def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
+    core_logger = _core_event_logger(settings)
 
     return submit_leetcode_cn_solution(
         slug=slug,
@@ -258,6 +273,7 @@ def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
         cookie=cookie,
         csrf_token=csrf,
         timeout_seconds=timeout,
+        event_logger=core_logger,
     )
 
 
@@ -280,6 +296,7 @@ def submission_status(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
+    core_logger = _core_event_logger(settings)
 
     return check_leetcode_cn_submission(
         slug=slug,
@@ -287,4 +304,5 @@ def submission_status(payload: dict[str, Any]) -> dict[str, Any]:
         cookie=cookie,
         csrf_token=csrf,
         timeout_seconds=timeout,
+        event_logger=core_logger,
     )

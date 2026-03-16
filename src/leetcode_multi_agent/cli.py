@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from activity_log import create_component_event_logger, setup_application_logger
 from leetcode_core.sync import fetch_normalize_and_cache
 
 from .config import Settings, load_settings
@@ -194,6 +195,12 @@ def fetch_leetcode(
     output: Path | None,
 ) -> int:
     settings = load_settings()
+    app_logger = setup_application_logger(settings, logger_namespace="leetcode_core.cli")
+    core_logger = create_component_event_logger(
+        settings=settings,
+        app_logger=app_logger,
+        component="leetcode_core",
+    )
     root = cache_dir or (settings.data_dir / "leetcode")
     result = fetch_normalize_and_cache(
         url_or_slug=url,
@@ -201,6 +208,7 @@ def fetch_leetcode(
         refresh=refresh,
         output_path=output,
         timeout_seconds=timeout,
+        event_logger=core_logger,
     )
     print(
         f"[FETCH] slug={result.slug} title={result.title} tests={result.tests_count} "

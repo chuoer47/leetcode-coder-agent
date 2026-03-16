@@ -1,0 +1,52 @@
+from pathlib import Path
+
+from activity_log import SQLiteEventStore, create_event_logger
+from execution import AgentRuntimeSettings, SandboxExecutionService, SandboxPolicy
+from leetcode_multi_agent.model import TestCase
+
+
+def test_sqlite_event_store_write_and_query(tmp_path: Path) -> None:
+    db_path = tmp_path / "events.db"
+    store = SQLiteEventStore(db_path)
+    store.write(
+        {
+            "schema_version": "v1",
+            "ts": "2026-03-16T00:00:00+00:00",
+            "level": "INFO",
+            "event": "unit.test",
+            "component": "activity_log",
+            "run_id": "r1",
+            "slug": "two-sum",
+            "message": "ok",
+        }
+    )
+
+    rows = store.query_recent(limit=5, component="activity_log")
+    assert len(rows) == 1
+    assert rows[0]["event"] == "unit.test"
+    assert rows[0]["run_id"] == "r1"
+
+
+def test_execution_service_emits_activity_logs(tmp_path: Path) -> None:
+    db_path = tmp_path / "events.db"
+    event_logger = create_event_logger(
+        sqlite_db_path=db_path,
+        base_fields={"component": "execution_test"},
+    )
+    service = SandboxExecutionService(
+        sandbox_policy=SandboxPolicy(backend="process"),
+        agent_settings=AgentRuntimeSettings(timeout_seconds=2),
+        event_logger=event_logger,
+    )
+
+    code = "def add(a, b):\n    return a + b\n"
+    tests = [TestCase(input={"a": 1, "b": 2}, expected=3)]
+    result = service.run_solution(code=code, function_name="add", tests=tests)
+
+    assert result.passed_count == 1
+
+    store = SQLiteEventStore(db_path)
+    events = store.query_recent(limit=20, component="execution_test")
+    names = {item.get("event") for item in events}
+    assert "execution.run_solution.start" in names
+    assert "execution.run_solution.end" in names

@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
+from activity_log import EventLogger, NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
 from execution import (
     AgentRuntimeSettings,
     ExecutionService,
@@ -15,7 +16,6 @@ from execution import (
 from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, TestAgent
 from .config import Settings
 from .llm import BaseLLMBackend, LLMError, OpenAICompatibleBackend
-from .logging_utils import EventLogger, NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
 from .model import (
     CandidateResult,
     NoteResult,
@@ -51,7 +51,7 @@ class MultiAgentOrchestrator:
         self.sandbox_policy = sandbox_policy_from_settings(settings)
         self.backend = backend or self._build_backend(settings)
         self.storage = SQLiteStorage(settings.db_path)
-        self.app_logger = setup_application_logger(settings)
+        self.app_logger = setup_application_logger(settings, logger_namespace="leetcode_multi_agent")
         self._run_logger: EventLogger = NOOP_EVENT_LOGGER
         self.execution_service = execution_service or SandboxExecutionService(
             sandbox_policy=self.sandbox_policy,
@@ -566,6 +566,10 @@ class MultiAgentOrchestrator:
             llm_call_mode=llm_call_mode,
         )
         self.backend.set_event_logger(self._run_logger.bind(agent="llm"))
+        if hasattr(self.execution_service, "set_event_logger"):
+            self.execution_service.set_event_logger(
+                self._run_logger.bind(agent="execution", component="execution")
+            )
         self._log(
             "run.start",
             status="start",
@@ -696,6 +700,8 @@ class MultiAgentOrchestrator:
             raise
         finally:
             self.backend.set_event_logger(None)
+            if hasattr(self.execution_service, "set_event_logger"):
+                self.execution_service.set_event_logger(None)
             self._run_logger = NOOP_EVENT_LOGGER
 
     def _write_candidate_files(self, base_dir: Path, item: CandidateResult) -> None:
