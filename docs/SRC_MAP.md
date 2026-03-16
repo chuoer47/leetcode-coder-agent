@@ -21,7 +21,21 @@
 - `docs/execution/sandbox_contract.md`
 - `docs/execution/runner_contract.md`
 
-## 2. `src/leetcode_multi_agent/`
+## 2. `src/leetcode_core/`
+
+职责：LeetCode 业务核心（拉题、归一化、提交流程）。
+
+关键文件：
+
+- `sync.py`：拉题、解析归一化、缓存落盘
+- `submit.py`：半自动提交、状态查询
+
+对应文档：
+
+- `docs/leetcode_multi_agent/interfaces/leetcode_sync_contract.md`
+- `docs/leetcode_multi_agent/interfaces/leetcode_submit_contract.md`
+
+## 3. `src/leetcode_multi_agent/`
 
 职责：核心业务编排与 Agent 协作。
 
@@ -32,8 +46,8 @@
 - `scoring.py`：规则评分与融合
 - `storage.py`：SQLite 持久化
 - `logging_utils.py`：结构化日志
-- `leetcode_sync.py`：拉题与归一化
-- `leetcode_submit.py`：半自动提交
+- `leetcode_sync.py`：兼容调用层（转发到 `leetcode_core.sync`）
+- `leetcode_submit.py`：兼容调用层（转发到 `leetcode_core.submit`）
 - `cli.py`：命令行入口
 
 对应文档：
@@ -47,7 +61,7 @@
 - `docs/leetcode_multi_agent/interfaces/leetcode_sync_contract.md`
 - `docs/leetcode_multi_agent/interfaces/leetcode_submit_contract.md`
 
-## 3. `src/leetcode_ma_webui/`
+## 4. `src/leetcode_ma_webui/`
 
 职责：Web API 与前端页面。
 
@@ -63,7 +77,7 @@
 - `docs/leetcode_ma_webui/WEBUI.md`
 - `docs/leetcode_ma_webui/webui_contract.md`
 
-## 4. 测试目录映射
+## 5. 测试目录映射
 
 - `tests/contracts/` <-> 协议层（`src/leetcode_multi_agent/protocols/`）
 - `tests/execution/` <-> `src/execution/`

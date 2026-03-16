@@ -1,4 +1,4 @@
-from leetcode_multi_agent.leetcode_sync import extract_leetcode_slug, normalize_leetcode_cn_question
+from leetcode_core.sync import extract_leetcode_slug, normalize_leetcode_cn_question
 
 
 def test_extract_leetcode_slug() -> None:

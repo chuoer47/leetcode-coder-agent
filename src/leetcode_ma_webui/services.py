@@ -4,15 +4,15 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from leetcode_multi_agent.config import Settings, load_settings
-from leetcode_multi_agent.leetcode_sync import fetch_normalize_and_cache
-from leetcode_multi_agent.leetcode_submit import (
+from leetcode_core.submit import (
     build_confirm_token,
     check_leetcode_cn_submission,
     extract_csrf_from_cookie,
     prepare_submission_from_output,
     submit_leetcode_cn_solution,
 )
+from leetcode_core.sync import fetch_normalize_and_cache
+from leetcode_multi_agent.config import Settings, load_settings
 from leetcode_multi_agent.orchestrator import MultiAgentOrchestrator, ProblemRunSummary
 
 

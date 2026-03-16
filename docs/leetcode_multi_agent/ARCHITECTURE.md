@@ -5,7 +5,8 @@
 | 项目目录 | 角色 | 对外能力 |
 | --- | --- | --- |
 | `src/execution/` | 独立执行与沙盒包 | 代码评测执行、测试脚本执行、`nsjail/process` 运行、统一执行错误语义 |
-| `src/leetcode_multi_agent/` | 核心业务包 | 多 Agent 编排、评分融合、记忆检索、存储、CLI、LeetCode 拉题与提交 |
+| `src/leetcode_core/` | LeetCode 核心业务包 | 拉题、归一化、缓存、半自动提交、提交状态查询 |
+| `src/leetcode_multi_agent/` | 核心业务编排包 | 多 Agent 编排、评分融合、记忆检索、存储、CLI，对 `leetcode_core` 发起调用 |
 | `src/leetcode_ma_webui/` | Web UI 包 | Flask API + 轻量前端页面，调用核心业务流程 |
 
 ## 2. `src/execution/`（执行与沙盒）
@@ -41,14 +42,24 @@
 - `scoring.py`：规则评分、投票、融合。
 - `storage.py`：SQLite 持久化（runs/notes/scorecards/memories）。
 - `logging_utils.py`：结构化日志与事件链路。
-- `leetcode_sync.py`：LeetCode 拉题、归一化、缓存。
-- `leetcode_submit.py`：半自动提交（人工确认门禁）。
+- `leetcode_sync.py`：LeetCode 拉题兼容调用层（转发至 `leetcode_core.sync`）。
+- `leetcode_submit.py`：LeetCode 提交兼容调用层（转发至 `leetcode_core.submit`）。
 - `llm.py`：OpenAI 兼容后端（当前对接本地 Ollama）。
 - `config.py`：环境变量与配置加载。
 - `cli.py`：`leetcode-ma` 命令入口。
 - `protocols/`：各 Agent 返回协议解析与归一化（单一真源）。
 
-## 4. `src/leetcode_ma_webui/`（Web 前端）
+## 4. `src/leetcode_core/`（LeetCode 业务核心）
+
+- `sync.py`：`leetcode.cn` GraphQL 拉题、题目归一化、缓存落盘。
+- `submit.py`：提交代码构造、人工确认 token、提交与状态查询。
+
+边界约束：
+
+- `leetcode_core` 不依赖 `leetcode_multi_agent` 编排逻辑。
+- `leetcode_multi_agent` 与 `leetcode_ma_webui` 通过接口调用 `leetcode_core`。
+
+## 5. `src/leetcode_ma_webui/`（Web 前端）
 
 - `app.py`：`leetcode-ma-web` 启动入口。
 - `api.py`：HTTP 路由。
@@ -60,20 +71,23 @@
 - Web 层不实现业务逻辑，只做参数编排和结果展示。
 - 业务语义由 `leetcode_multi_agent` 保持单一来源。
 
-## 5. 依赖方向
+## 6. 依赖方向
 
 标准依赖方向：
 
 1. `leetcode_ma_webui -> leetcode_multi_agent`
-2. `leetcode_multi_agent -> execution`
-3. `execution` 不反向依赖 `leetcode_multi_agent` 的编排模块
+2. `leetcode_ma_webui -> leetcode_core`
+3. `leetcode_multi_agent -> leetcode_core`
+4. `leetcode_multi_agent -> execution`
+5. `execution` 不反向依赖 `leetcode_multi_agent` 的编排模块
 
 这样可以保证：
 
 - 执行层可独立测试与替换。
+- LeetCode 业务逻辑集中，减少重复实现。
 - 核心业务和 UI 层都通过稳定接口调用执行能力。
 
-## 6. 主流程（含 Reviewer/TestAgent 闭环）
+## 7. 主流程（含 Reviewer/TestAgent 闭环）
 
 1. 读取题目并初始化运行上下文。
 2. RAG 检索历史记忆。
@@ -86,15 +100,15 @@
 9. 投票选优，落盘产物并写入数据库。
 10. 输出结构化日志和复盘笔记。
 
-## 7. 测试结构（与 `src` 对应）
+## 8. 测试结构（与 `src` 对应）
 
 - `tests/contracts/`：协议合约测试（字段、版本、兼容性）
 - `tests/execution/`：`src/execution/` 相关测试
 - `tests/pipeline/`：`src/leetcode_multi_agent/orchestrator.py` 主流程测试
-- `tests/integration/`：跨模块集成能力（如 LeetCode 同步）
+- `tests/integration/`：跨模块集成能力（如 `leetcode_core` 拉题归一化）
 - `tests/webui/`：`src/leetcode_ma_webui/` API 与静态资源测试
 
-## 8. 协议版本
+## 9. 协议版本
 
 - 当前协议版本：`v1`（已冻结）
 - 详见：`docs/leetcode_multi_agent/interfaces/versioning.md`

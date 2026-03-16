@@ -3,8 +3,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from leetcode_core.sync import fetch_normalize_and_cache
+
 from .config import Settings, load_settings
-from .leetcode_sync import fetch_normalize_and_cache
 from .orchestrator import MultiAgentOrchestrator
 
 
