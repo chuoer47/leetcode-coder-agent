@@ -9,7 +9,6 @@ leetcode-ma fetch-leetcode --url <leetcode.cn_url_or_slug>
 实现位置：
 
 - 核心逻辑：`src/leetcode_core/sync.py`
-- 兼容调用层：`src/leetcode_multi_agent/leetcode_sync.py`
 
 参数：
 

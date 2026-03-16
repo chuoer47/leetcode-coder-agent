@@ -43,8 +43,6 @@
 - `storage.py`：SQLite 持久化（runs/notes/scorecards/memories）。
 - `logging_utils.py`：结构化日志与事件链路。
 - `model/`：统一数据模型层（dataclass 一类一文件）。
-- `leetcode_sync.py`：LeetCode 拉题兼容调用层（转发至 `leetcode_core.sync`）。
-- `leetcode_submit.py`：LeetCode 提交兼容调用层（转发至 `leetcode_core.submit`）。
 - `llm.py`：OpenAI 兼容后端（当前对接本地 Ollama）。
 - `config.py`：环境变量与配置加载。
 - `cli.py`：`leetcode-ma` 命令入口。

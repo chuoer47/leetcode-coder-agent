@@ -13,7 +13,6 @@
 ## 2. 关键模块
 
 - `src/leetcode_core/submit.py`（核心逻辑）
-- `src/leetcode_multi_agent/leetcode_submit.py`（兼容调用层）
 - `src/leetcode_ma_webui/services.py`（Web 服务层接入）
 
 ## 3. 输入产物约束

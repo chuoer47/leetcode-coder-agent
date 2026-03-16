@@ -47,8 +47,6 @@
 - `storage.py`：SQLite 持久化
 - `logging_utils.py`：结构化日志
 - `model/`：统一数据模型（dataclass，一类一文件）
-- `leetcode_sync.py`：兼容调用层（转发到 `leetcode_core.sync`）
-- `leetcode_submit.py`：兼容调用层（转发到 `leetcode_core.submit`）
 - `cli.py`：命令行入口
 
 对应文档：
