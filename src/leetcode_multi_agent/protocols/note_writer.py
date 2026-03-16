@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
 
 
@@ -23,13 +24,13 @@ def parse_note_response(response: dict) -> NotePayload:
     trigger_signals = response.get("trigger_signals", [])
 
     if not template_card:
-        raise ValueError("NoteWriter template_card 为空")
+        raise ProtocolValidationError("NoteWriter template_card 为空")
     if not reflection:
-        raise ValueError("NoteWriter reflection 为空")
+        raise ProtocolValidationError("NoteWriter reflection 为空")
     if not isinstance(mistake_patterns, list):
-        raise ValueError("NoteWriter mistake_patterns 必须为数组")
+        raise ProtocolValidationError("NoteWriter mistake_patterns 必须为数组")
     if not isinstance(trigger_signals, list):
-        raise ValueError("NoteWriter trigger_signals 必须为数组")
+        raise ProtocolValidationError("NoteWriter trigger_signals 必须为数组")
 
     return NotePayload(
         schema_version=schema_version,

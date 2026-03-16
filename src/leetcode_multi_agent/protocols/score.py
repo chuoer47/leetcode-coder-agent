@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..models import ScoreAgentResult, ScoreCard
+from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
 
 
@@ -13,18 +14,18 @@ def parse_score_response(response: dict) -> ScoreAgentResult:
 
     scores = response.get("scores")
     if not isinstance(scores, dict):
-        raise ValueError("ScoreAgent scores 字段必须是对象")
+        raise ProtocolValidationError("ScoreAgent scores 字段必须是对象")
 
     confidence = float(response.get("confidence"))
     confidence = _clamp(confidence, 0.0, 1.0)
 
     rationale = response.get("rationale", {})
     if not isinstance(rationale, dict):
-        raise ValueError("ScoreAgent rationale 字段必须是对象")
+        raise ProtocolValidationError("ScoreAgent rationale 字段必须是对象")
 
     def pick(name: str) -> float:
         if name not in scores:
-            raise ValueError(f"ScoreAgent 缺少分数字段: {name}")
+            raise ProtocolValidationError(f"ScoreAgent 缺少分数字段: {name}")
         return _clamp(float(scores[name]))
 
     return ScoreAgentResult(

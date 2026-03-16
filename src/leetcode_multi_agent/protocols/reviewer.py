@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..models import ReviewResult, TestGenerationRequest
+from .errors import ProtocolSemanticError, ProtocolValidationError
 from .versioning import coerce_schema_version
 
 
@@ -13,15 +14,15 @@ def parse_review_response(response: dict, default_action: str) -> ReviewResult:
 
     decision = str(response.get("decision", "")).strip().lower()
     if decision not in {"accept", "revise"}:
-        raise ValueError(f"Reviewer 决策字段非法: {decision!r}")
+        raise ProtocolSemanticError(f"Reviewer 决策字段非法: {decision!r}")
 
     rationale = str(response.get("rationale", "")).strip()
     if not rationale:
-        raise ValueError("Reviewer 返回空 rationale")
+        raise ProtocolValidationError("Reviewer 返回空 rationale")
 
     issues_raw = response.get("issues", [])
     if not isinstance(issues_raw, list):
-        raise ValueError("Reviewer issues 字段必须是数组")
+        raise ProtocolValidationError("Reviewer issues 字段必须是数组")
     issues = [str(item) for item in issues_raw]
 
     improved_code = response.get("improved_code")
@@ -30,19 +31,19 @@ def parse_review_response(response: dict, default_action: str) -> ReviewResult:
 
     risk_level = str(response.get("risk_level", "")).strip().lower()
     if risk_level not in {"low", "medium", "high"}:
-        raise ValueError(f"Reviewer risk_level 字段非法: {risk_level!r}")
+        raise ProtocolSemanticError(f"Reviewer risk_level 字段非法: {risk_level!r}")
 
     risk_score = float(response.get("risk_score", 50.0))
     risk_score = _clamp(risk_score, 0.0, 100.0)
 
     risk_tags_raw = response.get("risk_tags", [])
     if not isinstance(risk_tags_raw, list):
-        raise ValueError("Reviewer risk_tags 字段必须是数组")
+        raise ProtocolValidationError("Reviewer risk_tags 字段必须是数组")
     risk_tags = [str(item) for item in risk_tags_raw]
 
     next_action = str(response.get("next_action", default_action)).strip().lower()
     if next_action not in {"stop", "retest"}:
-        raise ValueError(f"Reviewer next_action 字段非法: {next_action!r}")
+        raise ProtocolSemanticError(f"Reviewer next_action 字段非法: {next_action!r}")
 
     return ReviewResult(
         decision=decision,
@@ -65,18 +66,18 @@ def parse_test_request_response(
     should_generate = bool(response.get("should_generate", default_request.should_generate))
     reason = str(response.get("reason", "")).strip()
     if not reason:
-        raise ValueError("Reviewer test request 返回空 reason")
+        raise ProtocolValidationError("Reviewer test request 返回空 reason")
 
     priority = str(response.get("priority", default_request.priority)).strip().lower()
     if priority not in {"low", "medium", "high"}:
-        raise ValueError(f"Reviewer priority 字段非法: {priority!r}")
+        raise ProtocolSemanticError(f"Reviewer priority 字段非法: {priority!r}")
 
     focus_raw = response.get("focus_categories", default_request.focus_categories)
     if not isinstance(focus_raw, list):
-        raise ValueError("Reviewer focus_categories 字段必须是数组")
+        raise ProtocolValidationError("Reviewer focus_categories 字段必须是数组")
     focus = [str(item).strip().lower() for item in focus_raw if str(item).strip()]
     if not focus:
-        raise ValueError("Reviewer focus_categories 不能为空")
+        raise ProtocolValidationError("Reviewer focus_categories 不能为空")
 
     max_cases = int(response.get("max_cases", default_request.max_cases))
     seed = int(response.get("seed", default_request.seed))

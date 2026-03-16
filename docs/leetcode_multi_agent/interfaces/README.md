@@ -22,3 +22,9 @@
 
 1. 所有协议对象必须包含 `schema_version`。
 2. `v1` 字段已冻结，新增字段仅允许向后兼容追加。
+
+协议解析错误类型（实现层）：
+
+- `ProtocolValidationError`：字段缺失/类型不匹配
+- `ProtocolVersionError`：`schema_version` 不支持
+- `ProtocolSemanticError`：字段值合法但语义非法

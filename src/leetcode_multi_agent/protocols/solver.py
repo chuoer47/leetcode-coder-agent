@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..models import SolutionDraft
+from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
 
 
@@ -14,5 +15,5 @@ def parse_solver_response(response: dict, solver_profile: str) -> SolutionDraft:
         solver_profile=solver_profile,
     )
     if not draft.code.strip():
-        raise ValueError("SolverAgent 返回空代码")
+        raise ProtocolValidationError("SolverAgent 返回空代码")
     return draft
