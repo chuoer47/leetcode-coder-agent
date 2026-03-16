@@ -46,6 +46,7 @@ class Settings:
     sandbox_max_processes: int = 64
     sandbox_max_open_files: int = 64
     sandbox_disable_network: bool = True
+    sandbox_rootless_compat: bool = True
     sandbox_uid: int = 65534
     sandbox_gid: int = 65534
     leetcode_cookie: str = ""
@@ -125,6 +126,7 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
         sandbox_max_processes=int(os.getenv("LMA_SANDBOX_MAX_PROCESSES", "64")),
         sandbox_max_open_files=int(os.getenv("LMA_SANDBOX_MAX_OPEN_FILES", "64")),
         sandbox_disable_network=_parse_bool(os.getenv("LMA_SANDBOX_DISABLE_NETWORK", "1"), default=True),
+        sandbox_rootless_compat=_parse_bool(os.getenv("LMA_SANDBOX_ROOTLESS_COMPAT", "1"), default=True),
         sandbox_uid=int(os.getenv("LMA_SANDBOX_UID", "65534")),
         sandbox_gid=int(os.getenv("LMA_SANDBOX_GID", "65534")),
         leetcode_cookie=os.getenv("LMA_LEETCODE_COOKIE", os.getenv("LEETCODE_COOKIE", "")).strip(),

@@ -24,6 +24,7 @@ class SandboxPolicy:
     disable_network: bool = True
     uid: int = 65534
     gid: int = 65534
+    rootless_compat: bool = True
 
 
 @dataclass
@@ -54,7 +55,31 @@ def policy_from_settings(settings: Any | None = None) -> SandboxPolicy:
         disable_network=bool(getattr(settings, "sandbox_disable_network", True)),
         uid=int(getattr(settings, "sandbox_uid", 65534)),
         gid=int(getattr(settings, "sandbox_gid", 65534)),
+        rootless_compat=bool(getattr(settings, "sandbox_rootless_compat", True)),
     )
+
+
+def _resolve_nsjail_binary(path_value: str) -> str | None:
+    raw = (path_value or "nsjail").strip()
+    if not raw:
+        raw = "nsjail"
+
+    # 1) user provided absolute/relative path
+    p = Path(raw)
+    if p.exists() and p.is_file():
+        return str(p.resolve())
+
+    # 2) PATH lookup
+    found = shutil.which(raw)
+    if found:
+        return found
+
+    # 3) side-by-side with current python executable
+    near_python = Path(sys.executable).resolve().parent / raw
+    if near_python.exists() and near_python.is_file():
+        return str(near_python)
+
+    return None
 
 
 def resolve_backend(policy: SandboxPolicy) -> str:
@@ -65,7 +90,7 @@ def resolve_backend(policy: SandboxPolicy) -> str:
     if backend == "process":
         return "process"
 
-    nsjail_available = shutil.which(policy.nsjail_path) is not None
+    nsjail_available = _resolve_nsjail_binary(policy.nsjail_path) is not None
     if backend == "nsjail":
         if not nsjail_available:
             raise SandboxConfigError(f"nsjail not found: {policy.nsjail_path}")
@@ -93,7 +118,7 @@ def build_command(
     cpu_limit = max(1, wall_time)
 
     cmd = [
-        policy.nsjail_path,
+        _resolve_nsjail_binary(policy.nsjail_path) or policy.nsjail_path,
         "-Mo",
         "--quiet",
         "--time_limit",
@@ -109,8 +134,6 @@ def build_command(
         "--rlimit_nofile",
         str(policy.max_open_files),
         "--disable_proc",
-        "--chroot",
-        "/",
         "--cwd",
         str(cwd.resolve()),
         "--user",
@@ -118,8 +141,20 @@ def build_command(
         "--group",
         str(policy.gid),
     ]
-    if policy.disable_network:
-        cmd.append("--iface_no_lo")
+    if policy.rootless_compat:
+        # Rootless 环境常见限制：mount/sethostname/iface_up 无权限。
+        # 兼容模式下关闭相关 namespace 能力，保证 nsjail 可落地执行。
+        cmd.extend(
+            [
+                "--disable_clone_newns",
+                "--disable_clone_newnet",
+                "--disable_clone_newuts",
+            ]
+        )
+    else:
+        cmd.extend(["--chroot", "/"])
+        if policy.disable_network:
+            cmd.append("--iface_no_lo")
 
     cmd.extend(["--", *python_cmd])
     return cmd

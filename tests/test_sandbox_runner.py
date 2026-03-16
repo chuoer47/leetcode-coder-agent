@@ -22,6 +22,7 @@ class _DummySettings:
     sandbox_max_processes = 32
     sandbox_max_open_files = 64
     sandbox_disable_network = True
+    sandbox_rootless_compat = True
     sandbox_uid = 65534
     sandbox_gid = 65534
 
@@ -34,18 +35,18 @@ def test_policy_from_settings() -> None:
 
 
 def test_resolve_backend_auto_without_nsjail(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("shutil.which", lambda _path: None)
+    monkeypatch.setattr("leetcode_multi_agent.tools.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
     backend = resolve_backend(SandboxPolicy(backend="auto", nsjail_path="nsjail"))
     assert backend == "process"
 
 
 def test_resolve_backend_nsjail_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("shutil.which", lambda _path: None)
+    monkeypatch.setattr("leetcode_multi_agent.tools.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
     with pytest.raises(SandboxConfigError):
         resolve_backend(SandboxPolicy(backend="nsjail", nsjail_path="nsjail"))
 
 
-def test_build_command_nsjail() -> None:
+def test_build_command_nsjail_rootless() -> None:
     policy = SandboxPolicy(
         backend="nsjail",
         nsjail_path="/usr/bin/nsjail",
@@ -54,6 +55,7 @@ def test_build_command_nsjail() -> None:
         max_processes=64,
         max_open_files=64,
         disable_network=True,
+        rootless_compat=True,
         uid=65534,
         gid=65534,
     )
@@ -71,10 +73,39 @@ def test_build_command_nsjail() -> None:
     assert cmd[0] == "/usr/bin/nsjail"
     assert "--time_limit 10" in joined
     assert "--rlimit_as 256" in joined
-    assert "--iface_no_lo" in joined
+    assert "--disable_clone_newns" in joined
+    assert "--disable_clone_newnet" in joined
+    assert "--disable_clone_newuts" in joined
     assert "--disable_proc" in joined
-    assert "--chroot /" in joined
+    assert "--chroot /" not in joined
     assert " -- " in joined
+
+
+def test_build_command_nsjail_strict() -> None:
+    policy = SandboxPolicy(
+        backend="nsjail",
+        nsjail_path="/usr/bin/nsjail",
+        memory_limit_mb=256,
+        max_cpus=1,
+        max_processes=64,
+        max_open_files=64,
+        disable_network=True,
+        rootless_compat=False,
+        uid=65534,
+        gid=65534,
+    )
+    script = Path("/tmp/sandbox_case.py")
+    cmd = build_command(
+        backend="nsjail",
+        script_path=script,
+        args=[],
+        timeout_seconds=3,
+        policy=policy,
+        cwd=Path("/tmp"),
+    )
+    joined = " ".join(cmd)
+    assert "--chroot /" in joined
+    assert "--iface_no_lo" in joined
 
 
 def test_run_python_file_process_success(tmp_path: Path) -> None:
