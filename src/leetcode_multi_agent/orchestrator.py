@@ -224,6 +224,7 @@ class MultiAgentOrchestrator:
             function_name=problem.function_name,
             tests=problem.tests,
             timeout_seconds=self.settings.timeout_seconds,
+            settings=self.settings,
         )
         if revised_run.passed_count >= current_base_run.passed_count:
             if candidate_logger:
@@ -290,6 +291,7 @@ class MultiAgentOrchestrator:
                     request=request,
                     review=review,
                     workdir=round_dir,
+                    sandbox_settings=self.settings,
                 )
 
             with round_logger.span(
@@ -302,6 +304,7 @@ class MultiAgentOrchestrator:
                     function_name=problem.function_name,
                     tests=bundle.tests,
                     timeout_seconds=self.settings.timeout_seconds,
+                    settings=self.settings,
                 )
 
             with round_logger.span("agent.reviewer.reassess", agent="reviewer"):
@@ -322,6 +325,7 @@ class MultiAgentOrchestrator:
                         function_name=problem.function_name,
                         tests=problem.tests,
                         timeout_seconds=self.settings.timeout_seconds,
+                        settings=self.settings,
                     )
                 with round_logger.span("test.exec.revised_extended", agent="runner", total_tests=len(bundle.tests)):
                     revised_ext = run_python_solution(
@@ -329,6 +333,7 @@ class MultiAgentOrchestrator:
                         function_name=problem.function_name,
                         tests=bundle.tests,
                         timeout_seconds=self.settings.timeout_seconds,
+                        settings=self.settings,
                     )
                 old_total = current_base_run.passed_count + ext_run.passed_count
                 new_total = revised_base.passed_count + revised_ext.passed_count
@@ -394,6 +399,7 @@ class MultiAgentOrchestrator:
                 function_name=problem.function_name,
                 tests=problem.tests,
                 timeout_seconds=self.settings.timeout_seconds,
+                settings=self.settings,
             )
         candidate_logger.event(
             "test.exec.base.result",

@@ -1,17 +1,19 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
+import tempfile
 import time
+from pathlib import Path
 from typing import Any
 
 from ..models import RunResult, TestCase, TestCaseResult
+from .sandbox_runner import SandboxConfigError, run_python_file
 
 HARNESS = r'''
 import contextlib
 import io
 import json
+import sys
 import traceback
 
 
@@ -39,7 +41,9 @@ def normalize(value):
     return value
 
 
-payload = json.loads(input())
+payload_path = sys.argv[1]
+with open(payload_path, "r", encoding="utf-8") as _f:
+    payload = json.load(_f)
 namespace = {}
 
 try:
@@ -119,6 +123,7 @@ def run_python_solution(
     function_name: str,
     tests: list[TestCase],
     timeout_seconds: float = 8.0,
+    settings: Any | None = None,
 ) -> RunResult:
     start = time.perf_counter()
     payload: dict[str, Any] = {
@@ -127,38 +132,49 @@ def run_python_solution(
         "tests": [test_case.to_dict() for test_case in tests],
     }
 
-    try:
-        proc = subprocess.run(
-            [sys.executable, "-c", HARNESS],
-            input=json.dumps(payload),
-            text=True,
-            capture_output=True,
-            timeout=timeout_seconds,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
+    with tempfile.TemporaryDirectory(prefix="lma-code-runner-") as temp_dir:
+        tmp_root = Path(temp_dir)
+        harness_path = tmp_root / "harness.py"
+        payload_path = tmp_root / "payload.json"
+        harness_path.write_text(HARNESS, encoding="utf-8")
+        payload_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+        try:
+            exec_result = run_python_file(
+                script_path=harness_path,
+                args=[str(payload_path)],
+                timeout_seconds=timeout_seconds,
+                settings=settings,
+                cwd=tmp_root,
+            )
+        except SandboxConfigError as exc:
+            failed = _failure_for_all(tests, f"Sandbox config error: {exc}")
+            failed.elapsed_ms = (time.perf_counter() - start) * 1000
+            return failed
+
+    if exec_result.timed_out:
         failed = _failure_for_all(tests, f"Timeout after {timeout_seconds} seconds")
-        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        failed.elapsed_ms = exec_result.elapsed_ms
         return failed
 
-    output = proc.stdout.strip()
+    output = exec_result.stdout.strip()
     if not output:
-        stderr = proc.stderr.strip() or "Runner produced no output"
+        stderr = exec_result.stderr.strip() or "Runner produced no output"
         failed = _failure_for_all(tests, f"Runner error: {stderr}")
-        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        failed.elapsed_ms = exec_result.elapsed_ms
         return failed
 
     try:
         parsed = json.loads(output)
     except json.JSONDecodeError:
         failed = _failure_for_all(tests, f"Invalid runner JSON output: {output}")
-        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        failed.elapsed_ms = exec_result.elapsed_ms
         return failed
 
     if "error" in parsed:
         detail = str(parsed.get("detail", parsed["error"]))
         failed = _failure_for_all(tests, detail)
-        failed.elapsed_ms = (time.perf_counter() - start) * 1000
+        failed.elapsed_ms = exec_result.elapsed_ms
         return failed
 
     raw_results = parsed.get("results", [])
@@ -175,5 +191,4 @@ def run_python_solution(
             )
         )
 
-    elapsed_ms = (time.perf_counter() - start) * 1000
-    return RunResult(results=results, elapsed_ms=elapsed_ms)
+    return RunResult(results=results, elapsed_ms=exec_result.elapsed_ms)

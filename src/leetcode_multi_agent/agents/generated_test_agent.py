@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from ..models import GeneratedTestBundle, Problem, ReviewResult, SolutionDraft, TestCase, TestGenerationRequest
 from ..prompts import TEST_AGENT_SYSTEM_PROMPT, build_test_agent_user_prompt
@@ -16,6 +17,7 @@ class TestAgent(BaseAgent):
         request: TestGenerationRequest,
         review: ReviewResult,
         workdir: Path,
+        sandbox_settings: Any | None = None,
     ) -> GeneratedTestBundle:
         if not request.should_generate:
             return GeneratedTestBundle(
@@ -52,6 +54,7 @@ class TestAgent(BaseAgent):
         raw_tests, script_error = run_test_generator_script(
             script_path=script_path,
             timeout_seconds=request.max_generation_seconds,
+            settings=sandbox_settings,
         )
         if script_error:
             raise RuntimeError(f"测试生成脚本执行失败: {script_error}")

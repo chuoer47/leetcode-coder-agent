@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
+from typing import Any
+
+from .sandbox_runner import SandboxConfigError, run_python_file
 
 
-def run_test_generator_script(script_path: Path, timeout_seconds: float = 10.0) -> tuple[list[dict], str]:
+def run_test_generator_script(
+    script_path: Path,
+    timeout_seconds: float = 10.0,
+    settings: Any | None = None,
+) -> tuple[list[dict], str]:
     """执行测试生成脚本并解析输出。
 
     约定：脚本输出 JSON，可以是：
@@ -14,21 +19,24 @@ def run_test_generator_script(script_path: Path, timeout_seconds: float = 10.0) 
     2. {"tests": list[dict]}
     """
     try:
-        proc = subprocess.run(
-            [sys.executable, str(script_path)],
-            text=True,
-            capture_output=True,
-            timeout=timeout_seconds,
-            check=False,
+        result = run_python_file(
+            script_path=script_path,
+            args=[],
+            timeout_seconds=timeout_seconds,
+            settings=settings,
+            cwd=script_path.parent,
         )
-    except subprocess.TimeoutExpired:
+    except SandboxConfigError as exc:
+        return [], f"沙盒配置错误: {exc}"
+
+    if result.timed_out:
         return [], f"测试生成脚本超时（>{timeout_seconds}s）"
 
-    if proc.returncode != 0:
-        stderr = proc.stderr.strip() or "unknown error"
+    if result.returncode != 0:
+        stderr = result.stderr.strip() or "unknown error"
         return [], f"测试生成脚本失败: {stderr}"
 
-    stdout = (proc.stdout or "").strip()
+    stdout = (result.stdout or "").strip()
     if not stdout:
         return [], "测试生成脚本未输出数据"
 
