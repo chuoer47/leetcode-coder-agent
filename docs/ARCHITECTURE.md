@@ -114,6 +114,26 @@
 - 通过 `confirm_token + confirm=true` 实现人工确认门禁，避免误提交。
 - 基于 `Cookie + CSRF` 调用 `leetcode.cn` 提交接口并查询评测状态。
 
+### 10. 执行沙盒层（nsjail）
+
+文件：
+
+- `src/leetcode_multi_agent/tools/sandbox_runner.py`
+- `src/leetcode_multi_agent/tools/code_runner.py`
+- `src/leetcode_multi_agent/tools/test_script_runner.py`
+
+能力：
+
+- 统一执行入口，支持 `auto/process/nsjail` 后端切换。
+- `nsjail` 模式下施加资源与隔离限制：
+  - `time_limit`
+  - `rlimit_as`（内存）
+  - `rlimit_cpu`
+  - `rlimit_nproc`
+  - `rlimit_nofile`
+  - 可选禁网（`iface_no_lo`）
+- 评测代码与测试生成脚本都走同一套沙盒策略。
+
 ## 主流程（含闭环）
 
 1. 读取题目。

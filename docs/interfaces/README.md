@@ -11,6 +11,7 @@
 - `logging_contract.md`：结构化日志事件协议
 - `leetcode_sync_contract.md`：leetcode.cn 拉题与归一化缓存协议
 - `leetcode_submit_contract.md`：leetcode.cn 半自动提交协议
+- `sandbox_contract.md`：代码执行沙盒协议（nsjail/process）
 - `webui_contract.md`：Web 前端 API 协议（Flask）
 
 约束：

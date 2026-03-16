@@ -28,4 +28,5 @@
 - `leetcode_normalized_problem`
 - `leetcode_submission_payload`
 - `leetcode_submission_status`
+- `sandbox_exec_result`
 - `web_api_response`

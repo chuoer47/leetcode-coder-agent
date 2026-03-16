@@ -22,6 +22,10 @@
   - 参考 `vscode-leetcode` 的 Cookie + CSRF 方案。
   - `prepare -> confirm -> submit -> status` 四步流程。
   - 不做自动无确认提交。
+- 代码执行沙盒：
+  - 支持 `nsjail` 轻量隔离（推荐）。
+  - 支持 `auto/process/nsjail` 三种执行后端配置。
+  - 评测代码与测试脚本统一走沙盒执行入口。
 - 稳定性：
   - 使用 OpenAI 兼容接口接入本地 Ollama（Qwen 可用）。
   - 不包含 stub 降级路径，LLM 调用异常会直接抛出。
@@ -100,6 +104,24 @@ leetcode-ma run --problem examples/problems/valid_parentheses.json --backend ope
 ```bash
 leetcode-ma run-all --problems-dir examples/problems --backend openai --llm-parallel
 ```
+
+## 沙盒执行配置（nsjail）
+
+`.env` 建议配置：
+
+- `LMA_SANDBOX_BACKEND=nsjail`
+- `LMA_SANDBOX_NSJAIL_PATH=nsjail`
+- `LMA_SANDBOX_MEMORY_MB=256`
+- `LMA_SANDBOX_MAX_CPUS=1`
+- `LMA_SANDBOX_MAX_PROCESSES=64`
+- `LMA_SANDBOX_MAX_OPEN_FILES=64`
+- `LMA_SANDBOX_DISABLE_NETWORK=1`
+
+说明：
+
+- `auto`：检测到 `nsjail` 则启用，否则退化为 `process`（仅开发调试）。
+- `nsjail`：强制使用 `nsjail`，未安装会直接报错。
+- `process`：直接子进程执行，不建议生产使用。
 
 ## 常用命令
 

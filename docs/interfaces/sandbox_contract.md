@@ -1,0 +1,62 @@
+# Sandbox Runner 协议（v1）
+
+## 1. 目标
+
+定义代码执行沙盒的统一行为，覆盖：
+
+- 题解代码评测执行
+- 测试脚本生成执行
+
+## 2. 执行后端
+
+- `process`：直接子进程（仅开发调试）
+- `nsjail`：轻量隔离执行（推荐）
+- `auto`：有 `nsjail` 则用 `nsjail`，否则 `process`
+
+## 3. 策略字段
+
+- `sandbox_backend`
+- `sandbox_nsjail_path`
+- `sandbox_memory_limit_mb`
+- `sandbox_max_cpus`
+- `sandbox_max_processes`
+- `sandbox_max_open_files`
+- `sandbox_disable_network`
+- `sandbox_uid`
+- `sandbox_gid`
+
+## 4. 执行输入
+
+统一输入：
+
+- `script_path`
+- `args`
+- `timeout_seconds`
+- `cwd`
+
+## 5. 执行输出
+
+`SandboxExecResult`：
+
+- `backend`
+- `command`
+- `returncode`
+- `stdout`
+- `stderr`
+- `elapsed_ms`
+- `timed_out`
+
+## 6. 失败语义
+
+- 配置错误：抛 `SandboxConfigError`
+- 超时：`timed_out=true` 且 `returncode=124`
+- 子进程失败：`returncode!=0`，由调用方解释错误语义
+
+## 7. 安全边界说明
+
+`nsjail` 为轻量隔离方案，当前版本主要依赖资源限制与命名空间能力。
+生产环境需确保：
+
+- 主机安装并可用 `nsjail`
+- `sandbox_backend=nsjail`
+- 禁网策略开启

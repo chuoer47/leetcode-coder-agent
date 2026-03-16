@@ -272,3 +272,48 @@
 ### 本轮说明
 
 - 按需求，本轮未执行联调测试（当前 Ollama 服务暂停，待恢复后统一回归）。
+
+## 2026-03-16（执行沙盒三阶段改造：nsjail）
+
+### 阶段 1：沙盒基座
+
+完成内容：
+
+- 新增 `sandbox_runner.py`，支持 `auto/process/nsjail` 后端。
+- 新增沙盒策略配置项（内存/CPU/进程/文件数/禁网/UID/GID）。
+- 新增沙盒基础测试 `tests/test_sandbox_runner.py`。
+
+验证：
+
+- `pytest tests/test_sandbox_runner.py` -> `6 passed`
+
+### 阶段 2：执行链路接入
+
+完成内容：
+
+- `code_runner` 改为通过沙盒执行 `harness.py`，并用 `payload.json` 传参（避免大 stdin）。
+- `test_script_runner` 改为通过沙盒执行测试生成脚本。
+- `orchestrator` 与 `TestAgent` 传递 `settings` 到沙盒执行层。
+- 新增测试 `tests/test_test_script_runner.py`。
+
+验证（仅沙盒相关）：
+
+- `pytest tests/test_sandbox_runner.py tests/test_code_runner.py tests/test_test_script_runner.py`
+- 结果：`11 passed`
+
+### 阶段 3：文档与协议
+
+完成内容：
+
+- 新增协议文档：`docs/interfaces/sandbox_contract.md`
+- 更新：
+  - `README.md`
+  - `docs/USAGE.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/interfaces/README.md`
+  - `docs/interfaces/versioning.md`
+  - `docs/interfaces/runner_contract.md`
+
+验证策略：
+
+- 按当前约束（大模型 API 不可用），本轮只执行沙盒相关测试，不执行 Agent 端到端联调。

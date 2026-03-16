@@ -72,6 +72,24 @@ cp .env.example .env
 - `LMA_LEETCODE_CSRF_TOKEN`：可选，不填则自动从 Cookie 提取 `csrftoken`
 - `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`：提交与查状态请求超时
 
+### 2.8 执行沙盒配置（nsjail）
+
+- `LMA_SANDBOX_BACKEND`：`auto/process/nsjail`
+- `LMA_SANDBOX_NSJAIL_PATH`：nsjail 可执行路径
+- `LMA_SANDBOX_MEMORY_MB`：内存上限（MB）
+- `LMA_SANDBOX_MAX_CPUS`：CPU 核心数上限
+- `LMA_SANDBOX_MAX_PROCESSES`：进程数上限
+- `LMA_SANDBOX_MAX_OPEN_FILES`：打开文件数上限
+- `LMA_SANDBOX_DISABLE_NETWORK`：是否禁网（`1/0`）
+- `LMA_SANDBOX_UID` / `LMA_SANDBOX_GID`：沙盒内运行用户
+
+推荐（生产）：
+
+```bash
+LMA_SANDBOX_BACKEND=nsjail
+LMA_SANDBOX_DISABLE_NETWORK=1
+```
+
 ## 3. 命令
 
 ### 3.1 单题运行

@@ -206,3 +206,26 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 
 - 按当前任务约束，未执行运行/联调测试（Ollama 服务暂停）。
 - 待服务恢复后再执行完整回归并补充本节实际结果。
+
+## 10) 执行沙盒（nsjail）三阶段改造
+
+日期：2026-03-16
+
+本轮测试范围（按任务约束）：
+
+- 仅执行沙盒相关测试，不执行 Agent 端到端联调。
+
+执行：
+
+```bash
+python -m pytest -q tests/test_sandbox_runner.py tests/test_code_runner.py tests/test_test_script_runner.py
+```
+
+结果：
+
+- `11 passed`
+
+说明：
+
+- 当前环境未安装 `nsjail`，`auto` 模式会回退到 `process` 用于开发测试。
+- 生产部署建议显式配置 `LMA_SANDBOX_BACKEND=nsjail` 并确保 `nsjail` 可执行。
