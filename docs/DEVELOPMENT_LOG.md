@@ -64,7 +64,7 @@
 - 编排器在串行模式下按 profile 顺序执行，避免并发 LLM 调用。
 
 4. 协议文档与版本冻结
-- 新增 `docs/interfaces/` 全套接口文档。
+- 新增 `docs/leetcode_multi_agent/interfaces/` 全套接口文档。
 - 固定协议版本：`v1`。
 - `run_summary.json` 增加 `schema_version` 与 `llm_call_mode`。
 
@@ -109,7 +109,7 @@
 - `run` / `run-all` 新增 `--debug`，可直接提升到 `DEBUG` 级日志。
 
 5. 文档与测试
-- 新增接口文档：`docs/interfaces/logging_contract.md`。
+- 新增接口文档：`docs/leetcode_multi_agent/interfaces/logging_contract.md`。
 - `README`、`USAGE`、`ARCHITECTURE` 已补日志说明。
 - 测试新增日志工件断言（`run.jsonl` 存在且含 `run.start/run.end`）。
 
@@ -168,7 +168,7 @@
   - `data/leetcode/normalized/<slug>.json`
 
 3. 文档与接口
-- 新增接口文档：`docs/interfaces/leetcode_sync_contract.md`
+- 新增接口文档：`docs/leetcode_multi_agent/interfaces/leetcode_sync_contract.md`
 - `README` / `USAGE` 补充 `fetch-leetcode` 命令与缓存说明
 
 ### 验证结果
@@ -215,7 +215,7 @@
 - 输出区统一展示请求/响应与错误信息。
 
 3. API 协议
-- 新增 `docs/interfaces/webui_contract.md`。
+- 新增 `docs/leetcode_ma_webui/webui_contract.md`。
 - 统一响应包络：
   - 成功：`ok=true, data=...`
   - 失败：`ok=false, error={type,message}`
@@ -266,7 +266,7 @@
   - `LMA_LEETCODE_CSRF_TOKEN`
   - `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`
 - 新增接口文档：
-  - `docs/interfaces/leetcode_submit_contract.md`
+  - `docs/leetcode_multi_agent/interfaces/leetcode_submit_contract.md`
 - 更新 `webui_contract.md`，纳入提交接口协议。
 
 ### 本轮说明
@@ -305,14 +305,14 @@
 
 完成内容：
 
-- 新增协议文档：`docs/interfaces/sandbox_contract.md`
+- 新增协议文档：`docs/execution/sandbox_contract.md`
 - 更新：
   - `README.md`
-  - `docs/USAGE.md`
-  - `docs/ARCHITECTURE.md`
-  - `docs/interfaces/README.md`
-  - `docs/interfaces/versioning.md`
-  - `docs/interfaces/runner_contract.md`
+  - `docs/leetcode_multi_agent/USAGE.md`
+  - `docs/leetcode_multi_agent/ARCHITECTURE.md`
+  - `docs/leetcode_multi_agent/interfaces/README.md`
+  - `docs/leetcode_multi_agent/interfaces/versioning.md`
+  - `docs/execution/runner_contract.md`
 
 验证策略：
 
@@ -424,7 +424,7 @@
 ### 完成内容
 
 1. 架构文档重写
-- `docs/ARCHITECTURE.md` 由“功能层”改为“按 `src` 项目”说明。
+- `docs/leetcode_multi_agent/ARCHITECTURE.md` 由“功能层”改为“按 `src` 项目”说明。
 - 增加依赖方向与测试目录映射，明确跨包边界。
 
 2. 新增源码映射文档
@@ -432,5 +432,5 @@
 
 3. 入口文档调整
 - `README.md` 增加 `src` 项目结构章节。
-- `docs/USAGE.md` 增加 `src` 目录定位章节。
-- `docs/interfaces/README.md` 按 `src` 项目分组接口文档。
+- `docs/leetcode_multi_agent/USAGE.md` 增加 `src` 目录定位章节。
+- `docs/leetcode_multi_agent/interfaces/README.md` 按 `src` 项目分组接口文档。

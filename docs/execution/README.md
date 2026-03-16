@@ -1,0 +1,32 @@
+# Execution 文档索引
+
+本目录对应 `src/execution/` 独立执行包，记录执行层协议、配置与隔离策略。
+
+## 目录内容
+
+- `execution_service_contract.md`
+  - `ExecutionService` 接口边界
+  - `SandboxExecutionService` 默认实现
+  - 执行层与编排层解耦约束
+- `sandbox_contract.md`
+  - `process/nsjail/auto` 后端行为
+  - 沙盒策略字段与安全边界
+  - rootless 兼容模式说明
+- `runner_contract.md`
+  - 代码评测与测试脚本执行输入输出
+  - `runtime_error_type` 与失败语义
+
+## 推荐阅读顺序
+
+1. `execution_service_contract.md`
+2. `sandbox_contract.md`
+3. `runner_contract.md`
+
+## 相关代码
+
+- `src/execution/service.py`
+- `src/execution/policy.py`
+- `src/execution/errors.py`
+- `src/execution/sandbox_runner.py`
+- `src/execution/code_runner.py`
+- `src/execution/test_script_runner.py`

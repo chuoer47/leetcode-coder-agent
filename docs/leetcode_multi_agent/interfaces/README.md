@@ -1,0 +1,24 @@
+# 核心接口文档总览
+
+本目录对应 `src/leetcode_multi_agent/` 核心业务包的接口协议。
+
+## 本目录文档
+
+- `versioning.md`：协议版本策略（当前冻结 `v1`）
+- `agent_protocol.md`：各 Agent 输入/输出协议
+- `reviewer_test_loop.md`：Reviewer/TestAgent 闭环状态机
+- `scoring_contract.md`：规则评分、ScoreAgent、融合协议
+- `storage_schema.md`：SQLite 存储结构与字段定义
+- `logging_contract.md`：结构化日志事件协议
+- `leetcode_sync_contract.md`：LeetCode 拉题与归一化缓存协议
+- `leetcode_submit_contract.md`：LeetCode 半自动提交协议
+
+## 跨目录协议
+
+- 执行层协议：`docs/execution/`
+- WebUI 协议：`docs/leetcode_ma_webui/webui_contract.md`
+
+## 约束
+
+1. 所有协议对象必须包含 `schema_version`。
+2. `v1` 字段已冻结，新增字段仅允许向后兼容追加。

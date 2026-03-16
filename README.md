@@ -239,13 +239,15 @@ LeetCode 提交需要在 `.env` 配置：
 
 ## 文档
 
-- `docs/ARCHITECTURE.md`
+- `docs/README.md`
+- `docs/leetcode_multi_agent/ARCHITECTURE.md`
 - `docs/SRC_MAP.md`
-- `docs/USAGE.md`
-- `docs/WEBUI.md`
+- `docs/leetcode_multi_agent/USAGE.md`
+- `docs/execution/`（执行与沙盒相关文档）
+- `docs/leetcode_ma_webui/`（WebUI 文档）
+- `docs/leetcode_multi_agent/`（核心业务与接口文档）
 - `docs/DEVELOPMENT_LOG.md`
 - `docs/RUN_REPORT.md`
-- `docs/interfaces/`（接口协议与版本说明）
 
 ## 测试目录结构
 

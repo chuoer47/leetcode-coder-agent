@@ -288,6 +288,6 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 
 改动：
 
-- 重写 `docs/ARCHITECTURE.md`，按 `src/execution`、`src/leetcode_multi_agent`、`src/leetcode_ma_webui` 组织。
+- 重写 `docs/leetcode_multi_agent/ARCHITECTURE.md`，按 `src/execution`、`src/leetcode_multi_agent`、`src/leetcode_ma_webui` 组织。
 - 新增 `docs/SRC_MAP.md`，提供源码目录与文档协议映射。
-- 更新 `README.md`、`docs/USAGE.md`、`docs/interfaces/README.md` 的目录导航。
+- 更新 `README.md`、`docs/leetcode_multi_agent/USAGE.md`、`docs/leetcode_multi_agent/interfaces/README.md` 的目录导航。

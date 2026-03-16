@@ -17,9 +17,9 @@
 
 对应文档：
 
-- `docs/interfaces/execution_service_contract.md`
-- `docs/interfaces/sandbox_contract.md`
-- `docs/interfaces/runner_contract.md`
+- `docs/execution/execution_service_contract.md`
+- `docs/execution/sandbox_contract.md`
+- `docs/execution/runner_contract.md`
 
 ## 2. `src/leetcode_multi_agent/`
 
@@ -38,14 +38,14 @@
 
 对应文档：
 
-- `docs/ARCHITECTURE.md`
-- `docs/interfaces/agent_protocol.md`
-- `docs/interfaces/reviewer_test_loop.md`
-- `docs/interfaces/scoring_contract.md`
-- `docs/interfaces/storage_schema.md`
-- `docs/interfaces/logging_contract.md`
-- `docs/interfaces/leetcode_sync_contract.md`
-- `docs/interfaces/leetcode_submit_contract.md`
+- `docs/leetcode_multi_agent/ARCHITECTURE.md`
+- `docs/leetcode_multi_agent/interfaces/agent_protocol.md`
+- `docs/leetcode_multi_agent/interfaces/reviewer_test_loop.md`
+- `docs/leetcode_multi_agent/interfaces/scoring_contract.md`
+- `docs/leetcode_multi_agent/interfaces/storage_schema.md`
+- `docs/leetcode_multi_agent/interfaces/logging_contract.md`
+- `docs/leetcode_multi_agent/interfaces/leetcode_sync_contract.md`
+- `docs/leetcode_multi_agent/interfaces/leetcode_submit_contract.md`
 
 ## 3. `src/leetcode_ma_webui/`
 
@@ -60,8 +60,8 @@
 
 对应文档：
 
-- `docs/WEBUI.md`
-- `docs/interfaces/webui_contract.md`
+- `docs/leetcode_ma_webui/WEBUI.md`
+- `docs/leetcode_ma_webui/webui_contract.md`
 
 ## 4. 测试目录映射
 

@@ -95,4 +95,4 @@
 ## 8. 协议版本
 
 - 当前协议版本：`v1`（已冻结）
-- 详见：`docs/interfaces/versioning.md`
+- 详见：`docs/leetcode_multi_agent/interfaces/versioning.md`
