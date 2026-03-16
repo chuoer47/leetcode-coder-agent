@@ -218,14 +218,39 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 执行：
 
 ```bash
-python -m pytest -q tests/test_sandbox_runner.py tests/test_code_runner.py tests/test_test_script_runner.py
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/test_sandbox_runner.py \
+  tests/test_code_runner.py \
+  tests/test_test_script_runner.py \
+  tests/test_nsjail_runtime.py
 ```
 
 结果：
 
-- `11 passed`
+- `15 passed`
 
 说明：
 
-- 当前环境未安装 `nsjail`，`auto` 模式会回退到 `process` 用于开发测试。
-- 生产部署建议显式配置 `LMA_SANDBOX_BACKEND=nsjail` 并确保 `nsjail` 可执行。
+- 当前环境已安装 `nsjail`：`/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail`。
+- 默认启用 `LMA_SANDBOX_ROOTLESS_COMPAT=1`，在无特权宿主机可稳定运行。
+- 若要更强隔离，可设 `LMA_SANDBOX_ROOTLESS_COMPAT=0`（需宿主机权限满足）。
+
+## 11) 环境统一（Conda）
+
+日期：2026-03-16
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -V
+/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail --help | head -n 3
+```
+
+结果：
+
+- Python：`3.13.12`
+- `nsjail` 可正常输出帮助信息。
+
+补充：
+
+- 已清理仓库内旧虚拟环境目录（`.venv`、`.venv_stage2`），统一使用 conda 环境执行。

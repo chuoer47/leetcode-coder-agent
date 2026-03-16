@@ -317,3 +317,47 @@
 验证策略：
 
 - 按当前约束（大模型 API 不可用），本轮只执行沙盒相关测试，不执行 Agent 端到端联调。
+
+## 2026-03-16（Conda 环境统一 + nsjail 安装落地）
+
+### 需求背景
+
+- 统一使用 `/home/amax01/miniconda3/envs/leetcode-ma/bin/python`。
+- 删除旧虚拟环境。
+- 在当前机器安装 `nsjail` 并完成沙盒测试。
+
+### 完成内容
+
+1. 环境治理
+- 删除仓库内历史虚拟环境目录：`.venv`、`.venv_stage2`。
+- 统一文档与命令示例到 `leetcode-ma` conda 环境。
+
+2. nsjail 安装
+- 在 conda 环境安装构建依赖并编译 `nsjail`。
+- 安装结果：`/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail`。
+
+3. 代码改造
+- `sandbox_runner` 新增 `sandbox_rootless_compat` 配置（默认开启）。
+- 增加 `nsjail` 可执行文件解析逻辑：
+  - 用户指定路径
+  - `PATH`
+  - Python 同目录（兼容 conda `bin/nsjail`）
+- rootless 兼容模式下禁用高权限 namespace 参数，避免当前宿主机权限不足导致执行失败。
+- 新增 `tests/test_nsjail_runtime.py`，覆盖真实 `nsjail` 运行链路。
+
+### 测试验证
+
+执行命令：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/test_sandbox_runner.py \
+  tests/test_code_runner.py \
+  tests/test_test_script_runner.py \
+  tests/test_nsjail_runtime.py
+```
+
+结果：
+
+- `15 passed`
+- 1 条 pytest collection warning（`TestCase` dataclass 收集告警，不影响功能）
