@@ -1,6 +1,18 @@
 # Agent 协议（v1）
 
-## 1. Reviewer -> TestAgent 请求
+## 1. Solver 输出
+
+```json
+{
+  "schema_version": "v1",
+  "approach": "哈希表一次遍历",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "code": "def two_sum(...): ..."
+}
+```
+
+## 2. Reviewer -> TestAgent 请求
 
 ```json
 {
@@ -21,7 +33,7 @@
 - `focus_categories`：测试类别建议。
 - `max_cases`：测试样例预算上限。
 
-## 2. TestAgent 输出
+## 3. TestAgent 输出
 
 ```json
 {
@@ -44,7 +56,7 @@
 1. `gen_tests.py` 必须可执行。
 2. 生成结果需可复现（同 seed）。
 
-## 3. Reviewer 复审结果
+## 4. Reviewer 复审结果
 
 ```json
 {
@@ -60,7 +72,7 @@
 }
 ```
 
-## 4. ScoreAgent 输出
+## 5. ScoreAgent 输出
 
 ```json
 {
@@ -78,5 +90,17 @@
     "total": 91,
     "mistake_tags": ["无明显缺陷"]
   }
+}
+```
+
+## 6. NoteWriter 输出
+
+```json
+{
+  "schema_version": "v1",
+  "template_card": "双指针模板",
+  "reflection": "先验证正确性，再优化复杂度",
+  "mistake_patterns": ["边界遗漏"],
+  "trigger_signals": ["有序数组 + 目标值组合"]
 }
 ```

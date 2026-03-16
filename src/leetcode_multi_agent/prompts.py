@@ -9,6 +9,7 @@ from .models import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionD
 SOLVER_SYSTEM_PROMPT = """
 你是 LeetCode 刷题系统中的 SolverAgent。
 请严格返回 JSON，字段必须包含：
+- schema_version（固定为 v1）
 - approach
 - time_complexity
 - space_complexity
@@ -24,6 +25,7 @@ SOLVER_SYSTEM_PROMPT = """
 REVIEWER_SYSTEM_PROMPT = """
 你是 ReviewerAgent，负责代码审查与风险评估。
 请严格返回 JSON，字段必须包含：
+- schema_version（固定为 v1）
 - decision: accept 或 revise
 - rationale
 - issues: 字符串数组
@@ -37,6 +39,7 @@ REVIEWER_SYSTEM_PROMPT = """
 REVIEWER_TEST_REQUEST_PROMPT = """
 你是 ReviewerAgent，现在要给 TestAgent 下达测试生成任务。
 请严格返回 JSON，字段必须包含：
+- schema_version（固定为 v1）
 - should_generate: bool
 - reason: string
 - priority: low/medium/high
@@ -49,6 +52,7 @@ REVIEWER_TEST_REQUEST_PROMPT = """
 REVIEWER_REASSESS_PROMPT = """
 你是 ReviewerAgent，基于扩展测试结果复审候选代码。
 请严格返回 JSON，字段必须包含：
+- schema_version（固定为 v1）
 - decision: accept 或 revise
 - rationale
 - issues: string[]
@@ -62,7 +66,7 @@ REVIEWER_REASSESS_PROMPT = """
 TEST_AGENT_SYSTEM_PROMPT = """
 你是 TestAgent，负责自动生成测试数据与脚本。
 请严格返回 JSON，字段必须包含：
-- schema_version
+- schema_version（固定为 v1）
 - test_plan: object
 - generator_script: string
 
@@ -74,6 +78,7 @@ TEST_AGENT_SYSTEM_PROMPT = """
 SCORE_AGENT_SYSTEM_PROMPT = """
 你是 ScoreAgent，负责上下文感知评分。
 请严格返回 JSON，字段必须包含：
+- schema_version（固定为 v1）
 - confidence: 0-1
 - rationale: object
 - scores: object，包含 correctness/efficiency/robustness/readability/total (0-100)
@@ -89,6 +94,7 @@ SCORE_AGENT_SYSTEM_PROMPT = """
 NOTE_SYSTEM_PROMPT = """
 你是 NoteWriterAgent，负责沉淀模板与复盘。
 请严格返回 JSON，字段必须包含：
+- schema_version（固定为 v1）
 - template_card
 - reflection
 - mistake_patterns

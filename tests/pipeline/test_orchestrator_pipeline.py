@@ -30,6 +30,7 @@ class FakeBackend(BaseLLMBackend):
             return self._solve(payload)
         if system_prompt == REVIEWER_SYSTEM_PROMPT:
             return {
+                "schema_version": "v1",
                 "decision": "accept",
                 "rationale": "基础样例通过，先进入扩展测试",
                 "issues": [],
@@ -41,6 +42,7 @@ class FakeBackend(BaseLLMBackend):
             }
         if system_prompt == REVIEWER_TEST_REQUEST_PROMPT:
             return {
+                "schema_version": "v1",
                 "should_generate": True,
                 "reason": "执行一轮扩展测试",
                 "priority": "medium",
@@ -59,6 +61,7 @@ class FakeBackend(BaseLLMBackend):
             }
         if system_prompt == REVIEWER_REASSESS_PROMPT:
             return {
+                "schema_version": "v1",
                 "decision": "accept",
                 "rationale": "扩展测试稳定，停止复测",
                 "issues": [],
@@ -70,6 +73,7 @@ class FakeBackend(BaseLLMBackend):
             }
         if system_prompt == SCORE_AGENT_SYSTEM_PROMPT:
             return {
+                "schema_version": "v1",
                 "confidence": 0.9,
                 "rationale": {"summary": "测试通过"},
                 "scores": {
@@ -82,6 +86,7 @@ class FakeBackend(BaseLLMBackend):
             }
         if system_prompt == NOTE_SYSTEM_PROMPT:
             return {
+                "schema_version": "v1",
                 "template_card": "双指针/哈希模板",
                 "reflection": "先保证正确性，再优化复杂度",
                 "mistake_patterns": ["边界遗漏"],
@@ -95,6 +100,7 @@ class FakeBackend(BaseLLMBackend):
         if slug == "two-sum":
             if profile == "conservative":
                 return {
+                    "schema_version": "v1",
                     "approach": "双循环",
                     "time_complexity": "O(n^2)",
                     "space_complexity": "O(1)",
@@ -109,6 +115,7 @@ class FakeBackend(BaseLLMBackend):
                     ),
                 }
             return {
+                "schema_version": "v1",
                 "approach": "哈希表",
                 "time_complexity": "O(n)",
                 "space_complexity": "O(n)",
@@ -125,6 +132,7 @@ class FakeBackend(BaseLLMBackend):
             }
         if slug == "binary-search":
             return {
+                "schema_version": "v1",
                 "approach": "二分",
                 "time_complexity": "O(log n)",
                 "space_complexity": "O(1)",
