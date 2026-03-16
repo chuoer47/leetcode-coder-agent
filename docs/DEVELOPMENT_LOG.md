@@ -645,3 +645,32 @@
 结果：
 
 - `50 passed, 5 warnings`
+
+## 2026-03-16（模型兼容层清理：移除 `models.py`）
+
+改造目标：
+
+- 删除 `src/leetcode_multi_agent/models.py` 兼容导出层。
+- 统一要求业务与测试直接从 `leetcode_multi_agent.model` 导入数据模型。
+
+完成内容：
+
+1. 删除兼容模块
+- 删除 `src/leetcode_multi_agent/models.py`，不再保留旧导入入口。
+
+2. 清理兼容性测试
+- 删除 `tests/contracts/test_models_compat.py`（该测试仅验证旧兼容入口）。
+
+3. 现状约束
+- 当前项目内模型导入路径统一为 `leetcode_multi_agent.model`。
+
+### 验证
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/contracts tests/pipeline tests/webui
+```
+
+结果：
+
+- `26 passed, 3 warnings`
