@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..models import Problem, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
+from ..model import Problem, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
 from ..protocols import parse_review_response, parse_test_request_response
 from ..prompts import (
     REVIEWER_REASSESS_PROMPT,

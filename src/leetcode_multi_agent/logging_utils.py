@@ -6,7 +6,6 @@ import logging
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -76,11 +75,16 @@ class JsonlWriter:
                 f.write(line + "\n")
 
 
-@dataclass(frozen=True)
 class EventLogger:
-    app_logger: logging.Logger | None = None
-    jsonl_writer: JsonlWriter | None = None
-    base_fields: dict[str, Any] = field(default_factory=dict)
+    def __init__(
+        self,
+        app_logger: logging.Logger | None = None,
+        jsonl_writer: JsonlWriter | None = None,
+        base_fields: dict[str, Any] | None = None,
+    ):
+        self.app_logger = app_logger
+        self.jsonl_writer = jsonl_writer
+        self.base_fields = dict(base_fields or {})
 
     def bind(self, **fields: Any) -> "EventLogger":
         merged = dict(self.base_fields)

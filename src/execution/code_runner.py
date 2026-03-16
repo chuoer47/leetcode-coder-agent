@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from leetcode_multi_agent.models import RunResult, TestCase, TestCaseResult
+from leetcode_multi_agent.model import RunResult, TestCase, TestCaseResult
 from .errors import ExecutionError
 from .policy import SandboxPolicy
 from .sandbox_runner import SandboxConfigError, run_python_file

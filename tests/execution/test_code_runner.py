@@ -1,4 +1,4 @@
-from leetcode_multi_agent.models import TestCase as LTestCase
+from leetcode_multi_agent.model import TestCase as LTestCase
 from execution.code_runner import run_python_solution
 
 

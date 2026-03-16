@@ -6,6 +6,10 @@
 - `docs/execution/`：执行与沙盒文档（`ExecutionService`、Runner、Sandbox）
 - `docs/leetcode_ma_webui/`：WebUI 文档（页面说明与 API 协议）
 
+补充说明：
+
+- `src/leetcode_core/` 的接口文档当前归档在 `docs/leetcode_multi_agent/interfaces/`（`leetcode_sync_contract.md` 与 `leetcode_submit_contract.md`）。
+
 辅助文档：
 
 - `docs/SRC_MAP.md`：`src` 目录到文档映射

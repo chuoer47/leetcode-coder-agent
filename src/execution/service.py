@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from leetcode_multi_agent.models import RunResult, TestCase
+from leetcode_multi_agent.model import RunResult, TestCase
 from .code_runner import run_python_solution
 from .policy import AgentRuntimeSettings, SandboxPolicy
 from .test_script_runner import TestScriptExecutionResult, execute_test_generator_script

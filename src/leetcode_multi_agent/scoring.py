@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from .models import CandidateResult, ReviewResult, RunResult, ScoreCard, VoteResult
+from .model import CandidateResult, ReviewResult, RunResult, ScoreCard, VoteResult
 
 
 def _clamp(value: float, low: float = 0.0, high: float = 100.0) -> float:

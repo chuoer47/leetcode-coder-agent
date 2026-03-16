@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..models import ReviewResult, TestGenerationRequest
+from ..model import ReviewResult, TestGenerationRequest
 from .errors import ProtocolSemanticError, ProtocolValidationError
 from .versioning import coerce_schema_version
 

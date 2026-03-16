@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..models import SolutionDraft
+from ..model import SolutionDraft
 from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
 

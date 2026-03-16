@@ -1,16 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-
+from ..model import TestAgentGenerationPayload
 from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
-
-
-@dataclass(frozen=True)
-class TestAgentGenerationPayload:
-    schema_version: str
-    test_plan: dict
-    generator_script: str
 
 
 def parse_test_agent_response(response: dict) -> TestAgentGenerationPayload:

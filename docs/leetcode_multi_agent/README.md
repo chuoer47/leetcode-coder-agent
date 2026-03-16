@@ -26,6 +26,7 @@
 - `src/leetcode_multi_agent/agents/*`
 - `src/leetcode_multi_agent/scoring.py`
 - `src/leetcode_multi_agent/storage.py`
+- `src/leetcode_multi_agent/model/*`
 - `src/leetcode_multi_agent/leetcode_sync.py`
 - `src/leetcode_multi_agent/leetcode_submit.py`
 - `src/leetcode_multi_agent/cli.py`

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..models import NoteResult, Problem, ReviewResult, RunResult
+from ..model import NoteResult, Problem, ReviewResult, RunResult
 from ..protocols import parse_note_response
 from ..prompts import NOTE_SYSTEM_PROMPT, build_note_user_prompt
 from .base import BaseAgent

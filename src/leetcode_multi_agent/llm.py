@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from dataclasses import dataclass
 from typing import Any
 
 from openai import BadRequestError, OpenAI, UnprocessableEntityError
@@ -56,21 +55,28 @@ def parse_json_text(text: str) -> dict:
         raise
 
 
-@dataclass
 class OpenAICompatibleBackend(BaseLLMBackend):
-    api_key: str
-    base_url: str
-    model: str
-    timeout_seconds: float = 60.0
-    max_retries: int = 1
-    prompt_log_mode: str = "hash"
-    code_log_mode: str = "off"
-    log_preview_chars: int = 160
-
     backend_name = "openai"
 
-    def __post_init__(self) -> None:
-        BaseLLMBackend.__init__(self, self.model)
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str,
+        model: str,
+        timeout_seconds: float = 60.0,
+        max_retries: int = 1,
+        prompt_log_mode: str = "hash",
+        code_log_mode: str = "off",
+        log_preview_chars: int = 160,
+    ) -> None:
+        self.api_key = api_key
+        self.base_url = base_url
+        self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
+        self.prompt_log_mode = prompt_log_mode
+        self.code_log_mode = code_log_mode
+        self.log_preview_chars = log_preview_chars
+        BaseLLMBackend.__init__(self, model)
         if not self.api_key:
             raise LLMError("Missing API key. Set LLM_API_KEY or OPENAI_API_KEY.")
         kwargs = {

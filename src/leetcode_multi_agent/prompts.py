@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .models import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
+from .model import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
 from .protocols import with_schema_version
 
 

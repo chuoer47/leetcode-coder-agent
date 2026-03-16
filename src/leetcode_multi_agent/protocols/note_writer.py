@@ -1,18 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-
+from ..model import NotePayload
 from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
-
-
-@dataclass(frozen=True)
-class NotePayload:
-    schema_version: str
-    template_card: str
-    reflection: str
-    mistake_patterns: list[str]
-    trigger_signals: list[str]
 
 
 def parse_note_response(response: dict) -> NotePayload:

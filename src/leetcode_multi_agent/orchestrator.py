@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -17,12 +16,14 @@ from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, Tes
 from .config import Settings
 from .llm import BaseLLMBackend, LLMError, OpenAICompatibleBackend
 from .logging_utils import EventLogger, NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
-from .models import (
+from .model import (
     CandidateResult,
     NoteResult,
     Problem,
+    ProblemRunSummary,
     RetrievedMemory,
     ReviewResult,
+    RunRecord,
     ScoreAgentContext,
     ScoreAgentResult,
     SolutionDraft,
@@ -35,25 +36,7 @@ from .scoring import (
     fuse_scorecard,
     scorecard_to_vote,
 )
-from .storage import RunRecord, SQLiteStorage
-
-
-@dataclass
-class ProblemRunSummary:
-    run_id: str
-    slug: str
-    title: str
-    backend: str
-    model: str
-    solver_passed: bool
-    final_passed: bool
-    solver_pass_count: int
-    final_pass_count: int
-    total_tests: int
-    output_dir: str
-    winner_solver_id: str
-    candidates_count: int
-    winner_vote_total: float
+from .storage import SQLiteStorage
 
 
 class MultiAgentOrchestrator:

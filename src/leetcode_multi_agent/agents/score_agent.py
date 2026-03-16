@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..models import Problem, ScoreAgentContext, ScoreAgentResult
+from ..model import Problem, ScoreAgentContext, ScoreAgentResult
 from ..protocols import parse_score_response
 from ..prompts import SCORE_AGENT_SYSTEM_PROMPT, build_score_agent_user_prompt
 from .base import BaseAgent

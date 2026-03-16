@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from leetcode_multi_agent.models import TestCase
+from leetcode_multi_agent.model import TestCase
 from execution.code_runner import run_python_solution
 from execution.sandbox_runner import run_python_file
 from execution.test_script_runner import execute_test_generator_script

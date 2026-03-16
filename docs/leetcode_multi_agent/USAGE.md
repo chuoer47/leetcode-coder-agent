@@ -25,7 +25,9 @@ cp .env.example .env
 ### 2.0 `src` 目录定位
 
 - `src/execution/`：执行与沙盒相关实现。
+- `src/leetcode_core/`：LeetCode 拉题/归一化/提交流程核心实现。
 - `src/leetcode_multi_agent/`：核心 Agent 业务流程。
+  - `src/leetcode_multi_agent/model/`：统一 dataclass 模型目录（一类一文件）。
 - `src/leetcode_ma_webui/`：Web API 与前端静态页面。
 
 ### 2.1 本地 Ollama（OpenAI 兼容）必填

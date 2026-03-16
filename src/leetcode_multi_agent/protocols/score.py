@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..models import ScoreAgentResult, ScoreCard
+from ..model import ScoreAgentResult, ScoreCard
 from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
 

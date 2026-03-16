@@ -10,8 +10,8 @@
 - `scoring_contract.md`：规则评分、ScoreAgent、融合协议
 - `storage_schema.md`：SQLite 存储结构与字段定义
 - `logging_contract.md`：结构化日志事件协议
-- `leetcode_sync_contract.md`：LeetCode 拉题与归一化缓存协议
-- `leetcode_submit_contract.md`：LeetCode 半自动提交协议
+- `leetcode_sync_contract.md`：LeetCode 拉题与归一化缓存协议（核心实现：`src/leetcode_core/sync.py`）
+- `leetcode_submit_contract.md`：LeetCode 半自动提交协议（核心实现：`src/leetcode_core/submit.py`）
 
 ## 跨目录协议
 

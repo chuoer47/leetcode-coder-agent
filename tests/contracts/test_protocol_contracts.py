@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from leetcode_multi_agent.models import Problem, ReviewResult, RunResult, SolutionDraft, TestCase, TestCaseResult, TestGenerationRequest
+from leetcode_multi_agent.model import Problem, ReviewResult, RunResult, SolutionDraft, TestCase, TestCaseResult, TestGenerationRequest
 from leetcode_multi_agent.prompts import (
     build_note_user_prompt,
     build_reviewer_reassess_prompt,

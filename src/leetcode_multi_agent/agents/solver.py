@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..models import Problem, RetrievedMemory, SolutionDraft
+from ..model import Problem, RetrievedMemory, SolutionDraft
 from ..protocols import parse_solver_response
 from ..prompts import SOLVER_SYSTEM_PROMPT, build_solver_user_prompt
 from .base import BaseAgent

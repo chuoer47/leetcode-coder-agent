@@ -493,3 +493,62 @@
 结果：
 
 - `43 passed, 4 warnings`
+
+## 2026-03-16（结构重构：LeetCode Core 抽离 + 模型统一）
+
+### TODO1：LeetCode 业务逻辑抽离
+
+改造目标：
+
+- 将 LeetCode 拉题、归一化、提交逻辑从 `leetcode_multi_agent` 抽离到独立包。
+- `leetcode_multi_agent` 仅保留调用与兼容层，便于后续独立演进。
+
+完成内容：
+
+1. 新增 `src/leetcode_core/`
+- `sync.py`：`leetcode.cn` 拉题、归一化、缓存落盘。
+- `submit.py`：提交代码构造、人工确认 token、提交与状态查询。
+- `__init__.py`：统一导出核心接口。
+
+2. 调用层改造
+- `src/leetcode_multi_agent/leetcode_sync.py` 与 `leetcode_submit.py` 改为兼容转发层。
+- CLI 与 WebUI 服务层改为直接依赖 `leetcode_core`。
+
+3. 测试与文档
+- `tests/integration/test_leetcode_sync.py` 切换为验证 `leetcode_core.sync`。
+- 更新 `SRC_MAP / ARCHITECTURE / LeetCode 接口协议文档` 的模块路径说明。
+
+### TODO2：dataclass 统一管理（`model/` 一类一文件）
+
+改造目标：
+
+- 将 `leetcode_multi_agent` 包内分散的 dataclass 统一归档到 `src/leetcode_multi_agent/model/`。
+- 一类一文件，保持清晰可扩展的数据协议边界。
+
+完成内容：
+
+1. 新增模型目录与拆分
+- 新增 `src/leetcode_multi_agent/model/`，并拆分原 `models.py`（16 个类）为单文件模型。
+- 新增统一导出 `model/__init__.py`。
+
+2. 迁移散落 dataclass
+- `Settings` -> `model/settings.py`
+- `ProblemRunSummary` -> `model/problem_run_summary.py`
+- `RunRecord` -> `model/run_record.py`
+- 协议层 `NotePayload` / `TestAgentGenerationPayload` -> `model/`。
+
+3. 兼容与清理
+- 保留 `src/leetcode_multi_agent/models.py` 作为兼容导出层。
+- `llm.OpenAICompatibleBackend`、`logging_utils.EventLogger` 改为普通类，移除非模型层 dataclass。
+- 全部业务模块导入统一切换为 `leetcode_multi_agent.model`。
+
+### 验证
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/contracts tests/execution tests/pipeline tests/integration tests/webui
+```
+
+结果：
+
+- `43 passed, 4 warnings`
