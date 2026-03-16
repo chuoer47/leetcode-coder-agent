@@ -22,8 +22,16 @@
 - `sandbox_max_processes`
 - `sandbox_max_open_files`
 - `sandbox_disable_network`
+- `sandbox_rootless_compat`
 - `sandbox_uid`
 - `sandbox_gid`
+
+补充约定：
+
+- `sandbox_nsjail_path` 支持三层解析顺序：
+  - 显式路径（绝对/相对）
+  - `PATH` 查找
+  - 与当前 Python 解释器同目录查找（如 conda 环境内 `bin/nsjail`）
 
 ## 4. 执行输入
 
@@ -60,3 +68,8 @@
 - 主机安装并可用 `nsjail`
 - `sandbox_backend=nsjail`
 - 禁网策略开启
+
+`sandbox_rootless_compat` 行为：
+
+- `1`（默认）：兼容无特权宿主机，关闭 `newns/newnet/newuts` 相关 clone 操作；可运行性更好，但隔离强度降低。
+- `0`：严格模式，启用 `chroot` 和 `iface_no_lo`；需要宿主机具备对应权限能力。

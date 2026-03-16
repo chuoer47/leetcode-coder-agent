@@ -131,7 +131,10 @@
   - `rlimit_cpu`
   - `rlimit_nproc`
   - `rlimit_nofile`
-  - 可选禁网（`iface_no_lo`）
+  - 严格模式可选禁网（`iface_no_lo`）
+- 支持 `rootless_compat`：
+  - 默认开启（兼容无特权宿主机）
+  - 关闭后启用更严格隔离（含 `chroot` / 网络隔离）
 - 评测代码与测试生成脚本都走同一套沙盒策略。
 
 ## 主流程（含闭环）

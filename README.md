@@ -47,25 +47,32 @@ conda create -y -n leetcode-ma python=3.13 pip
 conda activate leetcode-ma
 ```
 
-3. 安装项目。
+3. 使用指定解释器安装项目（推荐显式路径，避免误用旧虚拟环境）。
 
 ```bash
-python -m pip install -e '.[dev]'
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pip install -e '.[dev]'
 ```
 
-4. 使用本地 Ollama 跑单题。
+4. 确认运行解释器。
+
+```bash
+which python
+python -V
+```
+
+5. 使用本地 Ollama 跑单题。
 
 ```bash
 leetcode-ma run --problem examples/problems/two_sum.json --backend openai
 ```
 
-5. 批量跑样例题。
+6. 批量跑样例题。
 
 ```bash
 leetcode-ma run-all --problems-dir examples/problems --backend openai
 ```
 
-6. 启动 Web 控制台。
+7. 启动 Web 控制台。
 
 ```bash
 leetcode-ma-web --host 127.0.0.1 --port 17890
@@ -107,21 +114,30 @@ leetcode-ma run-all --problems-dir examples/problems --backend openai --llm-para
 
 ## 沙盒执行配置（nsjail）
 
+先确认 `nsjail` 安装在当前 conda 环境（本项目实测路径）：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail --help | head -n 3
+```
+
 `.env` 建议配置：
 
 - `LMA_SANDBOX_BACKEND=nsjail`
-- `LMA_SANDBOX_NSJAIL_PATH=nsjail`
+- `LMA_SANDBOX_NSJAIL_PATH=/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail`
 - `LMA_SANDBOX_MEMORY_MB=256`
 - `LMA_SANDBOX_MAX_CPUS=1`
 - `LMA_SANDBOX_MAX_PROCESSES=64`
 - `LMA_SANDBOX_MAX_OPEN_FILES=64`
 - `LMA_SANDBOX_DISABLE_NETWORK=1`
+- `LMA_SANDBOX_ROOTLESS_COMPAT=1`
 
 说明：
 
 - `auto`：检测到 `nsjail` 则启用，否则退化为 `process`（仅开发调试）。
 - `nsjail`：强制使用 `nsjail`，未安装会直接报错。
 - `process`：直接子进程执行，不建议生产使用。
+- `LMA_SANDBOX_ROOTLESS_COMPAT=1`（默认）：适配无特权主机，关闭需要额外权限的 namespace 操作以保证可运行。
+- `LMA_SANDBOX_ROOTLESS_COMPAT=0`：严格模式，开启更强隔离（含 `chroot` / 网络隔离），要求宿主机权限与内核能力满足。
 
 ## 常用命令
 

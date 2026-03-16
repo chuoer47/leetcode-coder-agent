@@ -8,8 +8,13 @@
 eval "$(/home/amax01/miniconda3/bin/conda shell.bash hook)"
 conda create -y -n leetcode-ma python=3.13 pip
 conda activate leetcode-ma
-python -m pip install -e '.[dev]'
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pip install -e '.[dev]'
 ```
+
+环境治理说明：
+
+- 已移除历史 `.venv/.venv_stage2`，统一使用 `leetcode-ma` conda 环境。
+- 建议命令显式使用 `/home/amax01/miniconda3/envs/leetcode-ma/bin/python` 执行。
 
 ## 2. 环境配置
 
@@ -81,14 +86,35 @@ cp .env.example .env
 - `LMA_SANDBOX_MAX_PROCESSES`：进程数上限
 - `LMA_SANDBOX_MAX_OPEN_FILES`：打开文件数上限
 - `LMA_SANDBOX_DISABLE_NETWORK`：是否禁网（`1/0`）
+- `LMA_SANDBOX_ROOTLESS_COMPAT`：rootless 兼容模式（`1/0`，默认 `1`）
 - `LMA_SANDBOX_UID` / `LMA_SANDBOX_GID`：沙盒内运行用户
 
-推荐（生产）：
+当前环境已安装 `nsjail`（示例路径）：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail
+```
+
+推荐（当前机器）：
 
 ```bash
 LMA_SANDBOX_BACKEND=nsjail
+LMA_SANDBOX_NSJAIL_PATH=/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail
 LMA_SANDBOX_DISABLE_NETWORK=1
+LMA_SANDBOX_ROOTLESS_COMPAT=1
 ```
+
+严格隔离模式（主机权限满足时）：
+
+```bash
+LMA_SANDBOX_BACKEND=nsjail
+LMA_SANDBOX_ROOTLESS_COMPAT=0
+```
+
+说明：
+
+- `rootless_compat=1` 会关闭 `newns/newnet/newuts` 相关隔离请求，优先保证 `nsjail` 可运行。
+- `rootless_compat=0` 才会启用 `chroot` 与 `iface_no_lo` 等更强隔离策略。
 
 ## 3. 命令
 
