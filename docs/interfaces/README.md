@@ -2,6 +2,23 @@
 
 本目录用于定义系统技术接口与协议。
 
+按 `src` 项目分组：
+
+- `src/execution/`
+  - `sandbox_contract.md`
+  - `runner_contract.md`
+  - `execution_service_contract.md`
+- `src/leetcode_multi_agent/`
+  - `agent_protocol.md`
+  - `reviewer_test_loop.md`
+  - `scoring_contract.md`
+  - `storage_schema.md`
+  - `logging_contract.md`
+  - `leetcode_sync_contract.md`
+  - `leetcode_submit_contract.md`
+- `src/leetcode_ma_webui/`
+  - `webui_contract.md`
+
 - `versioning.md`：协议版本策略（当前冻结 `v1`）
 - `agent_protocol.md`：各 Agent 输入/输出协议
 - `reviewer_test_loop.md`：Reviewer/TestAgent 闭环状态机

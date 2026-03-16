@@ -34,6 +34,16 @@
   - 不包含 stub 降级路径，LLM 调用异常会直接抛出。
   - 支持 `串行/并行` LLM 调用开关，默认串行。
 
+## `src` 项目结构
+
+- `src/execution/`：独立执行与沙盒包（代码评测、脚本执行、`nsjail/process`、统一错误语义）。
+- `src/leetcode_multi_agent/`：核心业务包（多 Agent 编排、评分、RAG、存储、CLI、LeetCode 同步与提交）。
+- `src/leetcode_ma_webui/`：Web UI 包（Flask API + 原生前端页面）。
+
+依赖方向：
+
+- `leetcode_ma_webui -> leetcode_multi_agent -> execution`
+
 ## 快速开始
 
 1. 复制环境配置。
@@ -230,6 +240,7 @@ LeetCode 提交需要在 `.env` 配置：
 ## 文档
 
 - `docs/ARCHITECTURE.md`
+- `docs/SRC_MAP.md`
 - `docs/USAGE.md`
 - `docs/WEBUI.md`
 - `docs/DEVELOPMENT_LOG.md`

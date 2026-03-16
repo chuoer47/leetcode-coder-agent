@@ -22,6 +22,12 @@ conda activate leetcode-ma
 cp .env.example .env
 ```
 
+### 2.0 `src` 目录定位
+
+- `src/execution/`：执行与沙盒相关实现。
+- `src/leetcode_multi_agent/`：核心 Agent 业务流程。
+- `src/leetcode_ma_webui/`：Web API 与前端静态页面。
+
 ### 2.1 本地 Ollama（OpenAI 兼容）必填
 
 - `LLM_API_KEY=ollama`

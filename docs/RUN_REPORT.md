@@ -281,3 +281,13 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 说明：
 
 - Warning 为 pytest 对 dataclass `TestCase` 的收集提示，不影响功能。
+
+## 13) 文档重构（按 `src` 项目）
+
+日期：2026-03-16
+
+改动：
+
+- 重写 `docs/ARCHITECTURE.md`，按 `src/execution`、`src/leetcode_multi_agent`、`src/leetcode_ma_webui` 组织。
+- 新增 `docs/SRC_MAP.md`，提供源码目录与文档协议映射。
+- 更新 `README.md`、`docs/USAGE.md`、`docs/interfaces/README.md` 的目录导航。

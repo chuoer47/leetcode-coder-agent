@@ -413,3 +413,24 @@
 结果：
 
 - `32 passed, 1 warning`
+
+## 2026-03-16（文档按 `src` 项目重构）
+
+### 目标
+
+- 文档结构与当前代码结构对齐。
+- 以 `src/execution`、`src/leetcode_multi_agent`、`src/leetcode_ma_webui` 为主轴组织说明。
+
+### 完成内容
+
+1. 架构文档重写
+- `docs/ARCHITECTURE.md` 由“功能层”改为“按 `src` 项目”说明。
+- 增加依赖方向与测试目录映射，明确跨包边界。
+
+2. 新增源码映射文档
+- 新增 `docs/SRC_MAP.md`，提供 `src` 目录到协议文档的快速索引。
+
+3. 入口文档调整
+- `README.md` 增加 `src` 项目结构章节。
+- `docs/USAGE.md` 增加 `src` 目录定位章节。
+- `docs/interfaces/README.md` 按 `src` 项目分组接口文档。
