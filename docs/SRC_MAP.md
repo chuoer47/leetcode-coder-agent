@@ -65,6 +65,7 @@
 
 ## 4. 测试目录映射
 
+- `tests/contracts/` <-> 协议层（`src/leetcode_multi_agent/protocols/`）
 - `tests/execution/` <-> `src/execution/`
 - `tests/pipeline/` <-> `src/leetcode_multi_agent/orchestrator.py`
 - `tests/integration/` <-> 跨模块集成流程

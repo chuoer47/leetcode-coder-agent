@@ -434,3 +434,62 @@
 - `README.md` 增加 `src` 项目结构章节。
 - `docs/leetcode_multi_agent/USAGE.md` 增加 `src` 目录定位章节。
 - `docs/leetcode_multi_agent/interfaces/README.md` 按 `src` 项目分组接口文档。
+
+## 2026-03-16（数据协议耦合治理：六项改造）
+
+### 1. 协议层单一真源
+
+- 新增 `src/leetcode_multi_agent/protocols/`：
+  - `solver.py`
+  - `reviewer.py`
+  - `score.py`
+  - `test_agent.py`
+  - `note_writer.py`
+  - `versioning.py`
+- 各 Agent 移除内置 `_normalize_*`，统一调用协议层解析函数。
+
+### 2. `schema_version` 显式化
+
+- 更新所有 Agent 系统提示词，强制输出 `schema_version=v1`。
+- 更新 pipeline 假后端返回，覆盖 `schema_version` 字段。
+- 更新协议文档，补齐 Solver / NoteWriter 输出示例。
+
+### 3. 编排层强类型上下文
+
+- 新增 `ScoreAgentContext`。
+- Orchestrator -> ScoreAgent 改为强类型对象传递，不再传裸 `dict`。
+
+### 4. 严格写入 / 宽松读取
+
+- 新增 `with_schema_version`，写入统一强制 `schema_version=v1`。
+- `coerce_schema_version` 读取时：
+  - 缺失版本按 `v1` 兼容；
+  - 显式不支持版本报错。
+
+### 5. 协议错误统一类型
+
+- 新增错误类型：
+  - `ProtocolValidationError`
+  - `ProtocolVersionError`
+  - `ProtocolSemanticError`
+- 协议解析异常从泛化 `ValueError` 收敛为语义化错误。
+
+### 6. 合约测试体系
+
+- 新增目录：`tests/contracts/`
+- 新增：`tests/contracts/test_protocol_contracts.py`
+  - golden 样例
+  - 反例校验
+  - 版本兼容策略
+  - Prompt 写入 `schema_version` 约束
+
+### 验证
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/contracts tests/execution tests/pipeline tests/integration tests/webui
+```
+
+结果：
+
+- `43 passed, 4 warnings`

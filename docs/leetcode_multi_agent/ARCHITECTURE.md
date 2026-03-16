@@ -88,6 +88,7 @@
 
 ## 7. 测试结构（与 `src` 对应）
 
+- `tests/contracts/`：协议合约测试（字段、版本、兼容性）
 - `tests/execution/`：`src/execution/` 相关测试
 - `tests/pipeline/`：`src/leetcode_multi_agent/orchestrator.py` 主流程测试
 - `tests/integration/`：跨模块集成能力（如 LeetCode 同步）

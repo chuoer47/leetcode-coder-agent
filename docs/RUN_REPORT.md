@@ -291,3 +291,27 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 - 重写 `docs/leetcode_multi_agent/ARCHITECTURE.md`，按 `src/execution`、`src/leetcode_multi_agent`、`src/leetcode_ma_webui` 组织。
 - 新增 `docs/SRC_MAP.md`，提供源码目录与文档协议映射。
 - 更新 `README.md`、`docs/leetcode_multi_agent/USAGE.md`、`docs/leetcode_multi_agent/interfaces/README.md` 的目录导航。
+
+## 14) 数据协议耦合治理（六项）
+
+日期：2026-03-16
+
+改造项：
+
+1. 协议层单一真源（`src/leetcode_multi_agent/protocols/`）
+2. 所有 Agent 输出显式 `schema_version`
+3. Orchestrator -> ScoreAgent 改为强类型 `ScoreAgentContext`
+4. 严格写入 / 宽松读取版本策略
+5. 协议错误类型统一（validation/version/semantic）
+6. 新增 `tests/contracts/` 合约测试
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/contracts tests/execution tests/pipeline tests/integration tests/webui
+```
+
+结果：
+
+- `43 passed, 4 warnings`

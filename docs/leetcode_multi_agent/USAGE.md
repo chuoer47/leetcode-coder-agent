@@ -255,9 +255,15 @@ LeetCode 缓存目录：
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution
 ```
 
+协议合约回归：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/contracts
+```
+
 完整回归：
 
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
-  tests/execution tests/pipeline tests/integration tests/webui
+  tests/contracts tests/execution tests/pipeline tests/integration tests/webui
 ```

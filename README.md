@@ -252,6 +252,7 @@ LeetCode 提交需要在 `.env` 配置：
 ## 测试目录结构
 
 - `tests/execution/`：执行层与沙盒相关测试
+- `tests/contracts/`：协议合约测试（schema、字段、兼容性）
 - `tests/pipeline/`：编排主流程测试
 - `tests/integration/`：集成能力测试
 - `tests/webui/`：Web API 与静态资源测试
