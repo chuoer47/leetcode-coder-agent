@@ -66,3 +66,8 @@
 
 - `run_test_generator_script` 保留旧返回 `(tests, err)` 的兼容包装。
 - 新代码优先使用 `execute_test_generator_script`（结构化错误）。
+
+协议读取策略：
+
+- 写入严格：系统输出与提示词统一写入 `schema_version=v1`。
+- 读取宽松：读取响应时，若缺失 `schema_version` 按 `v1` 兼容；若显式给出不支持版本则报错。

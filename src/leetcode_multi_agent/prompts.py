@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from .models import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
+from .protocols import with_schema_version
 
 
 SOLVER_SYSTEM_PROMPT = """
@@ -107,20 +108,24 @@ def build_solver_user_prompt(
     solver_profile: str,
     retrieved_memories: list[RetrievedMemory] | None = None,
 ) -> str:
-    payload = {
+    payload = with_schema_version(
+        {
         "solver_profile": solver_profile,
         "problem": problem.to_prompt_payload(),
         "retrieved_memories": [item.to_prompt_payload() for item in (retrieved_memories or [])],
-    }
+        }
+    )
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
 def build_reviewer_user_prompt(problem: Problem, draft: SolutionDraft, run_result: RunResult) -> str:
-    payload = {
+    payload = with_schema_version(
+        {
         "problem": problem.to_prompt_payload(),
         "draft": draft.to_dict(),
         "run_result": run_result.to_dict(),
-    }
+        }
+    )
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
@@ -132,14 +137,16 @@ def build_reviewer_test_request_prompt(
     round_index: int,
     default_request: TestGenerationRequest,
 ) -> str:
-    payload = {
+    payload = with_schema_version(
+        {
         "problem": problem.to_prompt_payload(),
         "draft": draft.to_dict(),
         "review": review.to_dict(),
         "base_run": base_run.to_dict(),
         "round_index": round_index,
         "default_request": default_request.to_dict(),
-    }
+        }
+    )
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
@@ -151,14 +158,16 @@ def build_reviewer_reassess_prompt(
     ext_run: RunResult,
     request: TestGenerationRequest,
 ) -> str:
-    payload = {
+    payload = with_schema_version(
+        {
         "problem": problem.to_prompt_payload(),
         "draft": draft.to_dict(),
         "review_before": review_before.to_dict(),
         "base_run": base_run.to_dict(),
         "ext_run": ext_run.to_dict(),
         "test_request": request.to_dict(),
-    }
+        }
+    )
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
@@ -168,17 +177,19 @@ def build_test_agent_user_prompt(
     request: TestGenerationRequest,
     review: ReviewResult,
 ) -> str:
-    payload = {
+    payload = with_schema_version(
+        {
         "problem": problem.to_prompt_payload(),
         "draft": draft.to_dict(),
         "test_request": request.to_dict(),
         "review": review.to_dict(),
-    }
+        }
+    )
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
 def build_score_agent_user_prompt(payload: dict[str, Any]) -> str:
-    return json.dumps(payload, ensure_ascii=False, indent=2)
+    return json.dumps(with_schema_version(payload), ensure_ascii=False, indent=2)
 
 
 def build_note_user_prompt(
@@ -187,10 +198,12 @@ def build_note_user_prompt(
     review: ReviewResult,
     final_run: RunResult,
 ) -> str:
-    payload = {
+    payload = with_schema_version(
+        {
         "problem": problem.to_prompt_payload(),
         "final_code": final_code,
         "review": review.to_dict(),
         "final_run": final_run.to_dict(),
-    }
+        }
+    )
     return json.dumps(payload, ensure_ascii=False, indent=2)
