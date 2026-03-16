@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ..model import Problem, RetrievedMemory, SolutionDraft
 from ..protocols import parse_solver_response
-from ..prompts import SOLVER_SYSTEM_PROMPT, build_solver_user_prompt
+from ..prompts import build_solver_user_prompt, load_prompt
 from .base import BaseAgent
 
 
@@ -14,7 +14,7 @@ class SolverAgent(BaseAgent):
         retrieved_memories: list[RetrievedMemory] | None = None,
     ) -> SolutionDraft:
         response = self.backend.chat_json(
-            system_prompt=SOLVER_SYSTEM_PROMPT,
+            system_prompt=load_prompt("solver_system"),
             user_prompt=build_solver_user_prompt(problem, solver_profile, retrieved_memories),
             temperature=self.temperature,
             metadata={

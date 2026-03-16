@@ -38,6 +38,7 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
     outputs_dir = Path(os.getenv("LMA_OUTPUTS_DIR", "outputs"))
     db_path = Path(os.getenv("LMA_DB_PATH", str(data_dir / "practice.db")))
     log_dir = Path(os.getenv("LMA_LOG_DIR", str(data_dir / "logs")))
+    log_db_path = Path(os.getenv("LMA_LOG_DB_PATH", str(log_dir / "events.db")))
 
     settings = Settings(
         backend=(backend_override or os.getenv("LMA_BACKEND", "openai")).strip().lower(),
@@ -48,6 +49,8 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
         timeout_seconds=float(os.getenv("LMA_TIMEOUT_SECONDS", "8")),
         api_timeout_seconds=float(os.getenv("LMA_API_TIMEOUT_SECONDS", "60")),
         api_max_retries=int(os.getenv("LMA_API_MAX_RETRIES", "1")),
+        prompt_profile=os.getenv("LMA_PROMPT_PROFILE", "default").strip() or "default",
+        prompt_config_path=os.getenv("LMA_PROMPT_CONFIG_PATH", "").strip(),
         solver_profiles=_parse_profiles(os.getenv("LMA_SOLVER_PROFILES", "baseline,optimized,conservative")),
         max_solver_workers=int(os.getenv("LMA_MAX_SOLVER_WORKERS", "3")),
         serial_llm_calls=_parse_bool(os.getenv("LMA_SERIAL_LLM_CALLS", "1"), default=True),
@@ -65,11 +68,13 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
         log_format=_parse_choice(os.getenv("LMA_LOG_FORMAT", "both"), "both", {"console", "json", "both"}),
         log_dir=log_dir,
         log_jsonl_per_run=_parse_bool(os.getenv("LMA_LOG_JSONL_PER_RUN", "1"), default=True),
+        log_sqlite_enabled=_parse_bool(os.getenv("LMA_LOG_SQLITE_ENABLED", "1"), default=True),
         log_prompt_mode=_parse_choice(os.getenv("LMA_LOG_PROMPT_MODE", "hash"), "hash", {"off", "hash", "preview"}),
         log_code_mode=_parse_choice(os.getenv("LMA_LOG_CODE_MODE", "off"), "off", {"off", "hash", "preview"}),
         log_max_bytes=int(os.getenv("LMA_LOG_MAX_BYTES", "5000000")),
         log_backup_count=int(os.getenv("LMA_LOG_BACKUP_COUNT", "5")),
         log_preview_chars=int(os.getenv("LMA_LOG_PREVIEW_CHARS", "160")),
+        log_db_path=log_db_path,
         sandbox_backend=_parse_choice(os.getenv("LMA_SANDBOX_BACKEND", "auto"), "auto", {"auto", "process", "nsjail"}),
         sandbox_nsjail_path=os.getenv("LMA_SANDBOX_NSJAIL_PATH", "nsjail").strip(),
         sandbox_memory_limit_mb=int(os.getenv("LMA_SANDBOX_MEMORY_MB", "256")),
@@ -92,4 +97,5 @@ def load_settings(backend_override: str | None = None, model_override: str | Non
     settings.outputs_dir.mkdir(parents=True, exist_ok=True)
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
     settings.log_dir.mkdir(parents=True, exist_ok=True)
+    settings.log_db_path.parent.mkdir(parents=True, exist_ok=True)
     return settings

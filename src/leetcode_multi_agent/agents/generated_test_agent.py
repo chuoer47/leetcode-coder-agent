@@ -7,7 +7,7 @@ from execution.test_script_runner import write_tests_jsonl
 from ..llm import BaseLLMBackend
 from ..model import GeneratedTestBundle, Problem, ReviewResult, SolutionDraft, TestCase, TestGenerationRequest
 from ..protocols import parse_test_agent_response
-from ..prompts import TEST_AGENT_SYSTEM_PROMPT, build_test_agent_user_prompt
+from ..prompts import build_test_agent_user_prompt, load_prompt
 from .base import BaseAgent
 
 
@@ -34,7 +34,7 @@ class TestAgent(BaseAgent):
             )
 
         response = self.backend.chat_json(
-            system_prompt=TEST_AGENT_SYSTEM_PROMPT,
+            system_prompt=load_prompt("test_agent_system"),
             user_prompt=build_test_agent_user_prompt(problem, draft, request, review),
             temperature=self.temperature,
             metadata={

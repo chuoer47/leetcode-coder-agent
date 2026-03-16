@@ -1,0 +1,15 @@
+{
+  "schema_version": "v1",
+  "default_profile": "default",
+  "profiles": {
+    "default": {
+      "solver_system": "templates/solver_system.md",
+      "reviewer_system": "templates/reviewer_system.md",
+      "reviewer_test_request": "templates/reviewer_test_request.md",
+      "reviewer_reassess": "templates/reviewer_reassess.md",
+      "test_agent_system": "templates/test_agent_system.md",
+      "score_agent_system": "templates/score_agent_system.md",
+      "note_system": "templates/note_system.md"
+    }
+  }
+}

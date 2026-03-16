@@ -3,12 +3,10 @@ from __future__ import annotations
 from ..model import Problem, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
 from ..protocols import parse_review_response, parse_test_request_response
 from ..prompts import (
-    REVIEWER_REASSESS_PROMPT,
-    REVIEWER_SYSTEM_PROMPT,
-    REVIEWER_TEST_REQUEST_PROMPT,
     build_reviewer_reassess_prompt,
     build_reviewer_test_request_prompt,
     build_reviewer_user_prompt,
+    load_prompt,
 )
 from .base import BaseAgent
 
@@ -16,7 +14,7 @@ from .base import BaseAgent
 class ReviewerAgent(BaseAgent):
     def review(self, problem: Problem, draft: SolutionDraft, run_result: RunResult) -> ReviewResult:
         response = self.backend.chat_json(
-            system_prompt=REVIEWER_SYSTEM_PROMPT,
+            system_prompt=load_prompt("reviewer_system"),
             user_prompt=build_reviewer_user_prompt(problem, draft, run_result),
             temperature=self.temperature,
             metadata={
@@ -37,7 +35,7 @@ class ReviewerAgent(BaseAgent):
         default_request: TestGenerationRequest,
     ) -> TestGenerationRequest:
         response = self.backend.chat_json(
-            system_prompt=REVIEWER_TEST_REQUEST_PROMPT,
+            system_prompt=load_prompt("reviewer_test_request"),
             user_prompt=build_reviewer_test_request_prompt(
                 problem=problem,
                 draft=draft,
@@ -66,7 +64,7 @@ class ReviewerAgent(BaseAgent):
         request: TestGenerationRequest,
     ) -> ReviewResult:
         response = self.backend.chat_json(
-            system_prompt=REVIEWER_REASSESS_PROMPT,
+            system_prompt=load_prompt("reviewer_reassess"),
             user_prompt=build_reviewer_reassess_prompt(
                 problem=problem,
                 draft=draft,

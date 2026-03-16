@@ -14,6 +14,8 @@ class Settings:
     timeout_seconds: float = 8.0
     api_timeout_seconds: float = 60.0
     api_max_retries: int = 1
+    prompt_profile: str = "default"
+    prompt_config_path: str = ""
     solver_profiles: list[str] | tuple[str, ...] = ("baseline", "optimized", "conservative")
     max_solver_workers: int = 3
     serial_llm_calls: bool = True
@@ -31,11 +33,13 @@ class Settings:
     log_format: str = "both"
     log_dir: Path = Path("data/logs")
     log_jsonl_per_run: bool = True
+    log_sqlite_enabled: bool = True
     log_prompt_mode: str = "hash"
     log_code_mode: str = "off"
     log_max_bytes: int = 5_000_000
     log_backup_count: int = 5
     log_preview_chars: int = 160
+    log_db_path: Path = Path("data/logs/events.db")
     sandbox_backend: str = "auto"
     sandbox_nsjail_path: str = "nsjail"
     sandbox_memory_limit_mb: int = 256

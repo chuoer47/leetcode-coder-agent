@@ -10,6 +10,9 @@
 - `USAGE.md`
   - 环境配置与 CLI 使用
   - 运行、拉题、提交、日志、测试命令
+- `PROMPTS.md`
+  - 提示词模板目录结构
+  - profile 配置与切换方式
 - `interfaces/`
   - `agent_protocol.md`
   - `reviewer_test_loop.md`
@@ -27,4 +30,5 @@
 - `src/leetcode_multi_agent/scoring.py`
 - `src/leetcode_multi_agent/storage.py`
 - `src/leetcode_multi_agent/model/*`
+- `src/leetcode_multi_agent/prompts/*`
 - `src/leetcode_multi_agent/cli.py`

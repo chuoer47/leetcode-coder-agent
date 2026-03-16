@@ -315,3 +315,30 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 结果：
 
 - `43 passed, 4 warnings`
+
+## 15) 大版本重构（TODO1~TODO4）
+
+日期：2026-03-16
+
+改造范围：
+
+1. 删除 LeetCode 兼容层（直接依赖 `leetcode_core`）
+2. 日志工具独立项目化（`src/activity_log`）+ SQLite 事件库
+3. 补齐 `docs/tests` 的项目对应目录（`leetcode_core`、`activity_log`）
+4. 提示词改为 `prompts/*.md + config.json` 配置化管理
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/contracts tests/activity_log tests/execution tests/leetcode_core tests/pipeline tests/webui
+```
+
+结果：
+
+- `50 passed, 5 warnings`
+
+说明：
+
+- Warning 为 pytest 对 dataclass 命名（`Test*`）的收集提示，不影响功能。
+- 日志数据库默认路径：`data/logs/events.db`。

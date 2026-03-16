@@ -552,3 +552,96 @@
 结果：
 
 - `43 passed, 4 warnings`
+
+## 2026-03-16（架构重构：去兼容层 + 日志独立项目 + 目录补齐 + 提示词配置化）
+
+### TODO1：删除 LeetCode 兼容层
+
+改造目标：
+
+- 删除 `src/leetcode_multi_agent/leetcode_sync.py` 与 `src/leetcode_multi_agent/leetcode_submit.py`。
+- 业务层直接引用 `src/leetcode_core/`。
+
+完成内容：
+
+1. 删除兼容层文件（不再保留转发代码）。
+2. 保持 CLI / WebUI 对 `leetcode_core` 的直接调用。
+3. 文档中移除“兼容调用层”描述。
+
+### TODO2：日志工具独立为 `src` 项目并加入轻量数据库
+
+改造目标：
+
+- 将日志基础设施从 `leetcode_multi_agent` 中解耦。
+- 形成可复用日志项目，支持 SQLite 事件存储。
+
+完成内容：
+
+1. 新增独立日志项目：`src/activity_log/`
+- `logger.py`：`EventLogger`、`JsonlWriter`、`SQLiteEventStore`
+- 支持 console/file、JSONL、SQLite 三种落盘通道。
+
+2. 配置扩展
+- 新增：`LMA_LOG_SQLITE_ENABLED`
+- 新增：`LMA_LOG_DB_PATH`
+
+3. 跨项目接入
+- `leetcode_multi_agent`：Orchestrator/LLM 使用 `activity_log`。
+- `execution`：`SandboxExecutionService` 增加执行活动日志（start/end）。
+- `leetcode_core`：拉题与提交关键动作支持 `event_logger`，CLI/WebUI 已接入。
+
+### TODO3：补齐 docs/tests 对应目录并迁移
+
+改造目标：
+
+- 对 `src` 中缺少对应文档和测试目录的项目补齐结构。
+
+完成内容：
+
+1. 新增文档目录
+- `docs/leetcode_core/`
+- `docs/activity_log/`
+
+2. 新增测试目录
+- `tests/leetcode_core/`
+- `tests/activity_log/`
+
+3. 测试迁移与新增
+- `tests/integration/test_leetcode_sync.py` -> `tests/leetcode_core/test_sync.py`
+- 新增 `tests/leetcode_core/test_submit.py`
+- 新增 `tests/activity_log/test_logger.py`
+
+### TODO4：提示词改为 `prompts/*.md + config.json`
+
+改造目标：
+
+- 移除单文件硬编码提示词，改为可配置模板。
+
+完成内容：
+
+1. 删除：`src/leetcode_multi_agent/prompts.py`
+2. 新增目录：`src/leetcode_multi_agent/prompts/`
+- `config.json`：profile 配置
+- `templates/*.md`：各 Agent 系统提示词
+- `loader.py`：读取与校验
+- `__init__.py`：构建 user prompt + 对外导出
+
+3. Agent 调用改造
+- Solver/Reviewer/Test/Score/Note 在调用时动态 `load_prompt(...)`。
+
+4. 配置扩展
+- 新增：`LMA_PROMPT_PROFILE`
+- 新增：`LMA_PROMPT_CONFIG_PATH`
+
+### 验证
+
+回归命令（目录映射后）：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/contracts tests/activity_log tests/execution tests/leetcode_core tests/pipeline tests/webui
+```
+
+结果：
+
+- `50 passed, 5 warnings`

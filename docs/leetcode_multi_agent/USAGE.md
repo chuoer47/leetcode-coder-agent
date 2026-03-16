@@ -25,9 +25,11 @@ cp .env.example .env
 ### 2.0 `src` 目录定位
 
 - `src/execution/`：执行与沙盒相关实现。
+- `src/activity_log/`：通用日志项目（结构化日志 + SQLite 存储）。
 - `src/leetcode_core/`：LeetCode 拉题/归一化/提交流程核心实现。
 - `src/leetcode_multi_agent/`：核心 Agent 业务流程。
   - `src/leetcode_multi_agent/model/`：统一 dataclass 模型目录（一类一文件）。
+  - `src/leetcode_multi_agent/prompts/`：提示词目录（`.md` 模板 + `config.json`）。
 - `src/leetcode_ma_webui/`：Web API 与前端静态页面。
 
 ### 2.1 本地 Ollama（OpenAI 兼容）必填
@@ -73,19 +75,29 @@ cp .env.example .env
 - `LMA_LOG_FORMAT`：输出方式（`console/json/both`）
 - `LMA_LOG_DIR`：进程日志目录（默认 `data/logs`）
 - `LMA_LOG_JSONL_PER_RUN`：是否写运行级 JSONL（默认 `1`）
+- `LMA_LOG_SQLITE_ENABLED`：是否写 SQLite 事件日志（默认 `1`）
+- `LMA_LOG_DB_PATH`：SQLite 事件日志库路径（默认 `data/logs/events.db`）
 - `LMA_LOG_PROMPT_MODE`：Prompt 记录模式（`off/hash/preview`）
 - `LMA_LOG_CODE_MODE`：模型响应记录模式（`off/hash/preview`）
 - `LMA_LOG_MAX_BYTES`：`app.log` 单文件滚动上限
 - `LMA_LOG_BACKUP_COUNT`：滚动备份数量
 - `LMA_LOG_PREVIEW_CHARS`：`preview` 模式截断长度
 
-### 2.7 LeetCode 半自动提交配置（leetcode.cn）
+### 2.7 提示词配置
+
+- 提示词配置文件：`src/leetcode_multi_agent/prompts/config.json`
+- 默认 profile：`default`
+- 可选环境变量：
+  - `LMA_PROMPT_PROFILE`：切换提示词 profile
+  - `LMA_PROMPT_CONFIG_PATH`：指定外部提示词配置文件
+
+### 2.8 LeetCode 半自动提交配置（leetcode.cn）
 
 - `LMA_LEETCODE_COOKIE`：浏览器复制的完整 Cookie 字符串（必填）
 - `LMA_LEETCODE_CSRF_TOKEN`：可选，不填则自动从 Cookie 提取 `csrftoken`
 - `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`：提交与查状态请求超时
 
-### 2.8 执行沙盒配置（nsjail）
+### 2.9 执行沙盒配置（nsjail）
 
 - `LMA_SANDBOX_BACKEND`：`auto/process/nsjail`
 - `LMA_SANDBOX_NSJAIL_PATH`：nsjail 可执行路径
@@ -267,5 +279,5 @@ LeetCode 缓存目录：
 
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
-  tests/contracts tests/execution tests/pipeline tests/integration tests/webui
+  tests/contracts tests/activity_log tests/execution tests/leetcode_core tests/pipeline tests/webui
 ```

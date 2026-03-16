@@ -2,14 +2,14 @@ from __future__ import annotations
 
 from ..model import NoteResult, Problem, ReviewResult, RunResult
 from ..protocols import parse_note_response
-from ..prompts import NOTE_SYSTEM_PROMPT, build_note_user_prompt
+from ..prompts import build_note_user_prompt, load_prompt
 from .base import BaseAgent
 
 
 class NoteWriterAgent(BaseAgent):
     def write_note_result(self, problem: Problem, final_code: str, review: ReviewResult, final_run: RunResult) -> NoteResult:
         response = self.backend.chat_json(
-            system_prompt=NOTE_SYSTEM_PROMPT,
+            system_prompt=load_prompt("note_system"),
             user_prompt=build_note_user_prompt(problem, final_code, review, final_run),
             temperature=self.temperature,
             metadata={
