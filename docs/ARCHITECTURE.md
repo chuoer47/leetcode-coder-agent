@@ -118,13 +118,17 @@
 
 文件：
 
-- `src/leetcode_multi_agent/tools/sandbox_runner.py`
-- `src/leetcode_multi_agent/tools/code_runner.py`
-- `src/leetcode_multi_agent/tools/test_script_runner.py`
+- `src/execution/sandbox_runner.py`
+- `src/execution/code_runner.py`
+- `src/execution/test_script_runner.py`
+- `src/execution/service.py`
+- `src/execution/policy.py`
 
 能力：
 
 - 统一执行入口，支持 `auto/process/nsjail` 后端切换。
+- 通过 `ExecutionService` 协议注入编排层，Orchestrator 仅调用接口，不依赖底层实现细节。
+- 执行配置拆分为 `AgentRuntimeSettings + SandboxPolicy`，不再将全量 `Settings` 透传到执行层。
 - `nsjail` 模式下施加资源与隔离限制：
   - `time_limit`
   - `rlimit_as`（内存）
@@ -135,6 +139,7 @@
 - 支持 `rootless_compat`：
   - 默认开启（兼容无特权宿主机）
   - 关闭后启用更严格隔离（含 `chroot` / 网络隔离）
+- 统一执行错误类型：`sandbox_config / timeout / runtime`，减少字符串硬编码分支。
 - 评测代码与测试生成脚本都走同一套沙盒策略。
 
 ## 主流程（含闭环）

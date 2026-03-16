@@ -16,12 +16,14 @@
 
 1. 当前版本通过统一沙盒入口执行，默认支持 `auto/process/nsjail`。
 2. 推荐生产使用 `nsjail`，并开启禁网与资源限制。
+3. 运行错误统一记录 `runtime_error_type`（`sandbox_config/timeout/runtime`）。
 
 输出：
 
 ```json
 {
   "runtime_error": "",
+  "runtime_error_type": "",
   "elapsed_ms": 12.5,
   "total": 10,
   "passed_count": 9,

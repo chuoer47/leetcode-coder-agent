@@ -281,11 +281,11 @@
 
 - 新增 `sandbox_runner.py`，支持 `auto/process/nsjail` 后端。
 - 新增沙盒策略配置项（内存/CPU/进程/文件数/禁网/UID/GID）。
-- 新增沙盒基础测试 `tests/test_sandbox_runner.py`。
+- 新增沙盒基础测试 `tests/execution/test_sandbox_runner.py`。
 
 验证：
 
-- `pytest tests/test_sandbox_runner.py` -> `6 passed`
+- `pytest tests/execution/test_sandbox_runner.py` -> `6 passed`
 
 ### 阶段 2：执行链路接入
 
@@ -294,11 +294,11 @@
 - `code_runner` 改为通过沙盒执行 `harness.py`，并用 `payload.json` 传参（避免大 stdin）。
 - `test_script_runner` 改为通过沙盒执行测试生成脚本。
 - `orchestrator` 与 `TestAgent` 传递 `settings` 到沙盒执行层。
-- 新增测试 `tests/test_test_script_runner.py`。
+- 新增测试 `tests/execution/test_test_script_runner.py`。
 
 验证（仅沙盒相关）：
 
-- `pytest tests/test_sandbox_runner.py tests/test_code_runner.py tests/test_test_script_runner.py`
+- `pytest tests/execution/test_sandbox_runner.py tests/execution/test_code_runner.py tests/execution/test_test_script_runner.py`
 - 结果：`11 passed`
 
 ### 阶段 3：文档与协议
@@ -343,7 +343,7 @@
   - `PATH`
   - Python 同目录（兼容 conda `bin/nsjail`）
 - rootless 兼容模式下禁用高权限 namespace 参数，避免当前宿主机权限不足导致执行失败。
-- 新增 `tests/test_nsjail_runtime.py`，覆盖真实 `nsjail` 运行链路。
+- 新增 `tests/execution/test_nsjail_runtime.py`，覆盖真实 `nsjail` 运行链路。
 
 ### 测试验证
 
@@ -351,13 +351,65 @@
 
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
-  tests/test_sandbox_runner.py \
-  tests/test_code_runner.py \
-  tests/test_test_script_runner.py \
-  tests/test_nsjail_runtime.py
+  tests/execution/test_sandbox_runner.py \
+  tests/execution/test_code_runner.py \
+  tests/execution/test_test_script_runner.py \
+  tests/execution/test_nsjail_runtime.py
 ```
 
 结果：
 
 - `15 passed`
 - 1 条 pytest collection warning（`TestCase` dataclass 收集告警，不影响功能）
+
+## 2026-03-16（执行层解耦 + 目录重组）
+
+### 目标
+
+- 落地三项解耦改造：
+  - `ExecutionService` 接口注入
+  - 执行配置拆分（`AgentRuntimeSettings + SandboxPolicy`）
+  - 统一执行错误类型
+- 执行代码迁移到独立包 `src/execution/`。
+- 测试目录按层级重组。
+
+### 完成内容
+
+1. 执行包独立
+- 新增独立目录：`src/execution/`
+  - `service.py`：`ExecutionService` + `SandboxExecutionService`
+  - `policy.py`：`AgentRuntimeSettings`、`SandboxPolicy`
+  - `errors.py`：`ExecutionError` 类型定义
+  - `sandbox_runner.py`、`code_runner.py`、`test_script_runner.py`
+- 删除旧包：`src/leetcode_multi_agent/tools/`（执行相关实现迁移完毕）。
+
+2. 编排层改造
+- `MultiAgentOrchestrator` 新增 `execution_service` 依赖注入。
+- Orchestrator 不再直接调用底层执行函数，统一改为 `self.execution_service.run_*`。
+- `TestAgent` 不再接收 `sandbox_settings`，改为调用注入的执行服务。
+
+3. 错误语义统一
+- `RunResult` 新增字段：`runtime_error_type`。
+- 测试脚本执行新增结构化结果：`TestScriptExecutionResult`，包含 `ExecutionError`。
+- 错误类型统一：
+  - `sandbox_config`
+  - `timeout`
+  - `runtime`
+
+4. 测试目录重组
+- 新增目录：
+  - `tests/execution/`
+  - `tests/pipeline/`
+  - `tests/integration/`
+- 对应迁移原测试文件，并修正导入路径。
+
+### 验证
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution tests/pipeline tests/integration tests/webui
+```
+
+结果：
+
+- `32 passed, 1 warning`

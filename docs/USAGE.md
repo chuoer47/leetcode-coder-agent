@@ -240,3 +240,18 @@ LeetCode 缓存目录：
 1. 本项目不再提供 stub 降级；API 异常会直接抛错并终止运行。
 2. 本地 Ollama 场景建议默认保持串行，避免并发冲突。
 3. 若运行耗时上升，先降低 `LMA_GENERATED_TEST_MAX_CASES`。
+
+## 6. 测试命令（目录重组后）
+
+执行层回归：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution
+```
+
+完整回归：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution tests/pipeline tests/integration tests/webui
+```

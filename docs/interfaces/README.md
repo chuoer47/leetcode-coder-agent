@@ -7,6 +7,7 @@
 - `reviewer_test_loop.md`：Reviewer/TestAgent 闭环状态机
 - `scoring_contract.md`：规则评分、ScoreAgent、融合协议
 - `runner_contract.md`：代码执行与测试生成脚本执行协议
+- `execution_service_contract.md`：执行服务解耦协议（`ExecutionService`）
 - `storage_schema.md`：SQLite 存储结构与字段定义
 - `logging_contract.md`：结构化日志事件协议
 - `leetcode_sync_contract.md`：leetcode.cn 拉题与归一化缓存协议

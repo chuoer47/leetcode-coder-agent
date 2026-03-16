@@ -25,6 +25,9 @@
 - 代码执行沙盒：
   - 支持 `nsjail` 轻量隔离（推荐）。
   - 支持 `auto/process/nsjail` 三种执行后端配置。
+  - 执行模块独立为 `src/execution/` 包，通过 `ExecutionService` 与主流程解耦。
+  - 执行配置拆分为 `AgentRuntimeSettings + SandboxPolicy`。
+  - 统一错误类型：`sandbox_config / timeout / runtime`。
   - 评测代码与测试脚本统一走沙盒执行入口。
 - 稳定性：
   - 使用 OpenAI 兼容接口接入本地 Ollama（Qwen 可用）。
@@ -232,3 +235,10 @@ LeetCode 提交需要在 `.env` 配置：
 - `docs/DEVELOPMENT_LOG.md`
 - `docs/RUN_REPORT.md`
 - `docs/interfaces/`（接口协议与版本说明）
+
+## 测试目录结构
+
+- `tests/execution/`：执行层与沙盒相关测试
+- `tests/pipeline/`：编排主流程测试
+- `tests/integration/`：集成能力测试
+- `tests/webui/`：Web API 与静态资源测试

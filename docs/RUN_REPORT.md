@@ -219,10 +219,10 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
-  tests/test_sandbox_runner.py \
-  tests/test_code_runner.py \
-  tests/test_test_script_runner.py \
-  tests/test_nsjail_runtime.py
+  tests/execution/test_sandbox_runner.py \
+  tests/execution/test_code_runner.py \
+  tests/execution/test_test_script_runner.py \
+  tests/execution/test_nsjail_runtime.py
 ```
 
 结果：
@@ -254,3 +254,30 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 补充：
 
 - 已清理仓库内旧虚拟环境目录（`.venv`、`.venv_stage2`），统一使用 conda 环境执行。
+
+## 12) 执行层解耦重构（ExecutionService + 独立执行包）
+
+日期：2026-03-16
+
+改造目标：
+
+- 执行模块迁移为独立包：`src/execution/`
+- Orchestrator 通过 `ExecutionService` 调用执行层
+- 配置拆分：`AgentRuntimeSettings + SandboxPolicy`
+- 统一执行错误类型：`sandbox_config / timeout / runtime`
+- 测试目录重组为分层结构
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution tests/pipeline tests/integration tests/webui
+```
+
+结果：
+
+- `32 passed, 1 warning`
+
+说明：
+
+- Warning 为 pytest 对 dataclass `TestCase` 的收集提示，不影响功能。
