@@ -46,6 +46,7 @@
 - `llm.py`：OpenAI 兼容后端（当前对接本地 Ollama）。
 - `config.py`：环境变量与配置加载。
 - `cli.py`：`leetcode-ma` 命令入口。
+- `protocols/`：各 Agent 返回协议解析与归一化（单一真源）。
 
 ## 4. `src/leetcode_ma_webui/`（Web 前端）
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..models import Problem, RetrievedMemory, SolutionDraft
+from ..protocols import parse_solver_response
 from ..prompts import SOLVER_SYSTEM_PROMPT, build_solver_user_prompt
 from .base import BaseAgent
 
@@ -24,13 +25,4 @@ class SolverAgent(BaseAgent):
             },
         )
 
-        draft = SolutionDraft(
-            approach=str(response.get("approach", "")),
-            time_complexity=str(response.get("time_complexity", "unknown")),
-            space_complexity=str(response.get("space_complexity", "unknown")),
-            code=str(response.get("code", "")),
-            solver_profile=solver_profile,
-        )
-        if not draft.code.strip():
-            raise ValueError("SolverAgent 返回空代码")
-        return draft
+        return parse_solver_response(response, solver_profile=solver_profile)

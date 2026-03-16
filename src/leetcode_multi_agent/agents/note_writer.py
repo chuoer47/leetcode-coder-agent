@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..models import NoteResult, Problem, ReviewResult, RunResult
+from ..protocols import parse_note_response
 from ..prompts import NOTE_SYSTEM_PROMPT, build_note_user_prompt
 from .base import BaseAgent
 
@@ -18,36 +19,24 @@ class NoteWriterAgent(BaseAgent):
             },
         )
 
-        template_card = str(response.get("template_card", "")).strip()
-        reflection = str(response.get("reflection", "")).strip()
-        mistake_patterns = response.get("mistake_patterns", [])
-        trigger_signals = response.get("trigger_signals", [])
-
-        if not template_card:
-            raise ValueError("NoteWriter template_card 为空")
-        if not reflection:
-            raise ValueError("NoteWriter reflection 为空")
-        if not isinstance(mistake_patterns, list):
-            raise ValueError("NoteWriter mistake_patterns 必须为数组")
-        if not isinstance(trigger_signals, list):
-            raise ValueError("NoteWriter trigger_signals 必须为数组")
+        parsed = parse_note_response(response)
 
         markdown = self._render_markdown(
             problem=problem,
-            template_card=template_card,
-            reflection=reflection,
-            mistake_patterns=[str(item) for item in mistake_patterns],
-            trigger_signals=[str(item) for item in trigger_signals],
+            template_card=parsed.template_card,
+            reflection=parsed.reflection,
+            mistake_patterns=parsed.mistake_patterns,
+            trigger_signals=parsed.trigger_signals,
             review=review,
             final_run=final_run,
             final_code=final_code,
         )
         return NoteResult(
             markdown=markdown,
-            template_card=template_card,
-            reflection=reflection,
-            mistake_patterns=[str(item) for item in mistake_patterns],
-            trigger_signals=[str(item) for item in trigger_signals],
+            template_card=parsed.template_card,
+            reflection=parsed.reflection,
+            mistake_patterns=parsed.mistake_patterns,
+            trigger_signals=parsed.trigger_signals,
         )
 
     def write_note(self, problem: Problem, final_code: str, review: ReviewResult, final_run: RunResult) -> str:

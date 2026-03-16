@@ -6,6 +6,7 @@ from execution.service import ExecutionService
 from execution.test_script_runner import write_tests_jsonl
 from ..llm import BaseLLMBackend
 from ..models import GeneratedTestBundle, Problem, ReviewResult, SolutionDraft, TestCase, TestGenerationRequest
+from ..protocols import parse_test_agent_response
 from ..prompts import TEST_AGENT_SYSTEM_PROMPT, build_test_agent_user_prompt
 from .base import BaseAgent
 
@@ -43,17 +44,12 @@ class TestAgent(BaseAgent):
                 "priority": request.priority,
             },
         )
-        test_plan = response.get("test_plan", {})
-        if not isinstance(test_plan, dict):
-            raise ValueError("TestAgent test_plan 字段必须是对象")
-        script = str(response.get("generator_script", "")).strip()
-        if not script:
-            raise ValueError("TestAgent 未返回 generator_script")
+        parsed = parse_test_agent_response(response)
 
         workdir.mkdir(parents=True, exist_ok=True)
         script_path = workdir / "gen_tests.py"
         dataset_path = workdir / "generated_tests.jsonl"
-        script_path.write_text(script, encoding="utf-8")
+        script_path.write_text(parsed.generator_script, encoding="utf-8")
 
         execution_result = self.execution_service.run_test_generator(
             script_path=script_path,
@@ -72,9 +68,9 @@ class TestAgent(BaseAgent):
 
         tests = [TestCase.from_dict(item) for item in raw_tests]
         return GeneratedTestBundle(
-            schema_version="v1",
-            test_plan=test_plan,
-            generator_script=script,
+            schema_version=parsed.schema_version,
+            test_plan=parsed.test_plan,
+            generator_script=parsed.generator_script,
             tests=tests,
             script_path=str(script_path),
             dataset_path=str(dataset_path),
