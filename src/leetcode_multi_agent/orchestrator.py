@@ -7,6 +7,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from execution import (
+    AgentRuntimeSettings,
+    ExecutionService,
+    SandboxExecutionService,
+    sandbox_policy_from_settings,
+)
 from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, TestAgent
 from .config import Settings
 from .llm import BaseLLMBackend, LLMError, OpenAICompatibleBackend
@@ -29,7 +35,6 @@ from .scoring import (
     scorecard_to_vote,
 )
 from .storage import RunRecord, SQLiteStorage
-from .tools.code_runner import run_python_solution
 
 
 @dataclass
@@ -51,16 +56,31 @@ class ProblemRunSummary:
 
 
 class MultiAgentOrchestrator:
-    def __init__(self, settings: Settings, backend: BaseLLMBackend | None = None):
+    def __init__(
+        self,
+        settings: Settings,
+        backend: BaseLLMBackend | None = None,
+        execution_service: ExecutionService | None = None,
+    ):
         self.settings = settings
+        self.agent_settings = AgentRuntimeSettings.from_settings(settings)
+        self.sandbox_policy = sandbox_policy_from_settings(settings)
         self.backend = backend or self._build_backend(settings)
         self.storage = SQLiteStorage(settings.db_path)
         self.app_logger = setup_application_logger(settings)
         self._run_logger: EventLogger = NOOP_EVENT_LOGGER
+        self.execution_service = execution_service or SandboxExecutionService(
+            sandbox_policy=self.sandbox_policy,
+            agent_settings=self.agent_settings,
+        )
 
         self.solver = SolverAgent(self.backend, temperature=settings.temperature)
         self.reviewer = ReviewerAgent(self.backend, temperature=settings.temperature)
-        self.test_agent = TestAgent(self.backend, temperature=settings.temperature)
+        self.test_agent = TestAgent(
+            self.backend,
+            execution_service=self.execution_service,
+            temperature=settings.temperature,
+        )
         self.score_agent = ScoreAgent(self.backend, temperature=settings.temperature)
         self.note_writer = NoteWriterAgent(self.backend, temperature=settings.temperature)
 
@@ -112,9 +132,9 @@ class MultiAgentOrchestrator:
             reason="默认扩展测试策略",
             priority="medium",
             focus_categories=["edge", "large", "random", "adversarial"],
-            max_cases=self.settings.generated_test_max_cases,
-            seed=self.settings.generated_test_seed,
-            max_generation_seconds=self.settings.generated_test_timeout_seconds,
+            max_cases=self.agent_settings.generated_test_max_cases,
+            seed=self.agent_settings.generated_test_seed,
+            max_generation_seconds=self.agent_settings.generated_test_timeout_seconds,
         )
 
     @staticmethod
@@ -219,12 +239,11 @@ class MultiAgentOrchestrator:
         if not review.improved_code:
             return current_code, current_base_run
 
-        revised_run = run_python_solution(
+        revised_run = self.execution_service.run_solution(
             code=review.improved_code,
             function_name=problem.function_name,
             tests=problem.tests,
-            timeout_seconds=self.settings.timeout_seconds,
-            settings=self.settings,
+            timeout_seconds=self.agent_settings.timeout_seconds,
         )
         if revised_run.passed_count >= current_base_run.passed_count:
             if candidate_logger:
@@ -259,7 +278,7 @@ class MultiAgentOrchestrator:
         test_rounds: list[TestRoundResult] = []
         review = base_review
 
-        for round_index in range(max(0, self.settings.max_test_rounds)):
+        for round_index in range(max(0, self.agent_settings.max_test_rounds)):
             round_no = round_index + 1
             round_logger = candidate_logger.bind(round=round_no)
             round_logger.event("test.round.start", status="start")
@@ -291,7 +310,6 @@ class MultiAgentOrchestrator:
                     request=request,
                     review=review,
                     workdir=round_dir,
-                    sandbox_settings=self.settings,
                 )
 
             with round_logger.span(
@@ -299,12 +317,11 @@ class MultiAgentOrchestrator:
                 agent="runner",
                 total_tests=len(bundle.tests),
             ):
-                ext_run = run_python_solution(
+                ext_run = self.execution_service.run_solution(
                     code=current_code,
                     function_name=problem.function_name,
                     tests=bundle.tests,
-                    timeout_seconds=self.settings.timeout_seconds,
-                    settings=self.settings,
+                    timeout_seconds=self.agent_settings.timeout_seconds,
                 )
 
             with round_logger.span("agent.reviewer.reassess", agent="reviewer"):
@@ -320,20 +337,18 @@ class MultiAgentOrchestrator:
             # 若复审给出改进代码，则以基础样例+扩展样例综合通过数进行替换判定。
             if review_after.improved_code:
                 with round_logger.span("test.exec.revised_base", agent="runner", total_tests=len(problem.tests)):
-                    revised_base = run_python_solution(
+                    revised_base = self.execution_service.run_solution(
                         code=review_after.improved_code,
                         function_name=problem.function_name,
                         tests=problem.tests,
-                        timeout_seconds=self.settings.timeout_seconds,
-                        settings=self.settings,
+                        timeout_seconds=self.agent_settings.timeout_seconds,
                     )
                 with round_logger.span("test.exec.revised_extended", agent="runner", total_tests=len(bundle.tests)):
-                    revised_ext = run_python_solution(
+                    revised_ext = self.execution_service.run_solution(
                         code=review_after.improved_code,
                         function_name=problem.function_name,
                         tests=bundle.tests,
-                        timeout_seconds=self.settings.timeout_seconds,
-                        settings=self.settings,
+                        timeout_seconds=self.agent_settings.timeout_seconds,
                     )
                 old_total = current_base_run.passed_count + ext_run.passed_count
                 new_total = revised_base.passed_count + revised_ext.passed_count
@@ -394,12 +409,11 @@ class MultiAgentOrchestrator:
             draft = self.solver.solve(problem, solver_profile=profile, retrieved_memories=memories)
 
         with candidate_logger.span("test.exec.base", agent="runner", total_tests=len(problem.tests)):
-            solver_run = run_python_solution(
+            solver_run = self.execution_service.run_solution(
                 code=draft.code,
                 function_name=problem.function_name,
                 tests=problem.tests,
-                timeout_seconds=self.settings.timeout_seconds,
-                settings=self.settings,
+                timeout_seconds=self.agent_settings.timeout_seconds,
             )
         candidate_logger.event(
             "test.exec.base.result",
@@ -575,7 +589,7 @@ class MultiAgentOrchestrator:
             title=problem.title,
             profiles=profiles,
             profiles_count=len(profiles),
-            max_test_rounds=self.settings.max_test_rounds,
+            max_test_rounds=self.agent_settings.max_test_rounds,
         )
 
         try:

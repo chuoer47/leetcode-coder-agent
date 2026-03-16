@@ -9,22 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .policy import SandboxPolicy, sandbox_policy_from_settings
+
 
 _VALID_BACKENDS = {"auto", "process", "nsjail"}
-
-
-@dataclass
-class SandboxPolicy:
-    backend: str = "auto"
-    nsjail_path: str = "nsjail"
-    memory_limit_mb: int = 256
-    max_cpus: int = 1
-    max_processes: int = 64
-    max_open_files: int = 64
-    disable_network: bool = True
-    uid: int = 65534
-    gid: int = 65534
-    rootless_compat: bool = True
 
 
 @dataclass
@@ -43,20 +31,7 @@ class SandboxConfigError(RuntimeError):
 
 
 def policy_from_settings(settings: Any | None = None) -> SandboxPolicy:
-    if settings is None:
-        return SandboxPolicy()
-    return SandboxPolicy(
-        backend=str(getattr(settings, "sandbox_backend", "auto") or "auto").strip().lower(),
-        nsjail_path=str(getattr(settings, "sandbox_nsjail_path", "nsjail") or "nsjail").strip(),
-        memory_limit_mb=max(32, int(getattr(settings, "sandbox_memory_limit_mb", 256))),
-        max_cpus=max(1, int(getattr(settings, "sandbox_max_cpus", 1))),
-        max_processes=max(8, int(getattr(settings, "sandbox_max_processes", 64))),
-        max_open_files=max(32, int(getattr(settings, "sandbox_max_open_files", 64))),
-        disable_network=bool(getattr(settings, "sandbox_disable_network", True)),
-        uid=int(getattr(settings, "sandbox_uid", 65534)),
-        gid=int(getattr(settings, "sandbox_gid", 65534)),
-        rootless_compat=bool(getattr(settings, "sandbox_rootless_compat", True)),
-    )
+    return sandbox_policy_from_settings(settings)
 
 
 def _resolve_nsjail_binary(path_value: str) -> str | None:
@@ -164,6 +139,7 @@ def run_python_file(
     script_path: Path,
     args: list[str] | None = None,
     timeout_seconds: float = 8.0,
+    policy: SandboxPolicy | None = None,
     settings: Any | None = None,
     cwd: Path | None = None,
     input_text: str | None = None,
@@ -175,15 +151,15 @@ def run_python_file(
     if not script.exists():
         raise FileNotFoundError(f"script not found: {script}")
 
-    policy = policy_from_settings(settings)
-    backend = resolve_backend(policy)
+    active_policy = policy or policy_from_settings(settings)
+    backend = resolve_backend(active_policy)
     working_dir = (cwd or script.parent).resolve()
     command = build_command(
         backend=backend,
         script_path=script,
         args=args or [],
         timeout_seconds=timeout_seconds,
-        policy=policy,
+        policy=active_policy,
         cwd=working_dir,
     )
 

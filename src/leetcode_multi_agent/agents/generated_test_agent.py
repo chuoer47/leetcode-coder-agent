@@ -1,15 +1,20 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
+from execution.service import ExecutionService
+from execution.test_script_runner import write_tests_jsonl
+from ..llm import BaseLLMBackend
 from ..models import GeneratedTestBundle, Problem, ReviewResult, SolutionDraft, TestCase, TestGenerationRequest
 from ..prompts import TEST_AGENT_SYSTEM_PROMPT, build_test_agent_user_prompt
-from ..tools import run_test_generator_script, write_tests_jsonl
 from .base import BaseAgent
 
 
 class TestAgent(BaseAgent):
+    def __init__(self, backend: BaseLLMBackend, execution_service: ExecutionService, temperature: float = 0.2):
+        super().__init__(backend=backend, temperature=temperature)
+        self.execution_service = execution_service
+
     def generate_tests(
         self,
         problem: Problem,
@@ -17,7 +22,6 @@ class TestAgent(BaseAgent):
         request: TestGenerationRequest,
         review: ReviewResult,
         workdir: Path,
-        sandbox_settings: Any | None = None,
     ) -> GeneratedTestBundle:
         if not request.should_generate:
             return GeneratedTestBundle(
@@ -51,13 +55,14 @@ class TestAgent(BaseAgent):
         dataset_path = workdir / "generated_tests.jsonl"
         script_path.write_text(script, encoding="utf-8")
 
-        raw_tests, script_error = run_test_generator_script(
+        execution_result = self.execution_service.run_test_generator(
             script_path=script_path,
             timeout_seconds=request.max_generation_seconds,
-            settings=sandbox_settings,
         )
-        if script_error:
-            raise RuntimeError(f"测试生成脚本执行失败: {script_error}")
+        if execution_result.error:
+            error = execution_result.error
+            raise RuntimeError(f"测试生成脚本执行失败[{error.error_type}]: {error.message}")
+        raw_tests = execution_result.tests
         if not raw_tests:
             raise RuntimeError("测试生成脚本未产出任何样例")
 

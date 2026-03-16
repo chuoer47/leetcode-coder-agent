@@ -6,7 +6,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ..models import RunResult, TestCase, TestCaseResult
+from leetcode_multi_agent.models import RunResult, TestCase, TestCaseResult
+from .errors import ExecutionError
+from .policy import SandboxPolicy
 from .sandbox_runner import SandboxConfigError, run_python_file
 
 HARNESS = r'''
@@ -103,7 +105,7 @@ print(json.dumps({"results": all_results}))
 '''
 
 
-def _failure_for_all(tests: list[TestCase], error: str) -> RunResult:
+def _failure_for_all(tests: list[TestCase], error: ExecutionError, elapsed_ms: float = 0.0) -> RunResult:
     results = [
         TestCaseResult(
             index=i,
@@ -111,11 +113,16 @@ def _failure_for_all(tests: list[TestCase], error: str) -> RunResult:
             input=test_case.input,
             expected=test_case.expected,
             actual=None,
-            error=error,
+            error=error.message,
         )
         for i, test_case in enumerate(tests)
     ]
-    return RunResult(results=results, runtime_error=error, elapsed_ms=0.0)
+    return RunResult(
+        results=results,
+        runtime_error=error.message,
+        runtime_error_type=error.error_type,
+        elapsed_ms=elapsed_ms,
+    )
 
 
 def run_python_solution(
@@ -123,6 +130,7 @@ def run_python_solution(
     function_name: str,
     tests: list[TestCase],
     timeout_seconds: float = 8.0,
+    policy: SandboxPolicy | None = None,
     settings: Any | None = None,
 ) -> RunResult:
     start = time.perf_counter()
@@ -144,38 +152,50 @@ def run_python_solution(
                 script_path=harness_path,
                 args=[str(payload_path)],
                 timeout_seconds=timeout_seconds,
+                policy=policy,
                 settings=settings,
                 cwd=tmp_root,
             )
         except SandboxConfigError as exc:
-            failed = _failure_for_all(tests, f"Sandbox config error: {exc}")
-            failed.elapsed_ms = (time.perf_counter() - start) * 1000
-            return failed
+            elapsed_ms = (time.perf_counter() - start) * 1000
+            return _failure_for_all(
+                tests,
+                ExecutionError("sandbox_config", f"Sandbox config error: {exc}"),
+                elapsed_ms=elapsed_ms,
+            )
 
     if exec_result.timed_out:
-        failed = _failure_for_all(tests, f"Timeout after {timeout_seconds} seconds")
-        failed.elapsed_ms = exec_result.elapsed_ms
-        return failed
+        return _failure_for_all(
+            tests,
+            ExecutionError("timeout", f"Timeout after {timeout_seconds} seconds"),
+            elapsed_ms=exec_result.elapsed_ms,
+        )
 
     output = exec_result.stdout.strip()
     if not output:
         stderr = exec_result.stderr.strip() or "Runner produced no output"
-        failed = _failure_for_all(tests, f"Runner error: {stderr}")
-        failed.elapsed_ms = exec_result.elapsed_ms
-        return failed
+        return _failure_for_all(
+            tests,
+            ExecutionError("runtime", f"Runner error: {stderr}"),
+            elapsed_ms=exec_result.elapsed_ms,
+        )
 
     try:
         parsed = json.loads(output)
     except json.JSONDecodeError:
-        failed = _failure_for_all(tests, f"Invalid runner JSON output: {output}")
-        failed.elapsed_ms = exec_result.elapsed_ms
-        return failed
+        return _failure_for_all(
+            tests,
+            ExecutionError("runtime", f"Invalid runner JSON output: {output}"),
+            elapsed_ms=exec_result.elapsed_ms,
+        )
 
     if "error" in parsed:
         detail = str(parsed.get("detail", parsed["error"]))
-        failed = _failure_for_all(tests, detail)
-        failed.elapsed_ms = exec_result.elapsed_ms
-        return failed
+        return _failure_for_all(
+            tests,
+            ExecutionError("runtime", detail),
+            elapsed_ms=exec_result.elapsed_ms,
+        )
 
     raw_results = parsed.get("results", [])
     results: list[TestCaseResult] = []

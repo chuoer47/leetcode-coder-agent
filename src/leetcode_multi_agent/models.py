@@ -141,6 +141,7 @@ class TestCaseResult:
 class RunResult:
     results: list[TestCaseResult]
     runtime_error: str = ""
+    runtime_error_type: str = ""
     elapsed_ms: float = 0.0
 
     @property
@@ -168,6 +169,7 @@ class RunResult:
     def to_dict(self) -> dict[str, Any]:
         return {
             "runtime_error": self.runtime_error,
+            "runtime_error_type": self.runtime_error_type,
             "elapsed_ms": _round2(self.elapsed_ms),
             "total": self.total,
             "passed_count": self.passed_count,
