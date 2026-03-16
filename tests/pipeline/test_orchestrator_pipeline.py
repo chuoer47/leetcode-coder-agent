@@ -15,7 +15,7 @@ from leetcode_multi_agent.prompts import (
 )
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 class FakeBackend(BaseLLMBackend):

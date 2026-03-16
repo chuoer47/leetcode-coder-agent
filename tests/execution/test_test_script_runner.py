@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from leetcode_multi_agent.tools.test_script_runner import run_test_generator_script
+from execution.test_script_runner import execute_test_generator_script
 
 
 class _ProcessSettings:
@@ -30,25 +30,27 @@ def test_run_test_generator_script_ok(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    tests, err = run_test_generator_script(script, timeout_seconds=2, settings=_ProcessSettings())
-    assert err == ""
-    assert len(tests) == 1
-    assert tests[0]["input"] == {"a": 1}
+    result = execute_test_generator_script(script, timeout_seconds=2, settings=_ProcessSettings())
+    assert result.error is None
+    assert len(result.tests) == 1
+    assert result.tests[0]["input"] == {"a": 1}
 
 
 def test_run_test_generator_script_timeout(tmp_path: Path) -> None:
     script = tmp_path / "slow.py"
     script.write_text("import time\ntime.sleep(2)\n", encoding="utf-8")
 
-    tests, err = run_test_generator_script(script, timeout_seconds=0.1, settings=_ProcessSettings())
-    assert tests == []
-    assert "超时" in err
+    result = execute_test_generator_script(script, timeout_seconds=0.1, settings=_ProcessSettings())
+    assert result.tests == []
+    assert result.error is not None
+    assert result.error.error_type == "timeout"
 
 
 def test_run_test_generator_script_sandbox_config_error(tmp_path: Path) -> None:
     script = tmp_path / "ok.py"
     script.write_text("print('[]')\n", encoding="utf-8")
 
-    tests, err = run_test_generator_script(script, timeout_seconds=2, settings=_MissingNsJailSettings())
-    assert tests == []
-    assert "沙盒配置错误" in err
+    result = execute_test_generator_script(script, timeout_seconds=2, settings=_MissingNsJailSettings())
+    assert result.tests == []
+    assert result.error is not None
+    assert result.error.error_type == "sandbox_config"

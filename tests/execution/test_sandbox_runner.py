@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from leetcode_multi_agent.tools.sandbox_runner import (
+from execution.sandbox_runner import (
     SandboxConfigError,
-    SandboxPolicy,
     build_command,
     policy_from_settings,
     resolve_backend,
     run_python_file,
 )
+from execution.policy import SandboxPolicy
 
 
 class _DummySettings:
@@ -35,13 +35,13 @@ def test_policy_from_settings() -> None:
 
 
 def test_resolve_backend_auto_without_nsjail(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("leetcode_multi_agent.tools.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
+    monkeypatch.setattr("execution.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
     backend = resolve_backend(SandboxPolicy(backend="auto", nsjail_path="nsjail"))
     assert backend == "process"
 
 
 def test_resolve_backend_nsjail_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("leetcode_multi_agent.tools.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
+    monkeypatch.setattr("execution.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
     with pytest.raises(SandboxConfigError):
         resolve_backend(SandboxPolicy(backend="nsjail", nsjail_path="nsjail"))
 

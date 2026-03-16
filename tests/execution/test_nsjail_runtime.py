@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 from leetcode_multi_agent.models import TestCase
-from leetcode_multi_agent.tools.code_runner import run_python_solution
-from leetcode_multi_agent.tools.sandbox_runner import run_python_file
-from leetcode_multi_agent.tools.test_script_runner import run_test_generator_script
+from execution.code_runner import run_python_solution
+from execution.sandbox_runner import run_python_file
+from execution.test_script_runner import execute_test_generator_script
 
 
 class _NsJailSettings:
@@ -65,7 +65,7 @@ def test_run_test_generator_script_with_nsjail(tmp_path: Path) -> None:
         "print(json.dumps([{'input': {'x': 1}, 'expected': 2}], ensure_ascii=False))\n",
         encoding="utf-8",
     )
-    tests, err = run_test_generator_script(script, timeout_seconds=3, settings=_NsJailSettings())
-    assert err == ""
-    assert len(tests) == 1
-    assert tests[0]["expected"] == 2
+    result = execute_test_generator_script(script, timeout_seconds=3, settings=_NsJailSettings())
+    assert result.error is None
+    assert len(result.tests) == 1
+    assert result.tests[0]["expected"] == 2

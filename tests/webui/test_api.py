@@ -23,7 +23,7 @@ def test_index_and_static_assets() -> None:
 
     css_resp = client.get("/static/styles.css")
     assert css_resp.status_code == 200
-    assert "--accent" in css_resp.get_data(as_text=True)
+    assert "--c-main" in css_resp.get_data(as_text=True)
 
 
 def test_health_api() -> None:
