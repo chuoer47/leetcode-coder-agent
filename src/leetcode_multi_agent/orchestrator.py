@@ -23,6 +23,7 @@ from .models import (
     Problem,
     RetrievedMemory,
     ReviewResult,
+    ScoreAgentContext,
     ScoreAgentResult,
     SolutionDraft,
     TestGenerationRequest,
@@ -163,22 +164,22 @@ class MultiAgentOrchestrator:
         final_run,
         test_rounds: list[TestRoundResult],
         rule_scorecard,
-    ) -> dict:
+    ) -> ScoreAgentContext:
         base_ratio, ext_ratio = self._combine_score(final_run, test_rounds)
-        return {
-            "schema_version": "v1",
-            "problem": problem.to_prompt_payload(),
-            "time_complexity": draft.time_complexity,
-            "space_complexity": draft.space_complexity,
-            "base_pass_ratio": base_ratio,
-            "ext_pass_ratio": ext_ratio,
-            "risk_score": review.risk_score,
-            "risk_level": review.risk_level,
-            "readability_hint": rule_scorecard.readability,
-            "base_elapsed_ms": final_run.elapsed_ms,
-            "ext_elapsed_ms_max": self._extract_max_elapsed_ms(test_rounds),
-            "test_rounds": [item.to_dict() for item in test_rounds],
-        }
+        return ScoreAgentContext(
+            schema_version="v1",
+            problem=problem.to_prompt_payload(),
+            time_complexity=draft.time_complexity,
+            space_complexity=draft.space_complexity,
+            base_pass_ratio=base_ratio,
+            ext_pass_ratio=ext_ratio,
+            risk_score=review.risk_score,
+            risk_level=review.risk_level,
+            readability_hint=rule_scorecard.readability,
+            base_elapsed_ms=final_run.elapsed_ms,
+            ext_elapsed_ms_max=self._extract_max_elapsed_ms(test_rounds),
+            test_rounds=[item.to_dict() for item in test_rounds],
+        )
 
     def _score_candidate(
         self,

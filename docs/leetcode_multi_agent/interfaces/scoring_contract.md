@@ -10,6 +10,8 @@
    - 运行耗时
 4. 风险上下文：Reviewer 风险分与问题标签。
 
+当前实现中，Orchestrator 通过强类型对象 `ScoreAgentContext` 传递上述信息，不直接传裸 `dict`。
+
 ## 评分组成
 
 ### 1) 规则评分（Rule Score）
