@@ -36,13 +36,21 @@
 
 ## `src` 项目结构
 
+- `src/activity_log/`：通用日志项目（结构化事件、JSONL、SQLite 事件存储）。
 - `src/execution/`：独立执行与沙盒包（代码评测、脚本执行、`nsjail/process`、统一错误语义）。
-- `src/leetcode_multi_agent/`：核心业务包（多 Agent 编排、评分、RAG、存储、CLI、LeetCode 同步与提交）。
+- `src/leetcode_core/`：LeetCode 业务核心（拉题、归一化、半自动提交）。
+- `src/leetcode_multi_agent/`：核心业务包（多 Agent 编排、评分、RAG、存储、CLI）。
 - `src/leetcode_ma_webui/`：Web UI 包（Flask API + 原生前端页面）。
 
 依赖方向：
 
-- `leetcode_ma_webui -> leetcode_multi_agent -> execution`
+- `leetcode_ma_webui -> leetcode_multi_agent`
+- `leetcode_ma_webui -> leetcode_core`
+- `leetcode_multi_agent -> leetcode_core`
+- `leetcode_multi_agent -> execution`
+- `leetcode_multi_agent -> activity_log`
+- `execution -> activity_log`
+- `leetcode_core -> activity_log`
 
 ## 快速开始
 
@@ -253,6 +261,7 @@ LeetCode 提交需要在 `.env` 配置：
 
 - `tests/execution/`：执行层与沙盒相关测试
 - `tests/contracts/`：协议合约测试（schema、字段、兼容性）
+- `tests/activity_log/`：通用日志项目测试
+- `tests/leetcode_core/`：LeetCode 核心能力测试
 - `tests/pipeline/`：编排主流程测试
-- `tests/integration/`：集成能力测试
 - `tests/webui/`：Web API 与静态资源测试

@@ -1,14 +1,16 @@
 # 文档总览
 
-当前文档按项目拆分为三个主目录：
+当前文档按项目拆分为五个主目录：
 
 - `docs/leetcode_multi_agent/`：核心业务文档（编排、Agent、协议、使用）
 - `docs/execution/`：执行与沙盒文档（`ExecutionService`、Runner、Sandbox）
 - `docs/leetcode_ma_webui/`：WebUI 文档（页面说明与 API 协议）
+- `docs/leetcode_core/`：LeetCode 核心业务文档（拉题、归一化、提交流程）
+- `docs/activity_log/`：通用日志项目文档（结构化日志、SQLite 存储）
 
 补充说明：
 
-- `src/leetcode_core/` 的接口文档当前归档在 `docs/leetcode_multi_agent/interfaces/`（`leetcode_sync_contract.md` 与 `leetcode_submit_contract.md`）。
+- `docs/SRC_MAP.md` 可用于从 `src/*` 快速定位对应文档与测试目录。
 
 辅助文档：
 
