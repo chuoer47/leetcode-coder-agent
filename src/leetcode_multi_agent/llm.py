@@ -8,9 +8,7 @@ from typing import Any
 from activity_log import EventLogger, sanitize_text_snapshot
 from openai import BadRequestError, OpenAI, UnprocessableEntityError
 
-
-class LLMError(RuntimeError):
-    pass
+from .errors import LLMError
 
 
 class BaseLLMBackend:

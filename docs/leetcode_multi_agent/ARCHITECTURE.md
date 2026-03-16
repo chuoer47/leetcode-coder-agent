@@ -43,6 +43,7 @@
 - `scoring.py`：规则评分、投票、融合。
 - `storage.py`：SQLite 持久化（runs/notes/scorecards/memories）。
 - `model/`：统一数据模型层（dataclass 一类一文件）。
+- `errors/`：统一自定义异常（LLM/Prompt/Protocol）。
 - `llm.py`：OpenAI 兼容后端（当前对接本地 Ollama）。
 - `config.py`：环境变量与配置加载。
 - `cli.py`：`leetcode-ma` 命令入口。

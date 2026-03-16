@@ -5,9 +5,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-
-class PromptConfigError(RuntimeError):
-    pass
+from ..errors import PromptConfigError
 
 
 _BASE_DIR = Path(__file__).resolve().parent

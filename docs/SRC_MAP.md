@@ -59,6 +59,7 @@
 - `scoring.py`：规则评分与融合
 - `storage.py`：SQLite 持久化
 - `model/`：统一数据模型（dataclass，一类一文件）
+- `errors/`：统一自定义异常定义
 - `cli.py`：命令行入口
 
 对应文档：
