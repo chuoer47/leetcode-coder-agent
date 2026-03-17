@@ -5,6 +5,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from activity_log import EventLogger, NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
 from execution import (
@@ -136,6 +137,79 @@ class MultiAgentOrchestrator:
             return 0.0
         return max((item.run_result.elapsed_ms for item in test_rounds), default=0.0)
 
+    @staticmethod
+    def _summarize_value(value: Any, preview_chars: int = 180) -> str:
+        try:
+            text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        except Exception:
+            text = repr(value)
+        byte_size = len(text.encode("utf-8"))
+        preview = text[:preview_chars]
+        if len(text) > preview_chars:
+            preview += "...(truncated)"
+        return f"bytes={byte_size}; preview={preview}"
+
+    @classmethod
+    def _summarize_failed_case(cls, case) -> dict[str, Any]:
+        error_text = str(case.error or "").strip()
+        error_type = "WrongAnswer"
+        message = (
+            f"expected={cls._summarize_value(case.expected)}; actual={cls._summarize_value(case.actual)}"
+        )
+        if error_text:
+            parsed = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_\.]*)\s*:\s*(.+)$", error_text, re.S)
+            if parsed:
+                error_type = parsed.group(1).strip()
+                message = parsed.group(2).strip()
+            else:
+                error_type = "RuntimeError"
+                message = error_text
+        if len(message) > 360:
+            message = message[:360] + "...(truncated)"
+        return {
+            "index": case.index,
+            "error_type": error_type,
+            "message": message,
+            "input_summary": cls._summarize_value(case.input),
+            "expected_summary": cls._summarize_value(case.expected),
+            "actual_summary": cls._summarize_value(case.actual),
+        }
+
+    @classmethod
+    def _summarize_run_for_llm(cls, run_result, failed_top_k: int = 3) -> dict[str, Any]:
+        failed_cases = [item for item in run_result.results if not item.passed]
+        return {
+            "total": run_result.total,
+            "passed_count": run_result.passed_count,
+            "failed_count": run_result.failed_count,
+            "pass_ratio": round(run_result.pass_ratio, 4),
+            "elapsed_ms": round(run_result.elapsed_ms, 2),
+            "runtime_error_type": run_result.runtime_error_type,
+            "runtime_error": run_result.runtime_error,
+            "failed_samples_total": len(failed_cases),
+            "failed_samples_included": min(len(failed_cases), max(1, failed_top_k)),
+            "failed_samples": [
+                cls._summarize_failed_case(item)
+                for item in failed_cases[: max(1, failed_top_k)]
+            ],
+        }
+
+    @classmethod
+    def _summarize_test_rounds_for_score(cls, test_rounds: list[TestRoundResult]) -> list[dict[str, Any]]:
+        payload: list[dict[str, Any]] = []
+        for item in test_rounds:
+            payload.append(
+                {
+                    "round_index": item.round_index,
+                    "request": item.request.to_dict(),
+                    "generated_tests_count": len(item.bundle.tests),
+                    "generated_tests_dataset_path": item.bundle.dataset_path,
+                    "run_result": cls._summarize_run_for_llm(item.run_result, failed_top_k=3),
+                    "review_after": item.review_after.to_dict(),
+                }
+            )
+        return payload
+
     def _log(self, event_name: str, level: str = "INFO", **fields) -> None:
         self._run_logger.event(event_name, level=level, **fields)
 
@@ -161,7 +235,7 @@ class MultiAgentOrchestrator:
             readability_hint=rule_scorecard.readability,
             base_elapsed_ms=final_run.elapsed_ms,
             ext_elapsed_ms_max=self._extract_max_elapsed_ms(test_rounds),
-            test_rounds=[item.to_dict() for item in test_rounds],
+            test_rounds=self._summarize_test_rounds_for_score(test_rounds),
         )
 
     def _score_candidate(
