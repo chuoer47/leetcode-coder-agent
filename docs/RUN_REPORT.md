@@ -363,3 +363,25 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 - `tools.v2.json` 默认配置加载
 - 现有工具适配器（执行、存储、LeetCode 接口）
 - `ToolExecutionService` 默认调用链路
+
+## 17) 全链路切换到 Tool Executor（v2）
+
+日期：2026-03-17
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/tool_executor tests/pipeline tests/webui
+```
+
+结果：
+
+- `40 passed, 4 warnings`
+
+覆盖点：
+
+- 编排层：`orchestrator` 默认执行链路走 `ToolExecutionService`
+- CLI：`list-runs` / `score-trend` / `fetch-leetcode` 走 `ToolExecutionService`
+- WebUI：查询、拉题、提交流程走 `ToolExecutionService`
+- 工具执行层：类型化封装、错误映射、日志透传

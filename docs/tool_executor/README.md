@@ -34,6 +34,12 @@
 - `submit_solution`（审批必需）
 - `check_submission_status`
 
+## 3.1 当前接入范围（已切换）
+
+- `leetcode_multi_agent/orchestrator.py`：题目加载、执行、记忆检索、趋势查询统一走 `ToolExecutionService`
+- `leetcode_multi_agent/cli.py`：`list-runs`、`score-trend`、`fetch-leetcode` 统一走 `ToolExecutionService`
+- `leetcode_ma_webui/services.py`：查询、拉题、提交链路统一走 `ToolExecutionService`
+
 ## 4. 最小使用示例
 
 ```python

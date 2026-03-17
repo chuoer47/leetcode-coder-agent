@@ -838,3 +838,57 @@
 
 - `tests/tool_executor/`：`20 passed`
 - 按中粒度提交：核心框架、工具接入、文档三阶段分别提交
+
+## 2026-03-17（v2 持续：全链路统一走 Tool Executor）
+
+### 目标
+
+- 将现有工具调用链路统一收敛到 `ToolExecutionService`。
+- 覆盖编排层、CLI、WebUI 三个入口，避免直连分散实现。
+
+### 完成内容
+
+1. `ToolExecutionService` 增强
+- 新增类型化封装方法：
+  - `load_problem`
+  - `run_solution`
+  - `run_test_generator`
+  - `retrieve_memories`
+  - `list_runs`
+  - `score_trend`
+  - `fetch_leetcode_problem`
+  - `prepare_submission`
+  - `submit_solution`
+  - `check_submission_status`
+- 新增 `invoke_or_raise` 与错误类型映射，统一异常抛出语义。
+- 增加 `set_event_logger`，支持执行日志透传到工具适配层。
+
+2. 编排层切换
+- `orchestrator` 统一接入 `ToolExecutionService`：
+  - 题目加载改为 `tool_service.load_problem`
+  - 执行链路默认改为 `tool_service.run_solution` / `run_test_generator`
+  - 记忆检索改为 `tool_service.retrieve_memories`
+  - 趋势快照改为 `tool_service.score_trend`
+
+3. WebUI 切换
+- `services.py` 中如下能力改为 `ToolExecutionService`：
+  - `list_runs`
+  - `score_trend`
+  - `fetch_leetcode`
+  - `prepare_submit`
+  - `submit_leetcode`
+  - `submission_status`
+- `submit_solution` 通过 `ToolRuntimeContext(approved_tools={"submit_solution"})` 显式审批放行。
+
+4. CLI 切换
+- `list-runs`、`score-trend`、`fetch-leetcode` 改为 `ToolExecutionService` 调用。
+
+5. 适配器补强
+- `tool_executor.adapters` 在执行类工具调用时支持事件日志注入。
+
+### 测试
+
+- `tests/tool_executor + tests/pipeline + tests/webui`：`40 passed`
+- 新增测试：
+  - `tests/webui/test_services_tool_executor.py`
+  - `tests/pipeline/test_cli_tool_executor.py`

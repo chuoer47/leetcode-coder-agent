@@ -7,6 +7,7 @@
 | `src/execution/` | 独立执行与沙盒包 | 代码评测执行、测试脚本执行、`nsjail/process` 运行、统一执行错误语义 |
 | `src/leetcode_core/` | LeetCode 核心业务包 | 拉题、归一化、缓存、半自动提交、提交状态查询 |
 | `src/activity_log/` | 通用日志包 | 结构化事件、JSONL 输出、SQLite 事件存储 |
+| `src/tool_executor/` | 工具执行基础设施包 | 配置驱动注册、工具路由、审批/沙箱/重试编排、统一工具调用协议（v2） |
 | `src/leetcode_multi_agent/` | 核心业务编排包 | 多 Agent 编排、评分融合、记忆检索、存储、CLI，对 `leetcode_core` 发起调用 |
 | `src/leetcode_ma_webui/` | Web UI 包 | Flask API + 轻量前端页面，调用核心业务流程 |
 
@@ -32,7 +33,7 @@
 
 ### 3.1 编排与 Agent
 
-- `orchestrator.py`：主流程编排器；通过注入 `ExecutionService` 调用执行层。
+- `orchestrator.py`：主流程编排器；统一通过 `ToolExecutionService` 调用工具层（题目加载、执行、检索、趋势查询）。
 - `agents/solver.py`：生成候选解法与代码。
 - `agents/reviewer.py`：审查候选并生成复测策略。
 - `agents/generated_test_agent.py`：生成测试脚本并调用执行服务产出扩展测试。
@@ -76,7 +77,7 @@
 
 - `app.py`：`leetcode-ma-web` 启动入口。
 - `api.py`：HTTP 路由。
-- `services.py`：调用核心业务层。
+- `services.py`：调用核心业务层与 `ToolExecutionService`。
 - `static/`：`index.html` / `app.js` / `styles.css`。
 
 边界约束：
@@ -90,12 +91,15 @@
 
 1. `leetcode_ma_webui -> leetcode_multi_agent`
 2. `leetcode_ma_webui -> leetcode_core`
-3. `leetcode_multi_agent -> leetcode_core`
-4. `leetcode_multi_agent -> execution`
-5. `leetcode_multi_agent -> activity_log`
-6. `execution -> activity_log`
-7. `leetcode_core -> activity_log`
-8. `execution` 不反向依赖 `leetcode_multi_agent` 的编排模块
+3. `leetcode_ma_webui -> tool_executor`
+4. `leetcode_multi_agent -> tool_executor`
+5. `tool_executor -> leetcode_core`
+6. `tool_executor -> execution`
+7. `tool_executor -> leetcode_multi_agent(model/config/storage)`
+8. `leetcode_multi_agent -> activity_log`
+9. `execution -> activity_log`
+10. `leetcode_core -> activity_log`
+11. `execution` 不反向依赖 `leetcode_multi_agent` 的编排模块
 
 这样可以保证：
 
@@ -130,5 +134,6 @@
 
 ## 10. 协议版本
 
-- 当前协议版本：`v1`（已冻结）
+- `v1`：冻结基线（Git Tag：`v1.0.0`）
+- `v2`：当前新增协议版本（包含 `tool_executor` 协议）
 - 详见：`docs/leetcode_multi_agent/interfaces/versioning.md`
