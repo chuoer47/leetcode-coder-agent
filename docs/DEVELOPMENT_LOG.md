@@ -764,6 +764,14 @@
 1. `parse_review_response` 对空/非法 `risk_level` 增加回退推断（依据 `risk_score`）。
 - 避免 LLM 在个别字段缺失时直接中断整轮运行。
 
+2. `ScoreAgent` 上下文压缩（防止评分阶段超时）。
+- `orchestrator._build_score_payload` 不再注入 `test_rounds` 全量明细。
+- 改为每轮摘要：
+  - `generated_tests_count`
+  - `run_result` 统计 + 失败样例 top-k 摘要
+  - `review_after` 结构化结论
+- 新增测试：`tests/pipeline/test_score_payload_compaction.py`
+
 ### 配置扩展
 
 `.env` 新增可调参数：
@@ -786,6 +794,10 @@
 
 2. 题目复现测试（`largest-submatrix-with-rearrangements`）：
 - 旧版问题：`reassess` prompt 体积可达 `11348315` 字符并触发超时。
-- 新版验证（run_id=`20260317_125749_794233_largest-submatrix-with-rearrangements`）：
+- 新版验证 1（run_id=`20260317_125749_794233_largest-submatrix-with-rearrangements`）：
   - `reassess` prompt 体积降至 `8710` 字符。
-  - `reassess` 阶段可正常返回，不再出现此前的大上下文超时。
+  - 关闭 ScoreAgent 后，整条链路可跑通。
+- 新版验证 2（run_id=`20260317_130659_403132_largest-submatrix-with-rearrangements`）：
+  - `reassess` prompt 体积：`8696`
+  - `score` prompt 体积：`6853`（旧版曾达到 `114025399`）
+  - 默认开启 ScoreAgent 也可完整运行结束。

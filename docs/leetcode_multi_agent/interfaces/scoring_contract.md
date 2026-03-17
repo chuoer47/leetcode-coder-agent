@@ -8,9 +8,18 @@
    - 基础通过率
    - 扩展通过率
    - 运行耗时
+   - 扩展轮次摘要（每轮仅传：
+     - `generated_tests_count`
+     - `run_result` 统计
+     - `run_result.failed_samples` top-k 摘要）
 4. 风险上下文：Reviewer 风险分与问题标签。
 
 当前实现中，Orchestrator 通过强类型对象 `ScoreAgentContext` 传递上述信息，不直接传裸 `dict`。
+
+说明：
+
+1. 出于上下文预算控制，评分阶段不再传递 `test_rounds` 的全量测试明细与全量执行结果。
+2. 大样例仍参与执行，但在评分输入中仅保留摘要字段。
 
 ## 评分组成
 
