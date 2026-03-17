@@ -674,3 +674,118 @@
 结果：
 
 - `26 passed, 3 warnings`
+
+## 2026-03-17（Reviewer Reassess 压缩 + AOP 拦截 + dataclass 归档）
+
+### TODO1：Reassess 不再传 `ext_run.results` 全量
+
+改造目标：
+
+- `Reviewer.reassess` 输入不再携带扩展测试全量 `results`。
+- 改为传递扩展测试统计 + top-k 失败样例摘要。
+- 失败样例摘要必须包含 `error_type` 与 `message`。
+
+完成内容：
+
+1. 新增失败样例摘要模型
+- `src/leetcode_multi_agent/model/reassess_failed_case_summary.py`
+- `src/leetcode_multi_agent/model/reassess_run_summary.py`
+
+2. `reassess` payload 压缩
+- `ext_run` 从全量结构压缩为：
+  - `total/passed_count/failed_count/pass_ratio/elapsed_ms`
+  - `runtime_error_type/runtime_error`
+  - `failed_samples_total/failed_samples_included`
+  - `failed_samples[top_k]`（含 `error_type/message/input_summary/expected_summary/actual_summary`）
+
+### TODO2：建立轻量 AOP 拦截层（不改主编排逻辑）
+
+改造目标：
+
+- 通过装饰器实现 payload 拦截，不改 `orchestrator` 流程结构。
+
+完成内容：
+
+1. 新增 AOP 模块
+- `src/leetcode_multi_agent/aop/decorators.py`
+- `src/leetcode_multi_agent/aop/reassess_context.py`
+- `src/leetcode_multi_agent/aop/__init__.py`
+
+2. 接入方式
+- `build_reviewer_reassess_prompt(...)` 调用 `_build_reviewer_reassess_payload(...)`
+- 由装饰器 `@with_payload_interceptors(compact_reviewer_reassess_payload)` 自动拦截压缩
+- 主业务调用链不变（`orchestrator -> reviewer -> prompts`）
+
+### TODO3：`src` 下 dataclass 统一 model 包管理
+
+改造目标：
+
+- 除 `leetcode_multi_agent/model` 外，`execution`、`leetcode_core` 的 dataclass 也统一归档到各自 `model/`。
+
+完成内容：
+
+1. `execution` 归档
+- 新增 `src/execution/model/`：
+  - `agent_runtime_settings.py`
+  - `sandbox_policy.py`
+  - `execution_error.py`
+  - `sandbox_exec_result.py`
+  - `test_script_execution_result.py`
+- `policy.py/errors.py/sandbox_runner.py/test_script_runner.py` 改为引用 model。
+
+2. `leetcode_core` 归档
+- 新增 `src/leetcode_core/model/`：
+  - `leetcode_cache_result.py`
+  - `prepared_submission.py`
+- `sync.py/submit.py` 改为引用 model。
+
+3. 防回归测试
+- 新增 `tests/contracts/test_dataclass_layout.py`，约束 `@dataclass` 仅允许出现在：
+  - `src/leetcode_multi_agent/model/`
+  - `src/execution/model/`
+  - `src/leetcode_core/model/`
+
+### TODO4：大样例保留执行，不直接进入评审上下文
+
+改造目标：
+
+- 大样例继续用于执行评测。
+- 评审上下文只注入摘要，避免 token/上下文爆炸。
+
+完成内容：
+
+1. 执行路径保持不变（扩展样例仍完整执行）。
+2. `reassess` 阶段注入摘要：
+- 对大输入仅传 `bytes + preview(truncated)`，不传全量数组。
+- 失败样例含 `error_type/message`，保留问题定位能力。
+
+### 补充稳健性修复
+
+1. `parse_review_response` 对空/非法 `risk_level` 增加回退推断（依据 `risk_score`）。
+- 避免 LLM 在个别字段缺失时直接中断整轮运行。
+
+### 配置扩展
+
+`.env` 新增可调参数：
+
+- `LMA_REASSESS_FAILED_TOP_K`（默认 5）
+- `LMA_REASSESS_VALUE_PREVIEW_CHARS`（默认 220）
+
+### 验证
+
+1. 回归测试：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/contracts tests/execution tests/leetcode_core tests/pipeline tests/webui tests/activity_log
+```
+
+结果：
+
+- `54 passed, 8 warnings`
+
+2. 题目复现测试（`largest-submatrix-with-rearrangements`）：
+- 旧版问题：`reassess` prompt 体积可达 `11348315` 字符并触发超时。
+- 新版验证（run_id=`20260317_125749_794233_largest-submatrix-with-rearrangements`）：
+  - `reassess` prompt 体积降至 `8710` 字符。
+  - `reassess` 阶段可正常返回，不再出现此前的大上下文超时。

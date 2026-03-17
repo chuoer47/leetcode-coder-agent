@@ -51,6 +51,8 @@ cp .env.example .env
 - `LMA_GENERATED_TEST_MAX_CASES`：每轮生成样例上限
 - `LMA_GENERATED_TEST_SEED`：随机种子
 - `LMA_GENERATED_TEST_TIMEOUT_SECONDS`：生成脚本超时
+- `LMA_REASSESS_FAILED_TOP_K`：复审阶段仅注入前 K 个失败样例摘要
+- `LMA_REASSESS_VALUE_PREVIEW_CHARS`：失败样例摘要中字段预览长度
 
 ### 2.4 ScoreAgent
 

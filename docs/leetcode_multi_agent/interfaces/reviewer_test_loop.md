@@ -15,6 +15,27 @@
 - 最大轮次：`LMA_MAX_TEST_ROUNDS`（默认 2）
 - 每轮样例预算：`LMA_GENERATED_TEST_MAX_CASES`
 - 脚本执行超时：`LMA_GENERATED_TEST_TIMEOUT_SECONDS`
+- 复审摘要 top-k：`LMA_REASSESS_FAILED_TOP_K`
+- 字段预览截断：`LMA_REASSESS_VALUE_PREVIEW_CHARS`
+
+## Reassess 上下文策略（v1）
+
+为避免超大样例导致 LLM 上下文膨胀，`Reviewer.reassess` 阶段不再注入 `ext_run.results` 全量数据。
+
+改为注入以下摘要：
+
+1. 扩展测试统计：`total/passed_count/failed_count/pass_ratio/elapsed_ms`
+2. 失败样例摘要（top-k）：
+- `index`
+- `error_type`
+- `message`
+- `input_summary/expected_summary/actual_summary`
+
+说明：
+
+1. 大样例仍会参与执行评测，不影响执行覆盖面。
+2. 仅评审上下文做压缩，避免超时。
+3. 摘要压缩采用轻量 AOP 拦截层（装饰器）完成，不改动主流程编排逻辑。
 
 ## 异常策略
 

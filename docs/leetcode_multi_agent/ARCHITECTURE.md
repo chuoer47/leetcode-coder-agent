@@ -15,11 +15,12 @@
 核心文件：
 
 - `service.py`：`ExecutionService` 协议与默认实现 `SandboxExecutionService`
-- `policy.py`：`AgentRuntimeSettings`、`SandboxPolicy`
-- `errors.py`：统一错误类型（`sandbox_config / timeout / runtime`）
+- `policy.py`：策略解析与装配
+- `errors.py`：错误类型导出
 - `sandbox_runner.py`：`process/nsjail` 进程级执行
 - `code_runner.py`：候选代码评测执行（harness + payload）
 - `test_script_runner.py`：测试生成脚本执行
+- `model/`：执行域 dataclass 模型统一管理
 
 设计目标：
 
@@ -43,6 +44,7 @@
 - `scoring.py`：规则评分、投票、融合。
 - `storage.py`：SQLite 持久化（runs/notes/scorecards/memories）。
 - `model/`：统一数据模型层（dataclass 一类一文件）。
+- `aop/`：轻量拦截层（装饰器 + payload 拦截器）。
 - `errors/`：统一自定义异常（LLM/Prompt/Protocol）。
 - `llm.py`：OpenAI 兼容后端（当前对接本地 Ollama）。
 - `config.py`：环境变量与配置加载。
@@ -111,6 +113,7 @@
 5. Reviewer 审查并生成测试请求。
 6. TestAgent 生成脚本并通过执行服务产出扩展测试。
 7. 扩展测试执行并复审，可多轮闭环。
+   - `reassess` 阶段通过 AOP 拦截器自动压缩 `ext_run` 上下文，仅保留统计指标 + top-k 失败样例摘要。
 8. ScoreAgent + 规则评分融合。
 9. 投票选优，落盘产物并写入数据库。
 10. 输出结构化日志和复盘笔记。
