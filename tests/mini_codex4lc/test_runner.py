@@ -1,0 +1,229 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from leetcode_multi_agent.model import (
+    Problem,
+    RunResult,
+    Settings,
+    TestCase as Case,
+    TestCaseResult as CaseResult,
+)
+from mini_codex4lc.model import SingleAgentPolicy
+from mini_codex4lc.runner import MiniCodexRunner
+from tool_executor.model import ToolCallResult, ToolError
+
+
+class _FakeMemory:
+    def __init__(self, payload: dict[str, Any]):
+        self._payload = payload
+
+    def to_prompt_payload(self) -> dict[str, Any]:
+        return dict(self._payload)
+
+
+class _FakeBackend:
+    backend_name = "openai"
+
+    def __init__(self, responses: list[dict[str, Any]], model: str = "qwen-local") -> None:
+        self.responses = list(responses)
+        self.model = model
+        self._event_logger = None
+
+    def set_event_logger(self, event_logger) -> None:
+        self._event_logger = event_logger
+
+    def chat_json(self, *args, **kwargs):
+        assert self.responses, "no fake response left"
+        return self.responses.pop(0)
+
+
+class _FakeGateway:
+    def __init__(self, problem: Problem, *, tool_success: bool = True) -> None:
+        self.problem = problem
+        self.tool_success = tool_success
+        self.called_tools: list[str] = []
+
+    def set_event_logger(self, _event_logger) -> None:
+        return None
+
+    def load_problem(self, problem_path: Path | str) -> Problem:
+        _ = problem_path
+        return self.problem
+
+    def retrieve_memories(self, query_text: str, top_k: int):
+        assert query_text
+        assert top_k > 0
+        return [_FakeMemory({"memory_id": 1, "title": "哈希表", "score": 0.9})]
+
+    def list_available_tools(self) -> list[dict[str, Any]]:
+        return [
+            {"name": "run_solution_tests", "description": "run tests", "readonly": False},
+            {"name": "retrieve_memories", "description": "memory", "readonly": True},
+            {"name": "submit_solution", "description": "not allowed", "readonly": False},
+        ]
+
+    def call(self, tool_name: str, arguments: dict[str, Any] | None = None, call_id: str = "") -> ToolCallResult:
+        _ = arguments, call_id
+        self.called_tools.append(tool_name)
+        if self.tool_success:
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id="react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "total": 1,
+                    "passed_count": 1,
+                    "failed_count": 0,
+                    "pass_ratio": 1.0,
+                    "elapsed_ms": 1.2,
+                    "runtime_error_type": "",
+                    "runtime_error": "",
+                    "results": [{"index": 0, "passed": True}],
+                },
+                routed_source="builtin",
+                sandbox="process",
+            )
+        return ToolCallResult(
+            tool_name=tool_name,
+            call_id="react-1",
+            success=False,
+            attempts=1,
+            error=ToolError(error_type="RuntimeError", message="tool failed", retryable=False),
+            routed_source="builtin",
+            sandbox="process",
+        )
+
+    def run_solution(self, code: str, function_name: str, tests: list[Case], timeout_seconds: float) -> RunResult:
+        assert "def two_sum" in code
+        assert function_name == "two_sum"
+        assert tests
+        assert timeout_seconds > 0
+        return RunResult(
+            results=[
+                CaseResult(
+                    index=0,
+                    passed=True,
+                    input={"nums": [2, 7, 11, 15], "target": 9},
+                    expected=[0, 1],
+                    actual=[0, 1],
+                    error="",
+                )
+            ],
+            elapsed_ms=0.8,
+        )
+
+
+def _settings(tmp_path: Path) -> Settings:
+    return Settings(
+        backend="openai",
+        model="qwen-local",
+        api_key="ollama",
+        base_url="http://localhost:11434/v1",
+        data_dir=tmp_path / "data",
+        outputs_dir=tmp_path / "outputs",
+        db_path=tmp_path / "data" / "practice.db",
+        log_dir=tmp_path / "data" / "logs",
+        log_db_path=tmp_path / "data" / "logs" / "events.db",
+        log_sqlite_enabled=False,
+    )
+
+
+def _problem() -> Problem:
+    return Problem(
+        slug="two-sum",
+        title="两数之和",
+        description="给定整数数组和目标值，返回两个下标",
+        function_name="two_sum",
+        signature="def two_sum(nums, target):",
+        constraints=["2 <= n <= 1e4"],
+        tests=[Case(input={"nums": [2, 7, 11, 15], "target": 9}, expected=[0, 1], unordered=True)],
+    )
+
+
+def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "objective": "解题",
+                "done_definition": "通过测试",
+                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先执行测试",
+                "tool_name": "run_solution_tests",
+                "tool_arguments": {},
+                "candidate_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+                "approach": "哈希表",
+                "time_complexity": "O(n)",
+                "space_complexity": "O(n)",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "结果稳定",
+                "final_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+                "approach": "哈希表",
+                "time_complexity": "O(n)",
+                "space_complexity": "O(n)",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), tool_success=True)
+
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+    )
+    summary = runner.run_problem(Path("dummy.json"))
+
+    assert summary.slug == "two-sum"
+    assert summary.final_passed is True
+    assert summary.tool_calls == 1
+    assert summary.tool_errors == 0
+
+    output_dir = Path(summary.output_dir)
+    assert (output_dir / "solution.py").exists()
+    assert (output_dir / "plan.json").exists()
+    assert (output_dir / "react_trace.jsonl").exists()
+    assert (output_dir / "run_summary.json").exists()
+
+
+def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "objective": "解题",
+                "done_definition": "通过测试",
+                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先执行测试",
+                "tool_name": "run_solution_tests",
+                "tool_arguments": {},
+                "candidate_code": "def two_sum(nums, target):\n    return []\n",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), tool_success=False)
+
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=1, max_tool_errors=5),
+    )
+    summary = runner.run_problem(Path("dummy.json"))
+
+    assert summary.stopped_reason == "fallback_candidate_code"
+    assert summary.tool_errors == 1
+    assert summary.steps_taken == 1
