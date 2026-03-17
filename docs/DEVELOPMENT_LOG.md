@@ -892,3 +892,29 @@
 - 新增测试：
   - `tests/webui/test_services_tool_executor.py`
   - `tests/pipeline/test_cli_tool_executor.py`
+
+## 2026-03-17（v2 增强：TestAgent 失败容错）
+
+### 问题
+
+- 扩展测试脚本生成失败（如超大样例 + 暴力生成策略）会直接抛错，导致整题流程中断。
+
+### 改造
+
+1. 编排器容错
+- 在 `orchestrator._run_test_loop` 对 `test_agent.generate_tests` 增加异常兜底。
+- 失败时不再抛出终止，而是：
+  - 记录 warning（写入候选 `warnings`）
+  - 构造降级轮次结果：
+    - `bundle.test_plan.enabled=false`
+    - `bundle.test_plan.reason=test_generation_failed`
+    - `run_result.runtime_error_type=test_generation_failed`
+  - 结束扩展测试闭环，但继续后续评分、产物落盘、复盘。
+
+2. 候选结果可观测性
+- `candidate.end` 事件中的 `warnings` 改为真实 warning 数量。
+- `run_summary.json` 与候选 `test_rounds.json` 可见降级信息。
+
+3. 回归测试
+- 新增 `tests/pipeline/test_orchestrator_test_generation_fault_tolerance.py`。
+- 覆盖“测试生成失败但流程继续完成”的路径。

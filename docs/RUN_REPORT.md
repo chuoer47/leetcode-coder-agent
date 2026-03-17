@@ -385,3 +385,25 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 - CLI：`list-runs` / `score-trend` / `fetch-leetcode` 走 `ToolExecutionService`
 - WebUI：查询、拉题、提交流程走 `ToolExecutionService`
 - 工具执行层：类型化封装、错误映射、日志透传
+
+## 18) TestAgent 失败容错（v2）
+
+日期：2026-03-17
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/pipeline
+```
+
+结果：
+
+- `7 passed, 4 warnings`
+
+覆盖点：
+
+- 新增 `tests/pipeline/test_orchestrator_test_generation_fault_tolerance.py`
+- 验证 TestAgent 测试生成失败时：
+  - 不中断整题流程
+  - 仍可完成评分、落盘与总结
+  - `test_rounds` 中包含 `runtime_error_type=test_generation_failed`

@@ -1,4 +1,4 @@
-# Reviewer/TestAgent 闭环（v1）
+# Reviewer/TestAgent 闭环（v2）
 
 ## 状态机
 
@@ -40,5 +40,14 @@
 ## 异常策略
 
 1. Reviewer 请求失败 -> 直接抛错并终止本次运行。
-2. TestAgent 失败 -> 直接抛错并终止本次运行。
-3. 扩展数据为空 -> 视为错误，直接终止本次运行。
+2. TestAgent 生成脚本失败 -> 记录 warning，写入降级轮次结果，结束扩展测试闭环但继续后续流程（评分/落盘/复盘）。
+3. 扩展数据为空 -> 记录 warning，按降级轮次处理并继续主流程。
+
+### 降级轮次结果约定
+
+当测试生成失败时，轮次结果会写入：
+
+1. `bundle.test_plan.enabled=false`
+2. `bundle.test_plan.reason=test_generation_failed`
+3. `run_result.runtime_error_type=test_generation_failed`
+4. `run_result.runtime_error=<error_message>`
