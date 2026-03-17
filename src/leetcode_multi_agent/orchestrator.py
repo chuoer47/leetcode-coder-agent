@@ -11,9 +11,8 @@ from activity_log import EventLogger, NOOP_EVENT_LOGGER, create_run_event_logger
 from execution import (
     AgentRuntimeSettings,
     ExecutionService,
-    SandboxExecutionService,
-    sandbox_policy_from_settings,
 )
+from tool_executor import ToolExecutionService
 from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, TestAgent
 from .config import Settings
 from .llm import BaseLLMBackend, LLMError, OpenAICompatibleBackend
@@ -49,15 +48,12 @@ class MultiAgentOrchestrator:
     ):
         self.settings = settings
         self.agent_settings = AgentRuntimeSettings.from_settings(settings)
-        self.sandbox_policy = sandbox_policy_from_settings(settings)
         self.backend = backend or self._build_backend(settings)
         self.storage = SQLiteStorage(settings.db_path)
+        self.tool_service = ToolExecutionService.from_config(settings=settings)
         self.app_logger = setup_application_logger(settings, logger_namespace="leetcode_multi_agent")
         self._run_logger: EventLogger = NOOP_EVENT_LOGGER
-        self.execution_service = execution_service or SandboxExecutionService(
-            sandbox_policy=self.sandbox_policy,
-            agent_settings=self.agent_settings,
-        )
+        self.execution_service = execution_service or self.tool_service
 
         self.solver = SolverAgent(self.backend, temperature=settings.temperature)
         self.reviewer = ReviewerAgent(self.backend, temperature=settings.temperature)
@@ -95,7 +91,10 @@ class MultiAgentOrchestrator:
                 "\n".join(problem.constraints),
             ]
         )
-        return self.storage.retrieve_memories(query_text=query_text, top_k=max(1, self.settings.rag_top_k))
+        return self.tool_service.retrieve_memories(
+            query_text=query_text,
+            top_k=max(1, self.settings.rag_top_k),
+        )
 
     @staticmethod
     def _dedup_profiles(profiles: list[str] | tuple[str, ...]) -> list[str]:
@@ -621,7 +620,7 @@ class MultiAgentOrchestrator:
         return uniq[:80]
 
     def run_problem(self, problem_path: Path) -> ProblemRunSummary:
-        problem = Problem.from_file(problem_path)
+        problem = self.tool_service.load_problem(problem_path)
 
         run_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}_{problem.slug}"
         output_dir = self.settings.outputs_dir / problem.slug / run_id
@@ -640,7 +639,10 @@ class MultiAgentOrchestrator:
             llm_call_mode=llm_call_mode,
         )
         self.backend.set_event_logger(self._run_logger.bind(agent="llm"))
-        if hasattr(self.execution_service, "set_event_logger"):
+        self.tool_service.set_event_logger(
+            self._run_logger.bind(agent="tool_executor", component="tool_executor")
+        )
+        if self.execution_service is not self.tool_service and hasattr(self.execution_service, "set_event_logger"):
             self.execution_service.set_event_logger(
                 self._run_logger.bind(agent="execution", component="execution")
             )
@@ -678,7 +680,7 @@ class MultiAgentOrchestrator:
                 )
 
             with self._run_logger.span("storage.trend_snapshot", agent="storage"):
-                trend_snapshot = self.storage.list_score_trend(limit=max(1, self.settings.trend_window))
+                trend_snapshot = self.tool_service.score_trend(limit=max(1, self.settings.trend_window))
 
             with self._run_logger.span("artifacts.write", agent="storage"):
                 self._write_artifacts(
@@ -774,7 +776,8 @@ class MultiAgentOrchestrator:
             raise
         finally:
             self.backend.set_event_logger(None)
-            if hasattr(self.execution_service, "set_event_logger"):
+            self.tool_service.set_event_logger(None)
+            if self.execution_service is not self.tool_service and hasattr(self.execution_service, "set_event_logger"):
                 self.execution_service.set_event_logger(None)
             self._run_logger = NOOP_EVENT_LOGGER
 

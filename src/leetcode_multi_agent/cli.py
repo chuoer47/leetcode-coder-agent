@@ -3,8 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from activity_log import create_component_event_logger, setup_application_logger
-from leetcode_core.sync import fetch_normalize_and_cache
+from tool_executor import ToolExecutionService
 
 from .config import Settings, load_settings
 from .orchestrator import MultiAgentOrchestrator
@@ -155,8 +154,8 @@ def run_all(
 
 def list_runs(limit: int) -> int:
     settings = load_settings()
-    orchestrator = MultiAgentOrchestrator(settings)
-    rows = orchestrator.storage.list_recent_runs(limit=limit)
+    tool_service = ToolExecutionService.from_config(settings=settings)
+    rows = tool_service.list_runs(limit=limit)
     if not rows:
         print("暂无运行记录。")
         return 0
@@ -172,8 +171,8 @@ def list_runs(limit: int) -> int:
 
 def score_trend(limit: int) -> int:
     settings = load_settings()
-    orchestrator = MultiAgentOrchestrator(settings)
-    rows = orchestrator.storage.list_score_trend(limit=limit)
+    tool_service = ToolExecutionService.from_config(settings=settings)
+    rows = tool_service.score_trend(limit=limit)
     if not rows:
         print("暂无评分趋势数据。")
         return 0
@@ -195,25 +194,19 @@ def fetch_leetcode(
     output: Path | None,
 ) -> int:
     settings = load_settings()
-    app_logger = setup_application_logger(settings, logger_namespace="leetcode_core.cli")
-    core_logger = create_component_event_logger(
-        settings=settings,
-        app_logger=app_logger,
-        component="leetcode_core",
-    )
+    tool_service = ToolExecutionService.from_config(settings=settings)
     root = cache_dir or (settings.data_dir / "leetcode")
-    result = fetch_normalize_and_cache(
+    result = tool_service.fetch_leetcode_problem(
         url_or_slug=url,
         cache_dir=root,
         refresh=refresh,
         output_path=output,
         timeout_seconds=timeout,
-        event_logger=core_logger,
     )
     print(
-        f"[FETCH] slug={result.slug} title={result.title} tests={result.tests_count} "
-        f"cache={'hit' if result.cache_hit else 'miss'} "
-        f"raw={result.raw_path} normalized={result.normalized_path}"
+        f"[FETCH] slug={result['slug']} title={result['title']} tests={result['tests_count']} "
+        f"cache={'hit' if result['cache_hit'] else 'miss'} "
+        f"raw={result['raw_path']} normalized={result['normalized_path']}"
     )
     return 0
 

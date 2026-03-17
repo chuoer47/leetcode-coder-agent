@@ -11,7 +11,7 @@ from .model import (
 )
 from .registry import ToolRegistry
 from .router import ToolRouter
-from .service import ToolExecutionService
+from .service import ToolExecutionService, ToolInvocationError
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -25,5 +25,6 @@ __all__ = [
     "ToolRouter",
     "ToolRuntimeContext",
     "ToolExecutionService",
+    "ToolInvocationError",
     "load_registry_from_config",
 ]

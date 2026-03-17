@@ -37,13 +37,17 @@ def _resolve_storage(arguments: dict[str, Any], context: ToolRuntimeContext) -> 
 def _resolve_execution_service(arguments: dict[str, Any], context: ToolRuntimeContext) -> SandboxExecutionService:
     settings = _resolve_settings(context)
     sandbox_name = str(arguments.get("__sandbox__", "")).strip().lower()
-    if sandbox_name and sandbox_name != "none" and getattr(settings, "sandbox_backend", "auto") != sandbox_name:
+    if sandbox_name in {"process", "nsjail"} and getattr(settings, "sandbox_backend", "auto") != sandbox_name:
         settings = replace(settings, sandbox_backend=sandbox_name)
     policy = sandbox_policy_from_settings(settings)
-    return SandboxExecutionService(
+    service = SandboxExecutionService(
         sandbox_policy=policy,
         agent_settings=AgentRuntimeSettings.from_settings(settings),
     )
+    event_logger = context.metadata.get("execution_event_logger")
+    if event_logger is not None and hasattr(service, "set_event_logger"):
+        service.set_event_logger(event_logger)
+    return service
 
 
 def _core_event_logger(context: ToolRuntimeContext):

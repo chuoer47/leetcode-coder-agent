@@ -2,8 +2,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from leetcode_multi_agent.model import RunRecord, ScoreCard, Settings, VoteResult
+from leetcode_multi_agent.storage import SQLiteStorage
 from tool_executor.model import ToolRuntimeContext
 from tool_executor.service import ToolExecutionService
+
+
+def _settings(tmp_path: Path) -> Settings:
+    return Settings(
+        sandbox_backend="process",
+        data_dir=tmp_path / "data",
+        outputs_dir=tmp_path / "outputs",
+        db_path=tmp_path / "data" / "practice.db",
+        leetcode_cookie="csrftoken=fake; session=demo",
+        leetcode_csrf_token="fake",
+    )
 
 
 def test_service_can_invoke_default_registered_tool(tmp_path: Path) -> None:
@@ -34,3 +47,73 @@ def test_service_approval_required_tool_denied_by_default() -> None:
     assert result.success is False
     assert result.error is not None
     assert result.error.error_type == "ApprovalDenied"
+
+
+def test_service_run_solution_wrapper(tmp_path: Path) -> None:
+    service = ToolExecutionService.from_config(settings=_settings(tmp_path))
+    result = service.run_solution(
+        code="def add(a: int, b: int) -> int:\n    return a + b\n",
+        function_name="add",
+        tests=[{"input": {"a": 1, "b": 2}, "expected": 3}],
+    )
+    assert result.total == 1
+    assert result.passed_count == 1
+
+
+def test_service_storage_wrappers(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    storage = SQLiteStorage(settings.db_path)
+    storage.add_memory(
+        slug="two-sum",
+        title="两数之和",
+        keywords=["hash", "sum"],
+        template_card="哈希模板",
+        reflection="注意重复元素",
+        mistake_patterns=["漏判"],
+        trigger_signals=["两数求和"],
+        code_snippet="def two_sum(...): pass",
+    )
+    storage.record_run(
+        RunRecord(
+            run_id="run_1",
+            slug="two-sum",
+            title="两数之和",
+            backend="openai",
+            model="qwen",
+            solver_passed=True,
+            final_passed=True,
+            solver_pass_count=3,
+            final_pass_count=3,
+            total_tests=3,
+            output_dir="outputs/two-sum/run_1",
+        )
+    )
+    storage.record_scorecard(
+        run_id="run_1",
+        slug="two-sum",
+        solver_id="solver-baseline",
+        is_winner=True,
+        scorecard=ScoreCard(correctness=90, efficiency=91, robustness=92, readability=93, total=91.5),
+        vote=VoteResult(
+            correctness_score=90,
+            complexity_score=90,
+            reviewer_risk_score=90,
+            concise_score=90,
+            stability_score=90,
+            total_score=90,
+            tie_break_pass_count=3,
+            tie_break_efficiency=90,
+            tie_break_code_len=120,
+        ),
+        pass_count=3,
+        total_tests=3,
+    )
+
+    service = ToolExecutionService.from_config(settings=settings)
+    memories = service.retrieve_memories("two sum", top_k=1)
+    runs = service.list_runs(limit=1)
+    trend = service.score_trend(limit=1)
+
+    assert len(memories) == 1
+    assert len(runs) == 1
+    assert len(trend) == 1

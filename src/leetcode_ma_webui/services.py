@@ -4,17 +4,14 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from activity_log import create_component_event_logger, setup_application_logger
 from leetcode_core.submit import (
     build_confirm_token,
-    check_leetcode_cn_submission,
     extract_csrf_from_cookie,
-    prepare_submission_from_output,
-    submit_leetcode_cn_solution,
 )
-from leetcode_core.sync import fetch_normalize_and_cache
 from leetcode_multi_agent.config import Settings, load_settings
 from leetcode_multi_agent.orchestrator import MultiAgentOrchestrator, ProblemRunSummary
+from tool_executor import ToolExecutionService
+from tool_executor.model import ToolRuntimeContext
 
 
 def _to_optional_int(value: Any) -> int | None:
@@ -81,13 +78,8 @@ def _summary_to_dict(summary: ProblemRunSummary) -> dict[str, Any]:
     return asdict(summary)
 
 
-def _core_event_logger(settings: Settings):
-    app_logger = setup_application_logger(settings, logger_namespace="leetcode_ma_webui")
-    return create_component_event_logger(
-        settings=settings,
-        app_logger=app_logger,
-        component="leetcode_core",
-    )
+def _tool_service(settings: Settings) -> ToolExecutionService:
+    return ToolExecutionService.from_config(settings=settings)
 
 
 def run_problem(payload: dict[str, Any]) -> dict[str, Any]:
@@ -161,14 +153,14 @@ def run_all(payload: dict[str, Any]) -> dict[str, Any]:
 
 def list_runs(limit: int = 20) -> list[dict[str, Any]]:
     settings = load_settings()
-    orchestrator = MultiAgentOrchestrator(settings)
-    return orchestrator.storage.list_recent_runs(limit=max(1, int(limit)))
+    service = _tool_service(settings)
+    return service.list_runs(limit=max(1, int(limit)))
 
 
 def score_trend(limit: int = 30) -> list[dict[str, Any]]:
     settings = load_settings()
-    orchestrator = MultiAgentOrchestrator(settings)
-    return orchestrator.storage.list_score_trend(limit=max(1, int(limit)))
+    service = _tool_service(settings)
+    return service.score_trend(limit=max(1, int(limit)))
 
 
 def fetch_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
@@ -186,24 +178,14 @@ def fetch_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = float(payload.get("timeout", 30.0))
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
-    core_logger = _core_event_logger(settings)
-    result = fetch_normalize_and_cache(
+    service = _tool_service(settings)
+    return service.fetch_leetcode_problem(
         url_or_slug=url,
         cache_dir=cache_dir,
         refresh=bool(payload.get("refresh", False)),
         output_path=output,
         timeout_seconds=timeout,
-        event_logger=core_logger,
     )
-
-    return {
-        "slug": result.slug,
-        "title": result.title,
-        "tests_count": result.tests_count,
-        "cache_hit": result.cache_hit,
-        "raw_path": str(result.raw_path),
-        "normalized_path": str(result.normalized_path),
-    }
 
 
 def prepare_submit(payload: dict[str, Any]) -> dict[str, Any]:
@@ -215,16 +197,13 @@ def prepare_submit(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
-    core_logger = _core_event_logger(settings)
-
-    prepared = prepare_submission_from_output(
+    service = _tool_service(settings)
+    return service.prepare_submission(
         output_dir=Path(output_dir_raw),
         url_or_slug=str(payload.get("url_or_slug", "")).strip() or None,
         lang=str(payload.get("lang", "python3")).strip() or "python3",
         timeout_seconds=timeout,
-        event_logger=core_logger,
     )
-    return prepared.to_dict()
 
 
 def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
@@ -263,17 +242,21 @@ def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
-    core_logger = _core_event_logger(settings)
-
-    return submit_leetcode_cn_solution(
+    service = _tool_service(settings)
+    submit_context = ToolRuntimeContext(
+        settings=settings,
+        approved_tools={"submit_solution"},
+    )
+    return service.submit_solution(
         slug=slug,
         question_id=question_id,
         typed_code=typed_code,
+        confirm=True,
         lang=lang,
         cookie=cookie,
         csrf_token=csrf,
         timeout_seconds=timeout,
-        event_logger=core_logger,
+        context=submit_context,
     )
 
 
@@ -296,13 +279,11 @@ def submission_status(payload: dict[str, Any]) -> dict[str, Any]:
     timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
-    core_logger = _core_event_logger(settings)
-
-    return check_leetcode_cn_submission(
+    service = _tool_service(settings)
+    return service.check_submission_status(
         slug=slug,
         submission_id=submission_id,
         cookie=cookie,
         csrf_token=csrf,
         timeout_seconds=timeout,
-        event_logger=core_logger,
     )
