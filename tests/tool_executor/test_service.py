@@ -40,8 +40,8 @@ def test_service_can_invoke_default_registered_tool(tmp_path: Path) -> None:
 def test_service_approval_required_tool_denied_by_default() -> None:
     service = ToolExecutionService.from_config()
     result = service.invoke(
-        tool_name="submit_solution",
-        arguments={"confirm": True, "slug": "two-sum", "question_id": "1", "typed_code": "pass"},
+        tool_name="shell_write_file",
+        arguments={"path": "tmp.txt", "content": "x"},
         context=ToolRuntimeContext(),
     )
     assert result.success is False
@@ -117,3 +117,26 @@ def test_service_storage_wrappers(tmp_path: Path) -> None:
     assert len(memories) == 1
     assert len(runs) == 1
     assert len(trend) == 1
+
+
+def test_service_shell_wrappers(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    service = ToolExecutionService.from_config(settings=settings)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / "hello.txt").write_text("hello", encoding="utf-8")
+
+    listed = service.shell_list_directory(path=".", workspace_root=workspace)
+    read = service.shell_read_file(path="hello.txt", workspace_root=workspace)
+    written = service.shell_write_file(
+        path="out.txt",
+        content="done",
+        workspace_root=workspace,
+        context=ToolRuntimeContext(settings=settings, approved_tools={"shell_write_file"}),
+    )
+    env_info = service.shell_environment_info(env_keys=["HOME"], workspace_root=workspace)
+
+    assert listed["entries_count"] >= 1
+    assert "hello" in read["content"]
+    assert written["bytes_written"] == 4
+    assert "python_version" in env_info["outputs"]

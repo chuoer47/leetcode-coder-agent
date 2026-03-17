@@ -200,3 +200,50 @@ def test_fetch_prepare_submit_status_adapters(monkeypatch, tmp_path: Path) -> No
     assert prepared["confirm_token"] == "token"
     assert submitted["submission_id"] == "123"
     assert status["state"] == "SUCCESS"
+
+
+def test_shell_adapters(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    context = ToolRuntimeContext(settings=settings, allow_mutation=True)
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir(parents=True, exist_ok=True)
+    source = workspace / "a.txt"
+    source.write_text("hello\nworld\n", encoding="utf-8")
+
+    listed = adapters.shell_list_directory(
+        {
+            "workspace_root": str(workspace),
+            "path": ".",
+        },
+        context,
+    )
+    read = adapters.shell_read_file(
+        {
+            "workspace_root": str(workspace),
+            "path": "a.txt",
+            "start_line": 1,
+            "end_line": 1,
+        },
+        context,
+    )
+    written = adapters.shell_write_file(
+        {
+            "workspace_root": str(workspace),
+            "path": "b.txt",
+            "content": "done",
+        },
+        context,
+    )
+    env_info = adapters.shell_environment_info(
+        {
+            "workspace_root": str(workspace),
+            "env_keys": ["HOME"],
+        },
+        context,
+    )
+
+    assert listed["entries_count"] >= 1
+    assert read["content"].strip() == "hello"
+    assert written["bytes_written"] == 4
+    assert "python_version" in env_info["outputs"]

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import leetcode_ma_webui.services as services
 from leetcode_multi_agent.model import Settings
+from leetcode_multi_agent.model.problem_run_summary import ProblemRunSummary
 
 
 class _FakeToolService:
@@ -20,11 +21,17 @@ class _FakeToolService:
 
     def fetch_leetcode_problem(self, **kwargs):
         self.calls.append(("fetch_leetcode_problem", kwargs))
-        return {"slug": "two-sum", "tests_count": 3}
+        return {"slug": "two-sum", "tests_count": 3, "normalized_path": "data/leetcode/normalized/two-sum.json"}
 
     def prepare_submission(self, **kwargs):
         self.calls.append(("prepare_submission", kwargs))
-        return {"confirm_token": "token", "slug": "two-sum"}
+        return {
+            "confirm_token": "token",
+            "slug": "two-sum",
+            "question_id": "1",
+            "typed_code": "class Solution: pass",
+            "lang": "python3",
+        }
 
     def submit_solution(self, **kwargs):
         self.calls.append(("submit_solution", kwargs))
@@ -32,7 +39,7 @@ class _FakeToolService:
 
     def check_submission_status(self, **kwargs):
         self.calls.append(("check_submission_status", kwargs))
-        return {"state": "SUCCESS"}
+        return {"state": "SUCCESS", "finished": True, "status_msg": "Accepted", "compare_result": "100.00%"}
 
 
 def _settings() -> Settings:
@@ -67,7 +74,7 @@ def test_services_readonly_calls_use_tool_executor(monkeypatch, tmp_path: Path) 
     assert names == ["list_runs", "score_trend", "fetch_leetcode_problem"]
 
 
-def test_submit_uses_tool_executor_with_approval_context(monkeypatch) -> None:
+def test_submit_uses_tool_executor_auto_mode(monkeypatch) -> None:
     fake = _FakeToolService()
     monkeypatch.setattr(services, "_tool_service", lambda _settings: fake)
     monkeypatch.setattr(services, "load_settings", lambda *args, **kwargs: _settings())
@@ -75,18 +82,11 @@ def test_submit_uses_tool_executor_with_approval_context(monkeypatch) -> None:
     prepared = services.prepare_submit({"output_dir": "outputs/two-sum/demo"})
     assert prepared["confirm_token"] == "token"
 
-    confirm_token = services.build_confirm_token(
-        slug="two-sum",
-        question_id="1",
-        typed_code="class Solution: pass",
-    )
     submitted = services.submit_leetcode(
         {
-            "confirm": True,
             "slug": "two-sum",
             "question_id": "1",
             "typed_code": "class Solution: pass",
-            "confirm_token": confirm_token,
             "lang": "python3",
         }
     )
@@ -96,5 +96,58 @@ def test_submit_uses_tool_executor_with_approval_context(monkeypatch) -> None:
     assert status["state"] == "SUCCESS"
 
     submit_call = [item for item in fake.calls if item[0] == "submit_solution"][0][1]
-    submit_context = submit_call["context"]
-    assert "submit_solution" in submit_context.approved_tools
+    assert submit_call["slug"] == "two-sum"
+
+
+def test_run_leetcode_fetch_then_run(monkeypatch, tmp_path: Path) -> None:
+    fake = _FakeToolService()
+    monkeypatch.setattr(services, "_tool_service", lambda _settings: fake)
+    monkeypatch.setattr(services, "load_settings", lambda *args, **kwargs: _settings())
+
+    class _FakeOrchestrator:
+        def __init__(self, _settings) -> None:
+            pass
+
+        def run_problem(self, problem_path: Path) -> ProblemRunSummary:
+            assert str(problem_path).endswith("two-sum.json")
+            return ProblemRunSummary(
+                run_id="r1",
+                slug="two-sum",
+                title="两数之和",
+                backend="openai",
+                model="qwen",
+                solver_passed=True,
+                final_passed=True,
+                solver_pass_count=3,
+                final_pass_count=3,
+                total_tests=3,
+                output_dir="outputs/two-sum/r1",
+                winner_solver_id="solver-baseline",
+                candidates_count=3,
+                winner_vote_total=90.0,
+            )
+
+    monkeypatch.setattr(services, "MultiAgentOrchestrator", _FakeOrchestrator)
+
+    result = services.run_leetcode({"url": "two-sum", "cache_dir": str(tmp_path / "cache")})
+    assert result["fetch"]["slug"] == "two-sum"
+    assert result["summary"]["slug"] == "two-sum"
+
+
+def test_submit_leetcode_auto(monkeypatch) -> None:
+    fake = _FakeToolService()
+    monkeypatch.setattr(services, "_tool_service", lambda _settings: fake)
+    monkeypatch.setattr(services, "load_settings", lambda *args, **kwargs: _settings())
+
+    result = services.submit_leetcode_auto(
+        {
+            "output_dir": "outputs/two-sum/demo",
+            "url_or_slug": "two-sum",
+            "wait": True,
+            "max_polls": 1,
+        }
+    )
+
+    assert result["prepared"]["slug"] == "two-sum"
+    assert result["submitted"]["submission_id"] == "123"
+    assert result["status"]["state"] == "SUCCESS"

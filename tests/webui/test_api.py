@@ -32,7 +32,7 @@ def test_health_api() -> None:
     assert resp.status_code == 200
     payload = resp.get_json()
     assert payload["ok"] is True
-    assert payload["data"]["schema_version"] == "v1"
+    assert payload["data"]["schema_version"] == "v2"
 
 
 def test_run_api_success(monkeypatch) -> None:
@@ -111,6 +111,24 @@ def test_run_all_api_success(monkeypatch) -> None:
     payload = resp.get_json()
     assert payload["ok"] is True
     assert payload["data"]["total"] == 2
+
+
+def test_run_leetcode_api(monkeypatch) -> None:
+    client = _make_client()
+
+    def fake_run_leetcode(payload):
+        assert payload["url"] == "two-sum"
+        return {
+            "fetch": {"slug": "two-sum", "normalized_path": "data/leetcode/normalized/two-sum.json"},
+            "summary": {"slug": "two-sum", "final_passed": True},
+        }
+
+    monkeypatch.setattr(api_module.services, "run_leetcode", fake_run_leetcode)
+    resp = client.post("/api/run-leetcode", json={"url": "two-sum"})
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["ok"] is True
+    assert payload["data"]["summary"]["slug"] == "two-sum"
 
 
 def test_list_runs_and_score_trend(monkeypatch) -> None:
@@ -195,9 +213,9 @@ def test_submit_leetcode_api(monkeypatch) -> None:
     client = _make_client()
 
     def fake_submit(payload):
-        assert payload["confirm"] is True
+        assert "confirm" not in payload
         return {
-            "schema_version": "v1",
+            "schema_version": "v2",
             "slug": "two-sum",
             "question_id": "1",
             "submission_id": "123",
@@ -211,14 +229,34 @@ def test_submit_leetcode_api(monkeypatch) -> None:
             "slug": "two-sum",
             "question_id": "1",
             "typed_code": "class Solution: pass",
-            "confirm_token": "abc",
-            "confirm": True,
         },
     )
     assert resp.status_code == 200
     payload = resp.get_json()
     assert payload["ok"] is True
     assert payload["data"]["submission_id"] == "123"
+
+
+def test_submit_leetcode_auto_api(monkeypatch) -> None:
+    client = _make_client()
+
+    def fake_submit_auto(payload):
+        assert payload["output_dir"] == "outputs/two-sum/demo"
+        return {
+            "prepared": {"slug": "two-sum"},
+            "submitted": {"submission_id": "123"},
+            "status": {"state": "SUCCESS"},
+        }
+
+    monkeypatch.setattr(api_module.services, "submit_leetcode_auto", fake_submit_auto)
+    resp = client.post(
+        "/api/submit-leetcode-auto",
+        json={"output_dir": "outputs/two-sum/demo", "wait": True},
+    )
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["ok"] is True
+    assert payload["data"]["submitted"]["submission_id"] == "123"
 
 
 def test_submission_status_api(monkeypatch) -> None:

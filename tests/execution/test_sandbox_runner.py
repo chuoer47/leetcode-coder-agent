@@ -9,6 +9,7 @@ from execution.sandbox_runner import (
     build_command,
     policy_from_settings,
     resolve_backend,
+    run_command,
     run_python_file,
 )
 from execution.policy import SandboxPolicy
@@ -135,3 +136,15 @@ def test_run_python_file_process_timeout(tmp_path: Path) -> None:
     assert result.backend == "process"
     assert result.timed_out is True
     assert result.returncode == 124
+
+
+def test_run_command_process_success(tmp_path: Path) -> None:
+    result = run_command(
+        command=["pwd"],
+        timeout_seconds=2.0,
+        settings=_DummySettings(),
+        cwd=tmp_path,
+    )
+    assert result.backend == "process"
+    assert result.returncode == 0
+    assert str(tmp_path) in result.stdout.strip()
