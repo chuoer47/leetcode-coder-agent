@@ -1,0 +1,87 @@
+# mini_codex4lc 运行接口契约（v2）
+
+## 1. 输入
+
+命令：
+
+```bash
+leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <id>]
+```
+
+题目文件需满足 `Problem` 结构（与 `leetcode_multi_agent` 保持一致）：
+
+- `slug`
+- `title`
+- `description`
+- `function_name`
+- `signature`
+- `constraints`
+- `tests`
+
+## 2. 运行流程
+
+1. `load_problem`
+2. （可选）`retrieve_memories`
+3. Planner 生成 `PlanResult`
+4. ReAct 循环：
+   - 产出 `tool_call` 或 `final_answer`
+   - `tool_call` 走 `ToolExecutionService.invoke`
+   - 记录 `ReactTraceEntry`
+5. 若无 `final_answer`，尝试回退 `candidate_code`
+6. 执行最终 `run_solution_tests`
+7. 落盘产物并输出 `SingleRunSummary`
+
+## 3. ReAct 工具调用约束
+
+当前允许工具：
+
+- `run_solution_tests`
+- `retrieve_memories`
+
+不在白名单内的工具会被拒绝，并记入 trace（`status=error`，`error_type=ToolNotAllowed`）。
+
+## 4. 协议版本
+
+- prompt payload / run summary 使用 `schema_version=v2`
+- 解析器兼容 `v1` 与 `v2` 输入（便于迁移）
+
+## 5. 关键数据结构
+
+- `PlanResult`
+  - `objective`
+  - `done_definition`
+  - `steps[]`
+- `ActionDecision`
+  - `action_type`
+  - `thought`
+  - `tool_name/tool_arguments`（当 `tool_call`）
+  - `final_code`（当 `final_answer`）
+- `ReactTraceEntry`
+  - `turn_index`
+  - `action_type`
+  - `tool_name`
+  - `observation_summary`
+  - `status`
+- `SingleRunSummary`
+  - `final_passed`
+  - `final_pass_count/total_tests`
+  - `steps_taken/tool_calls/tool_errors`
+  - `stopped_reason`
+
+## 6. 停止条件
+
+- `final_answer`：正常结束
+- `max_steps_reached`：达到最大轮次
+- `max_tool_errors_exceeded`：工具错误次数超阈值
+- `fallback_candidate_code`：无 final_answer，但存在 candidate_code
+
+## 7. 环境变量（新增）
+
+- `LMA_MINI_CODEX4LC_PROMPT_PROFILE`
+- `LMA_MINI_CODEX4LC_PROMPT_CONFIG_PATH`
+- `LMA_MINI_CODEX4LC_MAX_STEPS`
+- `LMA_MINI_CODEX4LC_MAX_TOOL_ERRORS`
+- `LMA_MINI_CODEX4LC_OBSERVATION_WINDOW`
+- `LMA_MINI_CODEX4LC_OBSERVATION_PREVIEW_CHARS`
+- `LMA_MINI_CODEX4LC_ENABLE_MEMORY_RETRIEVAL`
+- `LMA_MINI_CODEX4LC_MEMORY_TOP_K`

@@ -278,6 +278,27 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 
 - `32 passed, 1 warning`
 
+## 13) mini_codex4lc 单 Agent MVP（v2）
+
+日期：2026-03-17
+
+本轮测试范围（按“仅测试修改相关代码”执行）：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc
+```
+
+结果：
+
+- `9 passed`
+
+覆盖点：
+
+- Planner/ReAct 协议解析
+- Prompt 配置加载
+- Runner 主流程与产物落盘
+- CLI 入口调用与输出
+
 说明：
 
 - Warning 为 pytest 对 dataclass `TestCase` 的收集提示，不影响功能。

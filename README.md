@@ -33,6 +33,9 @@
   - 使用 OpenAI 兼容接口接入本地 Ollama（Qwen 可用）。
   - 不包含 stub 降级路径，LLM 调用异常会直接抛出。
   - 支持 `串行/并行` LLM 调用开关，默认串行。
+- 单 Agent MVP：
+  - 新增 `mini_codex4lc`（`Planner + ReAct + Tool Executor`）。
+  - 用于验证类 Codex 的单 Agent 工具调用闭环。
 
 ## `src` 项目结构
 
@@ -41,6 +44,7 @@
 - `src/leetcode_core/`：LeetCode 业务核心（拉题、归一化、半自动提交）。
 - `src/leetcode_multi_agent/`：核心业务包（多 Agent 编排、评分、RAG、存储、CLI）。
 - `src/leetcode_ma_webui/`：Web UI 包（Flask API + 原生前端页面）。
+- `src/mini_codex4lc/`：单 Agent MVP 包（Planner/ReAct/工具路由）。
 
 依赖方向：
 
@@ -93,7 +97,13 @@ leetcode-ma run --problem examples/problems/two_sum.json --backend openai
 leetcode-ma run-all --problems-dir examples/problems --backend openai
 ```
 
-7. 启动 Web 控制台。
+7. 运行单 Agent MVP。
+
+```bash
+leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
+```
+
+8. 启动 Web 控制台。
 
 ```bash
 leetcode-ma-web --host 127.0.0.1 --port 17890

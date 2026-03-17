@@ -1,6 +1,6 @@
 # 文档总览
 
-当前文档按项目拆分为六个主目录：
+当前文档按项目拆分为七个主目录：
 
 - `docs/leetcode_multi_agent/`：核心业务文档（编排、Agent、协议、使用）
 - `docs/execution/`：执行与沙盒文档（`ExecutionService`、Runner、Sandbox）
@@ -8,6 +8,7 @@
 - `docs/leetcode_core/`：LeetCode 核心业务文档（拉题、归一化、提交流程）
 - `docs/activity_log/`：通用日志项目文档（结构化日志、SQLite 存储）
 - `docs/tool_executor/`：工具执行器文档（注册、路由、执行编排、v2 协议）
+- `docs/mini_codex4lc/`：单 Agent MVP 文档（Planner + ReAct + Tool Executor）
 
 补充说明：
 

@@ -31,6 +31,7 @@ cp .env.example .env
   - `src/leetcode_multi_agent/model/`：统一 dataclass 模型目录（一类一文件）。
   - `src/leetcode_multi_agent/prompts/`：提示词目录（`.md` 模板 + `config.json`）。
 - `src/leetcode_ma_webui/`：Web API 与前端静态页面。
+- `src/mini_codex4lc/`：单 Agent MVP（Planner + ReAct + Tool Executor）。
 
 ### 2.1 本地 Ollama（OpenAI 兼容）必填
 
@@ -92,6 +93,17 @@ cp .env.example .env
 - 可选环境变量：
   - `LMA_PROMPT_PROFILE`：切换提示词 profile
   - `LMA_PROMPT_CONFIG_PATH`：指定外部提示词配置文件
+
+### 2.7.1 mini_codex4lc 配置
+
+- `LMA_MINI_CODEX4LC_PROMPT_PROFILE`
+- `LMA_MINI_CODEX4LC_PROMPT_CONFIG_PATH`
+- `LMA_MINI_CODEX4LC_MAX_STEPS`
+- `LMA_MINI_CODEX4LC_MAX_TOOL_ERRORS`
+- `LMA_MINI_CODEX4LC_OBSERVATION_WINDOW`
+- `LMA_MINI_CODEX4LC_OBSERVATION_PREVIEW_CHARS`
+- `LMA_MINI_CODEX4LC_ENABLE_MEMORY_RETRIEVAL`
+- `LMA_MINI_CODEX4LC_MEMORY_TOP_K`
 
 ### 2.8 LeetCode 半自动提交配置（leetcode.cn）
 
@@ -239,6 +251,19 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 
 - 该流程不会自动跳过人工确认。
 - 若 Cookie/CSRF 无效，提交接口会返回错误并终止。
+
+### 3.12 单 Agent MVP（mini_codex4lc）
+
+```bash
+leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
+```
+
+常用可选参数：
+
+- `--max-steps`
+- `--max-tool-errors`
+- `--memory-top-k`
+- `--disable-memory`
 
 ## 4. 输出工件说明
 

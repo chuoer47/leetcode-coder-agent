@@ -1,5 +1,53 @@
 # 开发日志
 
+## 2026-03-17（v2：mini_codex4lc 单 Agent MVP）
+
+### 阶段目标
+
+- 落地独立单 Agent 运行时：`Planner + ReAct + Tool Executor`。
+- 模块独立为 `src/mini_codex4lc/`，避免与现有多 Agent 主流程杂糅。
+- 保留后续扩容接口（RAG、更多工具、自动回归基准）。
+
+### 本次完成内容
+
+1. 核心运行时
+- 新增 `MiniCodexRunner`，完整实现：
+  - `load_problem`
+  - 可选记忆检索
+  - Planner 规划
+  - ReAct 工具循环
+  - 最终代码评测
+  - 产物落盘
+- 工具调用统一走 `ToolExecutionService`（通过 `ToolGateway` 封装）。
+
+2. 协议与提示词
+- 新增 `protocol.py`，解析 Planner/ReAct JSON 协议。
+- 新增提示词目录：
+  - `prompts/config.json`
+  - `templates/planner_system.md`
+  - `templates/react_system.md`
+- 支持环境变量切换 prompt profile 与配置文件。
+
+3. 命令与配置
+- 新增 CLI 入口：`leetcode-ma-mini`。
+- `Settings/load_settings` 新增 `mini_codex4lc` 专属配置项（步数、工具错误阈值、观察窗口、记忆开关等）。
+- `pyproject.toml` 增加脚本与 prompts package-data。
+
+4. 测试
+- 新增 `tests/mini_codex4lc/`：
+  - `test_protocol.py`
+  - `test_prompts_loader.py`
+  - `test_runner.py`
+  - `test_cli.py`
+- 结果：`9 passed`（仅运行本次改动相关测试）。
+
+5. 文档
+- 新增 `docs/mini_codex4lc/`：
+  - `README.md`
+  - `runtime_contract.md`
+  - `prompt_contract.md`
+- 更新文档索引：`docs/README.md`、`docs/SRC_MAP.md`。
+
 ## 2026-03-10（第一阶段）
 
 ### 阶段目标

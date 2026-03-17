@@ -98,6 +98,7 @@
 - `tests/pipeline/` <-> `src/leetcode_multi_agent/orchestrator.py`
 - `tests/webui/` <-> `src/leetcode_ma_webui/`
 - `tests/tool_executor/` <-> `src/tool_executor/`
+- `tests/mini_codex4lc/` <-> `src/mini_codex4lc/`
 
 ## 7. `src/tool_executor/`
 
@@ -118,3 +119,24 @@
 
 - `docs/tool_executor/README.md`
 - `docs/tool_executor/tool_executor_contract.md`
+
+## 8. `src/mini_codex4lc/`
+
+职责：单 Agent MVP（`Planner + ReAct + Tool Executor`）。
+
+关键文件：
+
+- `runner.py`：主流程编排
+- `planner_agent.py`：规划阶段
+- `react_agent.py`：ReAct 决策
+- `gateway.py`：工具调用网关（复用 `tool_executor`）
+- `protocol.py`：JSON 协议解析
+- `prompts/`：提示词配置与模板
+- `model/`：运行态 dataclass 模型
+- `cli.py`：命令行入口
+
+对应文档：
+
+- `docs/mini_codex4lc/README.md`
+- `docs/mini_codex4lc/runtime_contract.md`
+- `docs/mini_codex4lc/prompt_contract.md`
