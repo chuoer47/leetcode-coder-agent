@@ -16,6 +16,14 @@ class Settings:
     api_max_retries: int = 1
     prompt_profile: str = "default"
     prompt_config_path: str = ""
+    mini_codex4lc_prompt_profile: str = "default"
+    mini_codex4lc_prompt_config_path: str = ""
+    mini_codex4lc_max_steps: int = 8
+    mini_codex4lc_max_tool_errors: int = 2
+    mini_codex4lc_observation_window: int = 8
+    mini_codex4lc_observation_preview_chars: int = 260
+    mini_codex4lc_enable_memory_retrieval: bool = True
+    mini_codex4lc_memory_top_k: int = 3
     solver_profiles: list[str] | tuple[str, ...] = ("baseline", "optimized", "conservative")
     max_solver_workers: int = 3
     serial_llm_calls: bool = True
