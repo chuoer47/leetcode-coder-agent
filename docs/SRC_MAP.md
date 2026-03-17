@@ -97,3 +97,24 @@
 - `tests/leetcode_core/` <-> `src/leetcode_core/`
 - `tests/pipeline/` <-> `src/leetcode_multi_agent/orchestrator.py`
 - `tests/webui/` <-> `src/leetcode_ma_webui/`
+- `tests/tool_executor/` <-> `src/tool_executor/`
+
+## 7. `src/tool_executor/`
+
+职责：统一 Tool 执行基础设施（配置注册、路由、执行编排）。
+
+关键文件：
+
+- `model/`：Tool 调用协议模型（v2）
+- `registry.py`：工具注册与索引
+- `router.py`：工具调用路由
+- `executor.py`：审批/沙箱/重试/降级编排
+- `loader.py`：配置文件加载注册
+- `adapters.py`：现有工具适配
+- `config/tools.v2.json`：默认工具注册配置
+- `service.py`：面向 Agent 的调用入口
+
+对应文档：
+
+- `docs/tool_executor/README.md`
+- `docs/tool_executor/tool_executor_contract.md`

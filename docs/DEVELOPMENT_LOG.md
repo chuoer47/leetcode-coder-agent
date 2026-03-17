@@ -801,3 +801,40 @@
   - `reassess` prompt 体积：`8696`
   - `score` prompt 体积：`6853`（旧版曾达到 `114025399`）
   - 默认开启 ScoreAgent 也可完整运行结束。
+
+## 2026-03-17（v2 启动：Tool Executor 独立项目）
+
+### 阶段目标
+
+- 以 `v1.0.0` 作为第一阶段完成里程碑。
+- 新增独立 `src/tool_executor/` 项目，面向 Agent 提供统一工具调用层。
+- 采用配置驱动注册，并接入现有工具能力。
+
+### 完成内容
+
+1. 版本里程碑
+- 新增 Git Tag：`v1.0.0`
+
+2. Tool Executor 核心能力（v2）
+- 新增 `model/registry/router/executor/loader`：
+  - 配置注册（`tools.v2.json`）
+  - 调用路由（支持 `name` / `builtin:name` / `builtin.name`）
+  - 执行编排（审批、沙箱选择、重试、降级）
+- 新增 `ToolExecutionService` 作为对外调用入口。
+
+3. 现有工具接入
+- 新增 `src/tool_executor/adapters.py`，接入：
+  - 题目加载与执行：`load_problem`、`run_solution_tests`、`run_test_generator`
+  - 数据检索：`retrieve_memories`、`list_runs`、`score_trend`
+  - LeetCode 能力：`fetch_leetcode_problem`、`prepare_submission`、`submit_solution`、`check_submission_status`
+- `submit_solution` 在配置层设置 `approval_required=true`。
+
+4. 文档与协议
+- 新增 `docs/tool_executor/README.md`
+- 新增 `docs/tool_executor/tool_executor_contract.md`
+- 版本策略更新为：`v1` 冻结、后续新增协议按 `v2`。
+
+### 测试
+
+- `tests/tool_executor/`：`20 passed`
+- 按中粒度提交：核心框架、工具接入、文档三阶段分别提交

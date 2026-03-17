@@ -342,3 +342,24 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 
 - Warning 为 pytest 对 dataclass 命名（`Test*`）的收集提示，不影响功能。
 - 日志数据库默认路径：`data/logs/events.db`。
+
+## 16) Tool Executor（v2）
+
+日期：2026-03-17
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest tests/tool_executor -q
+```
+
+结果：
+
+- `20 passed`
+
+覆盖点：
+
+- `registry/router/executor/loader` 核心能力
+- `tools.v2.json` 默认配置加载
+- 现有工具适配器（执行、存储、LeetCode 接口）
+- `ToolExecutionService` 默认调用链路

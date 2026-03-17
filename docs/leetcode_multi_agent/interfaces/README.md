@@ -4,7 +4,7 @@
 
 ## 本目录文档
 
-- `versioning.md`：协议版本策略（当前冻结 `v1`）
+- `versioning.md`：协议版本策略（`v1` 冻结基线，新增协议按 `v2`）
 - `agent_protocol.md`：各 Agent 输入/输出协议
 - `reviewer_test_loop.md`：Reviewer/TestAgent 闭环状态机
 - `scoring_contract.md`：规则评分、ScoreAgent、融合协议
@@ -22,7 +22,7 @@
 ## 约束
 
 1. 所有协议对象必须包含 `schema_version`。
-2. `v1` 字段已冻结，新增字段仅允许向后兼容追加。
+2. `v1` 字段已冻结；`v2` 允许向后兼容追加字段。
 
 协议解析错误类型（实现层）：
 
