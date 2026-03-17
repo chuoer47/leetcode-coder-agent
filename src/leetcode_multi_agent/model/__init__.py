@@ -4,6 +4,8 @@ from .note_payload import NotePayload
 from .note_result import NoteResult
 from .problem import Problem
 from .problem_run_summary import ProblemRunSummary
+from .reassess_failed_case_summary import ReassessFailedCaseSummary
+from .reassess_run_summary import ReassessRunSummary
 from .retrieved_memory import RetrievedMemory
 from .review_result import ReviewResult
 from .run_record import RunRecord
@@ -27,6 +29,8 @@ __all__ = [
     "NoteResult",
     "Problem",
     "ProblemRunSummary",
+    "ReassessFailedCaseSummary",
+    "ReassessRunSummary",
     "RetrievedMemory",
     "ReviewResult",
     "RunRecord",

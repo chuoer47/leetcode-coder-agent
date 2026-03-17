@@ -9,6 +9,17 @@ def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
 
+def _normalize_risk_level(raw_value: object, risk_score: float) -> str:
+    value = str(raw_value).strip().lower()
+    if value in {"low", "medium", "high"}:
+        return value
+    if risk_score >= 70:
+        return "high"
+    if risk_score <= 30:
+        return "low"
+    return "medium"
+
+
 def parse_review_response(response: dict, default_action: str) -> ReviewResult:
     _ = coerce_schema_version(response)
 
@@ -29,12 +40,9 @@ def parse_review_response(response: dict, default_action: str) -> ReviewResult:
     if improved_code is not None:
         improved_code = str(improved_code)
 
-    risk_level = str(response.get("risk_level", "")).strip().lower()
-    if risk_level not in {"low", "medium", "high"}:
-        raise ProtocolSemanticError(f"Reviewer risk_level 字段非法: {risk_level!r}")
-
     risk_score = float(response.get("risk_score", 50.0))
     risk_score = _clamp(risk_score, 0.0, 100.0)
+    risk_level = _normalize_risk_level(response.get("risk_level", ""), risk_score=risk_score)
 
     risk_tags_raw = response.get("risk_tags", [])
     if not isinstance(risk_tags_raw, list):

@@ -140,6 +140,22 @@ def test_reviewer_review_contract() -> None:
     assert review.next_action == "stop"
 
 
+def test_reviewer_review_contract_fallback_risk_level() -> None:
+    resp = {
+        "schema_version": "v1",
+        "decision": "accept",
+        "rationale": "ok",
+        "issues": [],
+        "improved_code": None,
+        "risk_level": "",
+        "risk_score": 82,
+        "risk_tags": ["x"],
+        "next_action": "stop",
+    }
+    review = parse_review_response(resp, default_action="stop")
+    assert review.risk_level == "high"
+
+
 def test_reviewer_test_request_invalid_semantic() -> None:
     with pytest.raises(ProtocolSemanticError):
         parse_test_request_response(

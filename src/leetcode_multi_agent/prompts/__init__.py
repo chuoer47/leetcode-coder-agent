@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from ..aop import compact_reviewer_reassess_payload, with_payload_interceptors
 from ..model import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
 from ..protocols import with_schema_version
 from .loader import PromptConfigError, load_prompt, load_prompt_bundle, reload_prompts
@@ -73,16 +74,35 @@ def build_reviewer_reassess_prompt(
     request: TestGenerationRequest,
 ) -> str:
     payload = with_schema_version(
-        {
-            "problem": problem.to_prompt_payload(),
-            "draft": draft.to_dict(),
-            "review_before": review_before.to_dict(),
-            "base_run": base_run.to_dict(),
-            "ext_run": ext_run.to_dict(),
-            "test_request": request.to_dict(),
-        }
+        _build_reviewer_reassess_payload(
+            problem=problem,
+            draft=draft,
+            review_before=review_before,
+            base_run=base_run,
+            ext_run=ext_run,
+            request=request,
+        )
     )
     return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+@with_payload_interceptors(compact_reviewer_reassess_payload)
+def _build_reviewer_reassess_payload(
+    problem: Problem,
+    draft: SolutionDraft,
+    review_before: ReviewResult,
+    base_run: RunResult,
+    ext_run: RunResult,
+    request: TestGenerationRequest,
+) -> dict[str, Any]:
+    return {
+        "problem": problem.to_prompt_payload(),
+        "draft": draft.to_dict(),
+        "review_before": review_before.to_dict(),
+        "base_run": base_run.to_dict(),
+        "ext_run": ext_run.to_dict(),
+        "test_request": request.to_dict(),
+    }
 
 
 def build_test_agent_user_prompt(
