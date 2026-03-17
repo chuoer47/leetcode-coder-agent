@@ -18,11 +18,13 @@ from .config import Settings
 from .llm import BaseLLMBackend, LLMError, OpenAICompatibleBackend
 from .model import (
     CandidateResult,
+    GeneratedTestBundle,
     NoteResult,
     Problem,
     ProblemRunSummary,
     RetrievedMemory,
     ReviewResult,
+    RunResult,
     RunRecord,
     ScoreAgentContext,
     ScoreAgentResult,
@@ -331,8 +333,9 @@ class MultiAgentOrchestrator:
         current_base_run,
         candidate_dir: Path,
         candidate_logger: EventLogger,
-    ) -> tuple[str, object, ReviewResult, list[TestRoundResult]]:
+    ) -> tuple[str, object, ReviewResult, list[TestRoundResult], list[str]]:
         test_rounds: list[TestRoundResult] = []
+        warnings: list[str] = []
         review = base_review
 
         for round_index in range(max(0, self.agent_settings.max_test_rounds)):
@@ -360,14 +363,54 @@ class MultiAgentOrchestrator:
                 break
 
             round_dir = candidate_dir / f"test_round_{round_index + 1}"
-            with round_logger.span("agent.test_agent.generate", agent="test_agent"):
-                bundle = self.test_agent.generate_tests(
-                    problem=problem,
-                    draft=draft,
-                    request=request,
-                    review=review,
-                    workdir=round_dir,
+            try:
+                with round_logger.span("agent.test_agent.generate", agent="test_agent"):
+                    bundle = self.test_agent.generate_tests(
+                        problem=problem,
+                        draft=draft,
+                        request=request,
+                        review=review,
+                        workdir=round_dir,
+                    )
+            except Exception as exc:
+                warning = f"round={round_no} test_generation_failed {type(exc).__name__}: {exc}"
+                warnings.append(warning)
+                bundle = GeneratedTestBundle(
+                    schema_version="v1",
+                    test_plan={
+                        "enabled": False,
+                        "reason": "test_generation_failed",
+                    },
+                    generator_script="",
+                    tests=[],
+                    warnings=[warning],
                 )
+                ext_run = RunResult(
+                    results=[],
+                    runtime_error=str(exc),
+                    runtime_error_type="test_generation_failed",
+                    elapsed_ms=0.0,
+                )
+                test_rounds.append(
+                    TestRoundResult(
+                        round_index=round_no,
+                        request=request,
+                        bundle=bundle,
+                        run_result=ext_run,
+                        review_after=review,
+                    )
+                )
+                round_logger.event(
+                    "test.round.end",
+                    level="WARNING",
+                    status="degraded",
+                    should_generate=True,
+                    reason="test_generation_failed",
+                    error_type=type(exc).__name__,
+                    error_msg=str(exc),
+                )
+                # 测试生成失败时，不中断整题流程，当前候选直接结束扩展测试闭环。
+                break
 
             with round_logger.span(
                 "test.exec.extended",
@@ -449,7 +492,7 @@ class MultiAgentOrchestrator:
             if review_after.next_action == "stop":
                 break
 
-        return current_code, current_base_run, review, test_rounds
+        return current_code, current_base_run, review, test_rounds, warnings
 
     def _run_candidate(
         self,
@@ -496,6 +539,7 @@ class MultiAgentOrchestrator:
             final_base_run,
             final_review,
             test_rounds,
+            test_loop_warnings,
         ) = self._run_test_loop(
             problem=problem,
             draft=draft,
@@ -537,14 +581,14 @@ class MultiAgentOrchestrator:
             rule_vote=rule_vote,
             score_agent_result=score_agent_result,
             test_rounds=test_rounds,
-            warnings=[],
+            warnings=test_loop_warnings,
         )
         candidate_logger.event(
             "candidate.end",
             status="ok",
             pass_count=result.final_run.passed_count,
             total_tests=result.final_run.total,
-            warnings=0,
+            warnings=len(result.warnings),
             vote_total=round(result.vote.total_score, 2),
         )
         return result
