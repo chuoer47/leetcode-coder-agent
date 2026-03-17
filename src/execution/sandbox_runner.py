@@ -73,10 +73,21 @@ def build_command(
 ) -> list[str]:
     script_abs = str(script_path.resolve())
     python_cmd = [sys.executable, script_abs, *args]
+    return build_exec_command(
+        backend=backend,
+        command=python_cmd,
+        timeout_seconds=timeout_seconds,
+        policy=policy,
+        cwd=cwd,
+    )
 
-    if backend == "process":
-        return python_cmd
 
+def _build_nsjail_prefix(
+    policy: SandboxPolicy,
+    *,
+    timeout_seconds: float,
+    cwd: Path,
+) -> list[str]:
     wall_time = max(1, int(math.ceil(timeout_seconds)))
     cpu_limit = max(1, wall_time)
 
@@ -118,9 +129,81 @@ def build_command(
         cmd.extend(["--chroot", "/"])
         if policy.disable_network:
             cmd.append("--iface_no_lo")
-
-    cmd.extend(["--", *python_cmd])
     return cmd
+
+
+def build_exec_command(
+    backend: str,
+    command: list[str],
+    timeout_seconds: float,
+    policy: SandboxPolicy,
+    cwd: Path,
+) -> list[str]:
+    if backend == "process":
+        return list(command)
+    return [
+        *_build_nsjail_prefix(policy, timeout_seconds=timeout_seconds, cwd=cwd),
+        "--",
+        *command,
+    ]
+
+
+def run_command(
+    command: list[str],
+    timeout_seconds: float = 8.0,
+    policy: SandboxPolicy | None = None,
+    settings: Any | None = None,
+    cwd: Path | None = None,
+    input_text: str | None = None,
+) -> SandboxExecResult:
+    if timeout_seconds <= 0:
+        raise ValueError("timeout_seconds must be > 0")
+    if not command:
+        raise ValueError("command 不能为空")
+
+    active_policy = policy or policy_from_settings(settings)
+    backend = resolve_backend(active_policy)
+    working_dir = (cwd or Path.cwd()).resolve()
+    run_cmd = build_exec_command(
+        backend=backend,
+        command=command,
+        timeout_seconds=timeout_seconds,
+        policy=active_policy,
+        cwd=working_dir,
+    )
+
+    started = time.perf_counter()
+    try:
+        proc = subprocess.run(
+            run_cmd,
+            text=True,
+            input=input_text,
+            capture_output=True,
+            timeout=timeout_seconds,
+            check=False,
+            cwd=working_dir,
+        )
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        return SandboxExecResult(
+            backend=backend,
+            command=run_cmd,
+            returncode=proc.returncode,
+            stdout=proc.stdout or "",
+            stderr=proc.stderr or "",
+            elapsed_ms=elapsed_ms,
+            timed_out=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        return SandboxExecResult(
+            backend=backend,
+            command=run_cmd,
+            returncode=124,
+            stdout=exc.stdout or "",
+            stderr=exc.stderr or "",
+            elapsed_ms=elapsed_ms,
+            timed_out=True,
+        )
 
 
 def run_python_file(

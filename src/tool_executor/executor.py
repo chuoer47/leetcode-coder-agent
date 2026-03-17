@@ -148,11 +148,15 @@ class ToolExecutor:
 
     @staticmethod
     def _resolve_sandbox(definition, context: ToolRuntimeContext) -> str:
-        if definition.readonly:
-            return "none"
         if context.sandbox_preference:
             return context.sandbox_preference
-        return definition.sandbox or "auto"
+        configured = str(definition.sandbox or "").strip().lower()
+        if definition.readonly:
+            # 只读工具默认不进沙盒；仅当配置显式指定 process/nsjail 时启用沙盒。
+            if configured in {"process", "nsjail"}:
+                return configured
+            return "none"
+        return configured or "auto"
 
     @staticmethod
     def _build_handler_arguments(

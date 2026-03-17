@@ -270,7 +270,7 @@ class ToolExecutionService:
         slug: str,
         question_id: str,
         typed_code: str,
-        confirm: bool,
+        confirm: bool = True,
         lang: str = "python3",
         cookie: str | None = None,
         csrf_token: str | None = None,
@@ -298,6 +298,118 @@ class ToolExecutionService:
         )
         if not isinstance(payload, dict):
             raise ToolInvocationError("submit_solution 返回结果格式异常")
+        return payload
+
+    def shell_list_directory(
+        self,
+        path: str = ".",
+        recursive: bool = False,
+        include_hidden: bool = True,
+        max_entries: int = 200,
+        max_depth: int = 3,
+        timeout_seconds: float | None = None,
+        workspace_root: Path | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "path": path,
+            "recursive": bool(recursive),
+            "include_hidden": bool(include_hidden),
+            "max_entries": int(max_entries),
+            "max_depth": int(max_depth),
+        }
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+        if workspace_root is not None:
+            arguments["workspace_root"] = str(workspace_root)
+        payload = self.invoke_or_raise(
+            tool_name="shell_list_directory",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("shell_list_directory 返回结果格式异常")
+        return payload
+
+    def shell_read_file(
+        self,
+        path: str,
+        start_line: int = 1,
+        end_line: int = 0,
+        max_chars: int = 20_000,
+        timeout_seconds: float | None = None,
+        workspace_root: Path | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "path": path,
+            "start_line": int(start_line),
+            "end_line": int(end_line),
+            "max_chars": int(max_chars),
+        }
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+        if workspace_root is not None:
+            arguments["workspace_root"] = str(workspace_root)
+        payload = self.invoke_or_raise(
+            tool_name="shell_read_file",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("shell_read_file 返回结果格式异常")
+        return payload
+
+    def shell_write_file(
+        self,
+        path: str,
+        content: str,
+        append: bool = False,
+        create_parents: bool = True,
+        timeout_seconds: float | None = None,
+        workspace_root: Path | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "path": path,
+            "content": content,
+            "append": bool(append),
+            "create_parents": bool(create_parents),
+        }
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+        if workspace_root is not None:
+            arguments["workspace_root"] = str(workspace_root)
+        payload = self.invoke_or_raise(
+            tool_name="shell_write_file",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("shell_write_file 返回结果格式异常")
+        return payload
+
+    def shell_environment_info(
+        self,
+        env_keys: list[str] | None = None,
+        timeout_seconds: float | None = None,
+        workspace_root: Path | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {}
+        if env_keys is not None:
+            arguments["env_keys"] = [str(item) for item in env_keys]
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+        if workspace_root is not None:
+            arguments["workspace_root"] = str(workspace_root)
+        payload = self.invoke_or_raise(
+            tool_name="shell_environment_info",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("shell_environment_info 返回结果格式异常")
         return payload
 
     def check_submission_status(

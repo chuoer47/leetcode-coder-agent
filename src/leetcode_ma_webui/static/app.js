@@ -1,8 +1,7 @@
 const output = document.getElementById("output");
 const submitPreview = document.getElementById("submit-preview");
 const submitOutputDirInput = document.getElementById("submit-output-dir");
-const submitConfirmBtn = document.getElementById("btn-submit-confirm");
-const submitStatusBtn = document.getElementById("btn-submit-status");
+const submitAutoBtn = document.getElementById("btn-submit-auto");
 
 let preparedSubmission = null;
 let lastSubmission = null;
@@ -28,13 +27,14 @@ function parseForm(form) {
   }
 
   const numberKeys = ["rag_top_k", "max_test_rounds", "timeout", "limit"];
+  numberKeys.push("poll_interval", "max_polls");
   for (const key of numberKeys) {
     if (payload[key] !== undefined) {
       payload[key] = Number(payload[key]);
     }
   }
 
-  const boolKeys = ["llm_parallel", "disable_score_agent", "debug", "refresh"];
+  const boolKeys = ["llm_parallel", "disable_score_agent", "debug", "refresh", "wait"];
   for (const key of boolKeys) {
     const node = form.querySelector(`input[name=\"${key}\"]`);
     if (node) {
@@ -93,6 +93,12 @@ function onRunAllSuccess(result) {
   }
 }
 
+function onRunLeetcodeSuccess(result) {
+  if (result?.summary?.output_dir) {
+    updateSubmitOutputDir(result.summary.output_dir);
+  }
+}
+
 function renderSubmissionPreview(data) {
   const lines = [
     `slug: ${data.slug}`,
@@ -125,6 +131,7 @@ async function submitForm(form, method, url, title, callback) {
 const runForm = document.getElementById("run-form");
 const runAllForm = document.getElementById("run-all-form");
 const fetchForm = document.getElementById("fetch-form");
+const runLeetcodeForm = document.getElementById("run-leetcode-form");
 const queryForm = document.getElementById("query-form");
 const prepareSubmitForm = document.getElementById("prepare-submit-form");
 
@@ -143,6 +150,11 @@ fetchForm.addEventListener("submit", async (event) => {
   await submitForm(event.currentTarget, "POST", "/api/fetch-leetcode", "fetch-leetcode");
 });
 
+runLeetcodeForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await submitForm(event.currentTarget, "POST", "/api/run-leetcode", "run-leetcode", onRunLeetcodeSuccess);
+});
+
 prepareSubmitForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
@@ -152,8 +164,7 @@ prepareSubmitForm.addEventListener("submit", async (event) => {
     preparedSubmission = result;
     lastSubmission = null;
     renderSubmissionPreview(result);
-    submitConfirmBtn.disabled = false;
-    submitStatusBtn.disabled = true;
+    submitAutoBtn.disabled = false;
     printResult("prepare-submit (完成)", {
       slug: result.slug,
       question_id: result.question_id,
@@ -165,59 +176,27 @@ prepareSubmitForm.addEventListener("submit", async (event) => {
   }
 });
 
-submitConfirmBtn.addEventListener("click", async () => {
-  if (!preparedSubmission) {
-    printError(new Error("请先执行“准备提交代码”"));
-    return;
-  }
-
-  const message = [
-    `确认提交到 leetcode.cn ?`,
-    `slug=${preparedSubmission.slug}`,
-    `question_id=${preparedSubmission.question_id}`,
-    `lang=${preparedSubmission.lang}`,
-    "",
-    "点击“确定”后会真实调用提交接口。",
-  ].join("\n");
-
-  if (!window.confirm(message)) {
+submitAutoBtn.addEventListener("click", async () => {
+  const payload = parseForm(prepareSubmitForm);
+  if (!payload.output_dir) {
+    printError(new Error("请先填写 output_dir"));
     return;
   }
 
   try {
-    const payload = {
-      slug: preparedSubmission.slug,
-      question_id: preparedSubmission.question_id,
-      lang: preparedSubmission.lang,
-      typed_code: preparedSubmission.typed_code,
-      confirm_token: preparedSubmission.confirm_token,
-      confirm: true,
-      timeout: Number(parseForm(prepareSubmitForm).timeout || 30),
-    };
-    printResult("submit-leetcode (请求中)", {
-      slug: payload.slug,
-      question_id: payload.question_id,
-      lang: payload.lang,
+    printResult("submit-leetcode-auto (请求中)", {
+      output_dir: payload.output_dir,
+      url_or_slug: payload.url_or_slug || "",
+      lang: payload.lang || "python3",
+      wait: payload.wait !== false,
     });
-    const result = await requestJSON("POST", "/api/submit-leetcode", payload);
-    lastSubmission = result;
-    submitStatusBtn.disabled = false;
-    printResult("submit-leetcode (完成)", result);
-  } catch (err) {
-    printError(err);
-  }
-});
-
-submitStatusBtn.addEventListener("click", async () => {
-  if (!lastSubmission?.submission_id || !lastSubmission?.slug) {
-    printError(new Error("暂无 submission_id，请先确认提交"));
-    return;
-  }
-  try {
-    const timeout = Number(parseForm(prepareSubmitForm).timeout || 30);
-    const url = `/api/submission-status?slug=${encodeURIComponent(lastSubmission.slug)}&submission_id=${encodeURIComponent(lastSubmission.submission_id)}&timeout=${encodeURIComponent(timeout)}`;
-    const result = await requestJSON("GET", url);
-    printResult("submission-status", result);
+    const result = await requestJSON("POST", "/api/submit-leetcode-auto", payload);
+    lastSubmission = result.submitted || null;
+    if (result.prepared) {
+      preparedSubmission = result.prepared;
+      renderSubmissionPreview(result.prepared);
+    }
+    printResult("submit-leetcode-auto (完成)", result);
   } catch (err) {
     printError(err);
   }

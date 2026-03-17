@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from activity_log import create_component_event_logger, setup_application_logger
-from execution import AgentRuntimeSettings, SandboxExecutionService, sandbox_policy_from_settings
+from execution import AgentRuntimeSettings, SandboxExecutionService, ShellToolService, sandbox_policy_from_settings
 from leetcode_core.submit import (
     check_leetcode_cn_submission,
     extract_csrf_from_cookie,
@@ -48,6 +48,24 @@ def _resolve_execution_service(arguments: dict[str, Any], context: ToolRuntimeCo
     if event_logger is not None and hasattr(service, "set_event_logger"):
         service.set_event_logger(event_logger)
     return service
+
+
+def _resolve_shell_tool_service(arguments: dict[str, Any], context: ToolRuntimeContext) -> ShellToolService:
+    settings = _resolve_settings(context)
+    sandbox_name = str(arguments.get("__sandbox__", "")).strip().lower()
+    if sandbox_name in {"process", "nsjail"} and getattr(settings, "sandbox_backend", "auto") != sandbox_name:
+        settings = replace(settings, sandbox_backend=sandbox_name)
+    policy = sandbox_policy_from_settings(settings)
+    workspace_raw = str(arguments.get("workspace_root", "")).strip()
+    workspace_root = Path(workspace_raw).expanduser() if workspace_raw else Path.cwd()
+    timeout_seconds = float(arguments.get("timeout_seconds", 5.0))
+    if timeout_seconds <= 0:
+        timeout_seconds = 5.0
+    return ShellToolService(
+        sandbox_policy=policy,
+        workspace_root=workspace_root,
+        default_timeout_seconds=timeout_seconds,
+    )
 
 
 def _core_event_logger(context: ToolRuntimeContext):
@@ -214,10 +232,6 @@ def prepare_submission(arguments: dict[str, Any], context: ToolRuntimeContext) -
 
 def submit_solution(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     settings = _resolve_settings(context)
-    confirm = bool(arguments.get("confirm", False))
-    if not confirm:
-        raise ValueError("半自动提交要求 confirm=true")
-
     slug = _required_str(arguments, "slug")
     question_id = _required_str(arguments, "question_id")
     typed_code = _required_str(arguments, "typed_code")
@@ -272,6 +286,27 @@ def check_submission_status(arguments: dict[str, Any], context: ToolRuntimeConte
         timeout_seconds=timeout_seconds,
         event_logger=_core_event_logger(context),
     )
+
+
+def shell_list_directory(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_shell_tool_service(arguments, context)
+    return service.list_directory(arguments)
+
+
+def shell_read_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_shell_tool_service(arguments, context)
+    return service.read_file(arguments)
+
+
+def shell_write_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_shell_tool_service(arguments, context)
+    # 可写工具默认仍由 tool_executor 的审批与只读策略控制，这里仅执行写入。
+    return service.write_file(arguments, allow_mutation=True)
+
+
+def shell_environment_info(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_shell_tool_service(arguments, context)
+    return service.environment_info(arguments)
 
 
 def dump_json(arguments: dict[str, Any], _context: ToolRuntimeContext) -> str:

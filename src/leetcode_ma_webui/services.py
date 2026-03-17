@@ -1,17 +1,14 @@
 from __future__ import annotations
 
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from leetcode_core.submit import (
-    build_confirm_token,
-    extract_csrf_from_cookie,
-)
+from leetcode_core.submit import extract_csrf_from_cookie
 from leetcode_multi_agent.config import Settings, load_settings
 from leetcode_multi_agent.orchestrator import MultiAgentOrchestrator, ProblemRunSummary
 from tool_executor import ToolExecutionService
-from tool_executor.model import ToolRuntimeContext
 
 
 def _to_optional_int(value: Any) -> int | None:
@@ -108,6 +105,51 @@ def run_problem(payload: dict[str, Any]) -> dict[str, Any]:
     orchestrator = MultiAgentOrchestrator(settings)
     summary = orchestrator.run_problem(problem_path)
     return _summary_to_dict(summary)
+
+
+def run_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
+    url = str(payload.get("url", "")).strip()
+    if not url:
+        raise ValueError("url 不能为空")
+
+    settings = load_settings(
+        backend_override=payload.get("backend") or None,
+        model_override=payload.get("model") or None,
+    )
+    settings = _apply_overrides(
+        settings,
+        profiles=payload.get("profiles"),
+        rag_top_k=_to_optional_int(payload.get("rag_top_k")),
+        llm_parallel=_to_optional_bool(payload.get("llm_parallel")),
+        max_test_rounds=_to_optional_int(payload.get("max_test_rounds")),
+        disable_score_agent=bool(_to_optional_bool(payload.get("disable_score_agent"))),
+        debug=bool(_to_optional_bool(payload.get("debug"))),
+    )
+
+    timeout = float(payload.get("timeout", 30.0))
+    if timeout <= 0:
+        raise ValueError("timeout 必须大于 0")
+    cache_dir_value = payload.get("cache_dir")
+    cache_dir = Path(str(cache_dir_value).strip()) if cache_dir_value else (settings.data_dir / "leetcode")
+    output_value = payload.get("output")
+    output = Path(str(output_value).strip()) if output_value else None
+
+    service = _tool_service(settings)
+    fetched = service.fetch_leetcode_problem(
+        url_or_slug=url,
+        cache_dir=cache_dir,
+        refresh=bool(payload.get("refresh", False)),
+        output_path=output,
+        timeout_seconds=timeout,
+    )
+    problem_path = Path(str(fetched["normalized_path"]))
+
+    orchestrator = MultiAgentOrchestrator(settings)
+    summary = orchestrator.run_problem(problem_path)
+    return {
+        "fetch": fetched,
+        "summary": _summary_to_dict(summary),
+    }
 
 
 def run_all(payload: dict[str, Any]) -> dict[str, Any]:
@@ -207,14 +249,9 @@ def prepare_submit(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
-    confirm = bool(_to_optional_bool(payload.get("confirm")))
-    if not confirm:
-        raise ValueError("本接口为半自动提交流程，必须设置 confirm=true")
-
     slug = str(payload.get("slug", "")).strip()
     question_id = str(payload.get("question_id", "")).strip()
     typed_code = str(payload.get("typed_code", "")).strip()
-    confirm_token = str(payload.get("confirm_token", "")).strip()
     lang = str(payload.get("lang", "python3")).strip() or "python3"
 
     if not slug:
@@ -223,12 +260,6 @@ def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("question_id 不能为空")
     if not typed_code:
         raise ValueError("typed_code 不能为空")
-    if not confirm_token:
-        raise ValueError("confirm_token 不能为空，请先调用 prepare-submit")
-
-    expected_token = build_confirm_token(slug=slug, question_id=question_id, typed_code=typed_code)
-    if confirm_token != expected_token:
-        raise ValueError("confirm_token 校验失败，请重新 prepare-submit 后确认")
 
     settings = load_settings()
     cookie = settings.leetcode_cookie
@@ -243,10 +274,6 @@ def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
     service = _tool_service(settings)
-    submit_context = ToolRuntimeContext(
-        settings=settings,
-        approved_tools={"submit_solution"},
-    )
     return service.submit_solution(
         slug=slug,
         question_id=question_id,
@@ -256,8 +283,63 @@ def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
         cookie=cookie,
         csrf_token=csrf,
         timeout_seconds=timeout,
-        context=submit_context,
     )
+
+
+def submit_leetcode_auto(payload: dict[str, Any]) -> dict[str, Any]:
+    output_dir_raw = str(payload.get("output_dir", "")).strip()
+    if not output_dir_raw:
+        raise ValueError("output_dir 不能为空")
+
+    settings = load_settings()
+    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    if timeout <= 0:
+        raise ValueError("timeout 必须大于 0")
+    lang = str(payload.get("lang", "python3")).strip() or "python3"
+    url_or_slug = str(payload.get("url_or_slug", payload.get("url", ""))).strip() or None
+    wait = bool(_to_optional_bool(payload.get("wait")))
+    poll_interval = max(0.2, _to_optional_float(payload.get("poll_interval")) or 2.0)
+    max_polls = max(1, _to_optional_int(payload.get("max_polls")) or 30)
+
+    service = _tool_service(settings)
+    prepared = service.prepare_submission(
+        output_dir=Path(output_dir_raw),
+        url_or_slug=url_or_slug,
+        lang=lang,
+        timeout_seconds=timeout,
+    )
+    submit_result = service.submit_solution(
+        slug=str(prepared["slug"]),
+        question_id=str(prepared["question_id"]),
+        typed_code=str(prepared["typed_code"]),
+        confirm=True,
+        lang=str(prepared.get("lang", lang) or lang),
+        timeout_seconds=timeout,
+    )
+
+    response: dict[str, Any] = {
+        "prepared": prepared,
+        "submitted": submit_result,
+    }
+    if not wait:
+        return response
+
+    final_status: dict[str, Any] | None = None
+    for index in range(1, max_polls + 1):
+        status = service.check_submission_status(
+            slug=str(prepared["slug"]),
+            submission_id=str(submit_result["submission_id"]),
+            timeout_seconds=timeout,
+        )
+        final_status = dict(status)
+        final_status["poll"] = index
+        if bool(status.get("finished", False)):
+            break
+        if index < max_polls:
+            time.sleep(poll_interval)
+
+    response["status"] = final_status
+    return response
 
 
 def submission_status(payload: dict[str, Any]) -> dict[str, Any]:

@@ -68,11 +68,11 @@
       "source": "builtin",
       "handler": "tool_executor.adapters:submit_solution",
       "readonly": false,
-      "approval_required": true,
+      "approval_required": false,
       "sandbox": "none",
       "timeout_seconds": 30,
       "retry_attempts": 1,
-      "description": "提交代码到 leetcode.cn（需人工确认）"
+      "description": "提交代码到 leetcode.cn（自动提交）"
     },
     {
       "name": "check_submission_status",
@@ -81,6 +81,43 @@
       "readonly": true,
       "timeout_seconds": 30,
       "description": "查询 leetcode.cn 提交状态"
+    },
+    {
+      "name": "shell_list_directory",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:shell_list_directory",
+      "readonly": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "列出目录内容（支持递归）"
+    },
+    {
+      "name": "shell_read_file",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:shell_read_file",
+      "readonly": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "读取文件内容（支持行范围与截断）"
+    },
+    {
+      "name": "shell_write_file",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:shell_write_file",
+      "readonly": false,
+      "approval_required": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "写入文件内容（可追加）"
+    },
+    {
+      "name": "shell_environment_info",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:shell_environment_info",
+      "readonly": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "查询运行环境信息（python/系统/用户）"
     }
   ]
 }

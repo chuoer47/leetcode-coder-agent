@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import time
 from pathlib import Path
 
 from tool_executor import ToolExecutionService
@@ -73,6 +74,30 @@ def build_parser() -> argparse.ArgumentParser:
     fetch_parser.add_argument("--timeout", type=float, default=30.0, help="拉题网络超时（秒）")
     fetch_parser.add_argument("--cache-dir", type=Path, default=None, help="缓存目录，默认 data/leetcode")
     fetch_parser.add_argument("--output", type=Path, default=None, help="归一化题目输出路径（可选）")
+
+    run_lc_parser = sub.add_parser("run-leetcode", help="拉取 leetcode.cn 题目后直接运行")
+    run_lc_parser.add_argument("--url", required=True, help="题目 URL 或 slug（例如 two-sum）")
+    run_lc_parser.add_argument("--refresh", action="store_true", help="忽略缓存并重新拉取")
+    run_lc_parser.add_argument("--timeout", type=float, default=30.0, help="拉题网络超时（秒）")
+    run_lc_parser.add_argument("--cache-dir", type=Path, default=None, help="缓存目录，默认 data/leetcode")
+    run_lc_parser.add_argument("--output", type=Path, default=None, help="归一化题目输出路径（可选）")
+    run_lc_parser.add_argument("--backend", choices=["openai"], default=None)
+    run_lc_parser.add_argument("--model", default=None)
+    run_lc_parser.add_argument("--profiles", default=None, help="覆盖默认 solver profiles")
+    run_lc_parser.add_argument("--rag-top-k", type=int, default=None)
+    run_lc_parser.add_argument("--llm-parallel", action="store_true", help="启用并行 LLM 调用（默认关闭）")
+    run_lc_parser.add_argument("--max-test-rounds", type=int, default=None, help="覆盖扩展测试轮数")
+    run_lc_parser.add_argument("--disable-score-agent", action="store_true", help="关闭评分 Agent，仅使用规则评分")
+    run_lc_parser.add_argument("--debug", action="store_true", help="开启 DEBUG 级日志")
+
+    submit_auto_parser = sub.add_parser("submit-leetcode-auto", help="自动提交本地输出目录到 leetcode.cn")
+    submit_auto_parser.add_argument("--output-dir", required=True, type=Path)
+    submit_auto_parser.add_argument("--url", default=None, help="题目 URL 或 slug（可选，用于覆盖 slug）")
+    submit_auto_parser.add_argument("--lang", default="python3")
+    submit_auto_parser.add_argument("--timeout", type=float, default=None)
+    submit_auto_parser.add_argument("--wait", action="store_true", help="提交后轮询状态直到完成或超限")
+    submit_auto_parser.add_argument("--poll-interval", type=float, default=2.0, help="轮询间隔秒数")
+    submit_auto_parser.add_argument("--max-polls", type=int, default=30, help="最大轮询次数")
 
     return parser
 
@@ -211,6 +236,120 @@ def fetch_leetcode(
     return 0
 
 
+def run_leetcode(
+    url: str,
+    refresh: bool,
+    timeout: float,
+    cache_dir: Path | None,
+    output: Path | None,
+    backend: str | None,
+    model: str | None,
+    profiles: str | None,
+    rag_top_k: int | None,
+    llm_parallel: bool,
+    max_test_rounds: int | None,
+    disable_score_agent: bool,
+    debug: bool,
+) -> int:
+    settings = load_settings(backend_override=backend, model_override=model)
+    settings = _apply_overrides(
+        settings,
+        profiles=profiles,
+        rag_top_k=rag_top_k,
+        llm_parallel=llm_parallel if llm_parallel else None,
+        max_test_rounds=max_test_rounds,
+        disable_score_agent=disable_score_agent,
+        debug=debug,
+    )
+
+    tool_service = ToolExecutionService.from_config(settings=settings)
+    root = cache_dir or (settings.data_dir / "leetcode")
+    fetched = tool_service.fetch_leetcode_problem(
+        url_or_slug=url,
+        cache_dir=root,
+        refresh=refresh,
+        output_path=output,
+        timeout_seconds=timeout,
+    )
+    problem_path = Path(str(fetched["normalized_path"]))
+    orchestrator = MultiAgentOrchestrator(settings)
+    summary = orchestrator.run_problem(problem_path)
+    print(
+        f"[FETCH+RUN] slug={summary.slug} cache={'hit' if fetched['cache_hit'] else 'miss'} "
+        f"problem={problem_path} pass={summary.final_pass_count}/{summary.total_tests} "
+        f"winner={summary.winner_solver_id} output={summary.output_dir}"
+    )
+    return 0 if summary.final_passed else 1
+
+
+def submit_leetcode_auto(
+    output_dir: Path,
+    url: str | None,
+    lang: str,
+    timeout: float | None,
+    wait: bool,
+    poll_interval: float,
+    max_polls: int,
+) -> int:
+    settings = load_settings()
+    tool_service = ToolExecutionService.from_config(settings=settings)
+    submit_timeout = float(timeout) if timeout is not None else float(settings.leetcode_submit_timeout_seconds)
+    if submit_timeout <= 0:
+        raise ValueError("timeout 必须大于 0")
+
+    prepared = tool_service.prepare_submission(
+        output_dir=output_dir,
+        url_or_slug=(url or "").strip() or None,
+        lang=lang,
+        timeout_seconds=submit_timeout,
+    )
+    submitted = tool_service.submit_solution(
+        slug=str(prepared["slug"]),
+        question_id=str(prepared["question_id"]),
+        typed_code=str(prepared["typed_code"]),
+        confirm=True,
+        lang=str(prepared.get("lang", lang) or lang),
+        timeout_seconds=submit_timeout,
+    )
+    print(
+        f"[SUBMIT] slug={prepared['slug']} question_id={prepared['question_id']} "
+        f"submission_id={submitted['submission_id']}"
+    )
+
+    if not wait:
+        return 0
+
+    interval = max(0.2, float(poll_interval))
+    limit = max(1, int(max_polls))
+    final_status: dict[str, object] | None = None
+    for index in range(1, limit + 1):
+        status = tool_service.check_submission_status(
+            slug=str(prepared["slug"]),
+            submission_id=str(submitted["submission_id"]),
+            timeout_seconds=submit_timeout,
+        )
+        final_status = status
+        state = str(status.get("state", ""))
+        msg = str(status.get("status_msg", ""))
+        print(f"[STATUS] poll={index}/{limit} state={state} msg={msg}")
+        if bool(status.get("finished", False)):
+            break
+        if index < limit:
+            time.sleep(interval)
+
+    if final_status is None:
+        return 2
+
+    if not bool(final_status.get("finished", False)):
+        print("[STATUS] 未在轮询次数内完成评测。")
+        return 2
+
+    status_msg = str(final_status.get("status_msg", "")).strip().lower()
+    compare_result = str(final_status.get("compare_result", "")).strip()
+    is_accepted = status_msg in {"accepted", "通过", "accepted!"} or compare_result == "100.00%"
+    return 0 if is_accepted else 1
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -255,6 +394,36 @@ def main() -> None:
                 timeout=args.timeout,
                 cache_dir=args.cache_dir,
                 output=args.output,
+            )
+        )
+    if args.command == "run-leetcode":
+        raise SystemExit(
+            run_leetcode(
+                url=args.url,
+                refresh=args.refresh,
+                timeout=args.timeout,
+                cache_dir=args.cache_dir,
+                output=args.output,
+                backend=args.backend,
+                model=args.model,
+                profiles=args.profiles,
+                rag_top_k=args.rag_top_k,
+                llm_parallel=args.llm_parallel,
+                max_test_rounds=args.max_test_rounds,
+                disable_score_agent=args.disable_score_agent,
+                debug=args.debug,
+            )
+        )
+    if args.command == "submit-leetcode-auto":
+        raise SystemExit(
+            submit_leetcode_auto(
+                output_dir=args.output_dir,
+                url=args.url,
+                lang=args.lang,
+                timeout=args.timeout,
+                wait=args.wait,
+                poll_interval=args.poll_interval,
+                max_polls=args.max_polls,
             )
         )
 

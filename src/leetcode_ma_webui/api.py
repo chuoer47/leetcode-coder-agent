@@ -36,13 +36,23 @@ def create_app() -> Flask:
 
     @app.get("/api/health")
     def health():
-        return _ok({"status": "up", "schema_version": "v1"})
+        return _ok({"status": "up", "schema_version": "v2"})
 
     @app.post("/api/run")
     def run_problem_api():
         payload = request.get_json(silent=True) or {}
         try:
             return _ok(services.run_problem(payload))
+        except (ValueError, FileNotFoundError) as exc:
+            return _error(exc, 400)
+        except Exception as exc:
+            return _error(exc, 500)
+
+    @app.post("/api/run-leetcode")
+    def run_leetcode_api():
+        payload = request.get_json(silent=True) or {}
+        try:
+            return _ok(services.run_leetcode(payload))
         except (ValueError, FileNotFoundError) as exc:
             return _error(exc, 400)
         except Exception as exc:
@@ -103,6 +113,16 @@ def create_app() -> Flask:
         payload = request.get_json(silent=True) or {}
         try:
             return _ok(services.submit_leetcode(payload))
+        except (ValueError, FileNotFoundError) as exc:
+            return _error(exc, 400)
+        except Exception as exc:
+            return _error(exc, 500)
+
+    @app.post("/api/submit-leetcode-auto")
+    def submit_leetcode_auto_api():
+        payload = request.get_json(silent=True) or {}
+        try:
+            return _ok(services.submit_leetcode_auto(payload))
         except (ValueError, FileNotFoundError) as exc:
             return _error(exc, 400)
         except Exception as exc:
