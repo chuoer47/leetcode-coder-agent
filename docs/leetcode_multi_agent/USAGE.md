@@ -232,24 +232,25 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 可视化调用以下能力：
 
 - `run`
+- `run-leetcode`
 - `run-all`
 - `list-runs`
 - `score-trend`
 - `fetch-leetcode`
 - `prepare-submit`
 - `submit-leetcode`
+- `submit-leetcode-auto`
 - `submission-status`
 
-### 3.11 Web 半自动提交流程（人工确认）
+### 3.11 Web 自动提交流程（无人工确认）
 
-1. 在控制台先跑题，拿到 `output_dir`。
-2. 在 Web 填写 `output_dir`，点击“准备提交代码”。
-3. 查看提交代码预览后，点击“人工确认并提交”。
-4. 点击“查询评测状态”轮询结果。
+1. 在控制台先跑题，拿到 `output_dir`（也可直接在 Web 的 `run-leetcode` 里运行后自动回填）。
+2. 在 Web 填写 `output_dir`，点击“准备提交代码”（可选，用于预览 `typed_code`）。
+3. 点击“自动提交”，服务端会调用 `submit-leetcode-auto`，无需 `confirm_token/confirm`。
+4. 若勾选“自动轮询提交状态”，会在同一请求内按配置轮询并返回最终状态。
 
 说明：
 
-- 该流程不会自动跳过人工确认。
 - 若 Cookie/CSRF 无效，提交接口会返回错误并终止。
 
 ### 3.12 单 Agent MVP（mini_codex4lc）

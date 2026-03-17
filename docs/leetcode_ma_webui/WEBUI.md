@@ -4,8 +4,8 @@
 
 - 使用轻量架构：`Flask + 原生 HTML/CSS/JS`。
 - 保持低耦合：Web 代码独立在 `src/leetcode_ma_webui/`，通过服务层调用已有核心流程。
-- 覆盖现有能力：`run`、`run-all`、`list-runs`、`score-trend`、`fetch-leetcode`。
-- 新增 LeetCode 半自动提交：`prepare-submit`、`submit-leetcode`、`submission-status`。
+- 覆盖现有能力：`run`、`run-leetcode`、`run-all`、`list-runs`、`score-trend`、`fetch-leetcode`。
+- 新增 LeetCode 自动提交：`prepare-submit`（可选预览）、`submit-leetcode-auto`、`submission-status`。
 
 ## 2. 目录结构
 
@@ -47,11 +47,13 @@ LeetCode 提交配置（`.env`）：
 ## 4. 提供的功能
 
 - 单题运行：填写 `problem_path` 后发起 `POST /api/run`。
+- 拉题并运行：填写题目 URL/slug 后发起 `POST /api/run-leetcode`。
 - 批量运行：填写 `problems_dir` 后发起 `POST /api/run-all`。
 - LeetCode 拉题：发起 `POST /api/fetch-leetcode`。
-- LeetCode 半自动提交：
+- LeetCode 自动提交：
   - `POST /api/prepare-submit`：读取 `output_dir` 并生成提交代码（不提交）。
-  - `POST /api/submit-leetcode`：人工确认后提交。
+  - `POST /api/submit-leetcode-auto`：自动准备并提交，可选轮询状态。
+  - `POST /api/submit-leetcode`：直接按入参提交（无需 `confirm_token/confirm`）。
   - `GET /api/submission-status`：查询提交评测状态。
 - 记录查询：
   - `GET /api/list-runs`

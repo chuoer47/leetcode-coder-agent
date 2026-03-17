@@ -1,8 +1,8 @@
-# Web UI 接口协议（v1）
+# Web UI 接口协议（v2）
 
 ## 1. 基本说明
 
-- 协议版本：`v1`
+- 协议版本：`v2`
 - 服务入口：`leetcode-ma-web`
 - 响应包络（统一）：
   - 成功：`{"ok": true, "data": ...}`
@@ -19,7 +19,7 @@
   "ok": true,
   "data": {
     "status": "up",
-    "schema_version": "v1"
+    "schema_version": "v2"
   }
 }
 ```
@@ -40,7 +40,33 @@
 
 成功响应 `data`：`ProblemRunSummary`（与 CLI 一致）。
 
-### 2.3 `POST /api/run-all`
+### 2.3 `POST /api/run-leetcode`
+
+请求体字段：
+
+- `url`：`string`，必填（leetcode.cn URL 或 slug）。
+- `refresh`：`bool`，可选。
+- `timeout`：`float`，可选，默认 `30`。
+- `cache_dir`：`string`，可选。
+- `output`：`string`，可选。
+- 其余运行参数与 `POST /api/run` 相同。
+
+成功响应 `data`：
+
+```json
+{
+  "fetch": {
+    "slug": "two-sum",
+    "normalized_path": "data/leetcode/normalized/two-sum.json"
+  },
+  "summary": {
+    "slug": "two-sum",
+    "final_passed": true
+  }
+}
+```
+
+### 2.4 `POST /api/run-all`
 
 请求体字段：
 
@@ -64,7 +90,7 @@
 }
 ```
 
-### 2.4 `GET /api/list-runs?limit=20`
+### 2.5 `GET /api/list-runs?limit=20`
 
 查询参数：
 
@@ -72,7 +98,7 @@
 
 成功响应 `data`：运行记录数组（与 `storage.list_recent_runs` 一致）。
 
-### 2.5 `GET /api/score-trend?limit=30`
+### 2.6 `GET /api/score-trend?limit=30`
 
 查询参数：
 
@@ -80,7 +106,7 @@
 
 成功响应 `data`：趋势记录数组（与 `storage.list_score_trend` 一致）。
 
-### 2.6 `POST /api/fetch-leetcode`
+### 2.7 `POST /api/fetch-leetcode`
 
 请求体字段：
 
@@ -92,9 +118,9 @@
 
 成功响应 `data`：归一化题目缓存信息。
 
-### 2.7 `POST /api/prepare-submit`
+### 2.8 `POST /api/prepare-submit`
 
-说明：半自动提交流程的“准备”步骤，只生成待提交代码，不执行提交。
+说明：提交前的可选步骤，只生成待提交代码，不执行提交。
 
 请求体字段：
 
@@ -107,14 +133,13 @@
 
 - `slug` / `title` / `question_id`
 - `function_name`
-- `typed_code`（完整提交代码）
-- `typed_code_preview`（截断预览）
-- `confirm_token`（提交前校验 token）
+- `typed_code`
+- `typed_code_preview`
 - `submit_endpoint` / `status_endpoint_template`
 
-### 2.8 `POST /api/submit-leetcode`
+### 2.9 `POST /api/submit-leetcode`
 
-说明：半自动提交流程的“真实提交”步骤，必须人工确认后调用。
+说明：直接提交代码，无需 `confirm_token` 与人工确认字段。
 
 请求体字段：
 
@@ -122,8 +147,6 @@
 - `question_id`：`string`，必填。
 - `typed_code`：`string`，必填。
 - `lang`：`string`，可选，默认 `python3`。
-- `confirm_token`：`string`，必填。
-- `confirm`：`bool`，必填，必须为 `true`。
 - `timeout`：`float`，可选。
 
 成功响应 `data`：
@@ -133,7 +156,27 @@
 - `submissions_url`
 - `raw_response`
 
-### 2.9 `GET /api/submission-status`
+### 2.10 `POST /api/submit-leetcode-auto`
+
+说明：从 `output_dir` 自动准备并提交；可选轮询状态。
+
+请求体字段：
+
+- `output_dir`：`string`，必填。
+- `url_or_slug` / `url`：`string`，可选。
+- `lang`：`string`，可选，默认 `python3`。
+- `timeout`：`float`，可选。
+- `wait`：`bool`，可选，默认 `false`。
+- `poll_interval`：`float`，可选，默认 `2.0`。
+- `max_polls`：`int`，可选，默认 `30`。
+
+成功响应 `data`：
+
+- `prepared`：准备提交结果。
+- `submitted`：提交返回结果。
+- `status`：轮询开启时返回最终状态（可能为空）。
+
+### 2.11 `GET /api/submission-status`
 
 查询参数：
 
@@ -157,7 +200,7 @@
   - `LMA_LEETCODE_COOKIE`
   - `LMA_LEETCODE_CSRF_TOKEN`（可选）
 - 若未显式提供 CSRF token，服务端会尝试从 Cookie 中提取 `csrftoken`。
-- `submit-leetcode` 必须通过 `confirm=true` 且 `confirm_token` 校验才能执行，避免误提交。
+- 自动提交接口会直接触发真实提交，请确保 Cookie 指向目标账号。
 
 ## 4. 错误语义
 

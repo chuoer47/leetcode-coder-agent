@@ -31,8 +31,12 @@
 - `score_trend`
 - `fetch_leetcode_problem`
 - `prepare_submission`
-- `submit_solution`（审批必需）
+- `submit_solution`（自动提交，无人工确认）
 - `check_submission_status`
+- `shell_list_directory`
+- `shell_read_file`
+- `shell_write_file`（需审批）
+- `shell_environment_info`
 
 ## 3.1 当前接入范围（已切换）
 
@@ -68,3 +72,4 @@ print(result.output["slug"])
 - 配置加载（含默认 `v2` 配置）
 - 内置适配器行为
 - `ToolExecutionService` 调用链路
+- shell 工具适配与审批约束

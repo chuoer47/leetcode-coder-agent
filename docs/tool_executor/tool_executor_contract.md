@@ -82,10 +82,22 @@
 
 ## 4. 执行策略
 
-- 只读工具：直接执行，`sandbox=none`
+- 只读工具：默认 `sandbox=none`；当工具配置显式声明 `process/nsjail` 时，按配置执行
 - 非只读工具：进入执行编排层，统一处理审批、沙箱、重试与降级
 - 审批未通过：返回 `ApprovalDenied`
 - 调用异常：封装为 `ToolError`
+
+## 4.1 Shell 工具约定（v2）
+
+- shell 工具名：`shell_list_directory` / `shell_read_file` / `shell_write_file` / `shell_environment_info`
+- 注册位置：`src/tool_executor/config/tools.v2.json`
+- 适配入口：`src/tool_executor/adapters.py`
+- 默认策略：
+  - 读工具：`readonly=true`，可配置 `sandbox=process/nsjail`
+  - 写工具：`readonly=false`，建议 `approval_required=true`
+- 安全边界：
+  - 路径越界检查与写权限校验由 `src/execution/shell_tools/base.py` 统一处理
+  - 命令执行统一经 `execution.run_command`，复用沙盒后端
 
 ## 5. 兼容策略
 

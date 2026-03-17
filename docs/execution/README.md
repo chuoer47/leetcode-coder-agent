@@ -15,12 +15,17 @@
 - `runner_contract.md`
   - 代码评测与测试脚本执行输入输出
   - `runtime_error_type` 与失败语义
+- `shell_tools_contract.md`
+  - 预定义 shell 工具能力
+  - 路径/权限/沙盒约束
+  - 单工具单文件维护规范
 
 ## 推荐阅读顺序
 
 1. `execution_service_contract.md`
 2. `sandbox_contract.md`
 3. `runner_contract.md`
+4. `shell_tools_contract.md`
 
 ## 相关代码
 
@@ -30,4 +35,5 @@
 - `src/execution/sandbox_runner.py`
 - `src/execution/code_runner.py`
 - `src/execution/test_script_runner.py`
+- `src/execution/shell_tools/`
 - `src/execution/model/`

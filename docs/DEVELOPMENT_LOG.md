@@ -1,5 +1,61 @@
 # 开发日志
 
+## 2026-03-17（v2：LeetCode 自动运行/提交 + Shell Tools 扩展）
+
+### 阶段目标
+
+- 新增 LeetCode 拉题后直接运行能力（`run-leetcode`）。
+- 新增自动提交能力（无需人工确认）。
+- 在 `src/execution/` 下增加独立 shell 工具项目包，并接入 Tool Executor。
+
+### 本次完成内容
+
+1. LeetCode 自动化链路
+- CLI 新增：
+  - `run-leetcode`
+  - `submit-leetcode-auto`
+- Web API 新增：
+  - `POST /api/run-leetcode`
+  - `POST /api/submit-leetcode-auto`
+- `submit_solution` 取消人工确认门禁，改为直接提交。
+
+2. `execution` shell 工具包
+- 新增 `src/execution/shell_tools/`：
+  - `service.py`：统一入口
+  - `base.py`：路径越界校验、写权限校验、统一命令执行
+  - `commands/`：单工具单文件实现
+- 当前工具：
+  - `shell_list_directory`
+  - `shell_read_file`
+  - `shell_write_file`
+  - `shell_environment_info`
+- 新增 `run_command`/`build_exec_command`，复用 `process/nsjail` 沙盒策略。
+
+3. Tool Executor 接入
+- `tools.v2.json` 新增 4 个 shell 工具配置。
+- 适配层新增 shell 工具适配函数。
+- 保留 `shell_write_file` 审批门禁（`approval_required=true`）。
+
+4. 前端交互调整
+- 新增 `run-leetcode` 表单。
+- 提交流程改为“自动提交”按钮，不再弹窗人工确认。
+- 自动提交支持轮询间隔与最大轮询次数配置。
+
+5. 文档与协议
+- 新增 `docs/execution/shell_tools_contract.md`。
+- 更新 `docs/tool_executor/*`、`docs/leetcode_ma_webui/*`、`docs/leetcode_multi_agent/USAGE.md`。
+- Web UI 协议版本更新为 `v2`。
+
+6. 测试
+- 新增：`tests/execution/test_shell_tools.py`
+- 更新：
+  - `tests/execution/test_sandbox_runner.py`
+  - `tests/tool_executor/test_builtin_adapters.py`
+  - `tests/tool_executor/test_service.py`
+  - `tests/pipeline/test_cli_tool_executor.py`
+  - `tests/webui/test_services_tool_executor.py`
+  - `tests/webui/test_api.py`
+
 ## 2026-03-17（v2：mini_codex4lc 单 Agent MVP）
 
 ### 阶段目标

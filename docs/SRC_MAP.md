@@ -21,6 +21,7 @@
 - `docs/execution/execution_service_contract.md`
 - `docs/execution/sandbox_contract.md`
 - `docs/execution/runner_contract.md`
+- `docs/execution/shell_tools_contract.md`
 
 ## 2. `src/leetcode_core/`
 

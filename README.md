@@ -18,10 +18,10 @@
 - RAG 记忆库：
   - 运行前检索历史模板。
   - 运行后自动入库新记忆。
-- LeetCode 半自动提交（人工确认）：
-  - 参考 `vscode-leetcode` 的 Cookie + CSRF 方案。
-  - `prepare -> confirm -> submit -> status` 四步流程。
-  - 不做自动无确认提交。
+- LeetCode 自动运行与自动提交：
+  - 支持 `run-leetcode`：拉题归一化后直接运行。
+  - 支持 `submit-leetcode-auto`：从输出目录自动准备并提交，无需人工确认。
+  - 支持 `prepare -> submit -> status` 手动拆分链路。
 - 代码执行沙盒：
   - 支持 `nsjail` 轻量隔离（推荐）。
   - 支持 `auto/process/nsjail` 三种执行后端配置。
@@ -29,6 +29,7 @@
   - 执行配置拆分为 `AgentRuntimeSettings + SandboxPolicy`。
   - 统一错误类型：`sandbox_config / timeout / runtime`。
   - 评测代码与测试脚本统一走沙盒执行入口。
+  - 新增 `shell_tools` 工具包（目录/文件/环境），支持沙盒与权限控制。
 - 稳定性：
   - 使用 OpenAI 兼容接口接入本地 Ollama（Qwen 可用）。
   - 不包含 stub 降级路径，LLM 调用异常会直接抛出。
@@ -97,13 +98,25 @@ leetcode-ma run --problem examples/problems/two_sum.json --backend openai
 leetcode-ma run-all --problems-dir examples/problems --backend openai
 ```
 
-7. 运行单 Agent MVP。
+7. 直接拉取 LeetCode 并运行。
+
+```bash
+leetcode-ma run-leetcode --url https://leetcode.cn/problems/two-sum/description/ --backend openai
+```
+
+8. 自动提交到 LeetCode（无需人工确认）。
+
+```bash
+leetcode-ma submit-leetcode-auto --output-dir outputs/two-sum/<run_id> --wait
+```
+
+9. 运行单 Agent MVP。
 
 ```bash
 leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
 ```
 
-8. 启动 Web 控制台。
+10. 启动 Web 控制台。
 
 ```bash
 leetcode-ma-web --host 127.0.0.1 --port 17890
@@ -196,6 +209,18 @@ leetcode-ma score-trend --limit 30
 leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/
 ```
 
+- 拉取并直接运行 leetcode.cn 题目：
+
+```bash
+leetcode-ma run-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/ --backend openai
+```
+
+- 自动提交（从输出目录）：
+
+```bash
+leetcode-ma submit-leetcode-auto --output-dir outputs/string-to-integer-atoi/<run_id> --wait
+```
+
 - 启动 Web 前端：
 
 ```bash
@@ -241,12 +266,14 @@ LeetCode 缓存目录：
 - 页面入口：`/`
 - API 入口：
   - `POST /api/run`
+  - `POST /api/run-leetcode`
   - `POST /api/run-all`
   - `GET /api/list-runs`
   - `GET /api/score-trend`
   - `POST /api/fetch-leetcode`
   - `POST /api/prepare-submit`
   - `POST /api/submit-leetcode`
+  - `POST /api/submit-leetcode-auto`
   - `GET /api/submission-status`
 
 LeetCode 提交需要在 `.env` 配置：

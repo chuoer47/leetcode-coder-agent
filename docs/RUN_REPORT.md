@@ -7,6 +7,32 @@
 - Conda 环境：`leetcode-ma`（base：`/home/amax01/miniconda3/bin/python`）
 - 安装命令：`python -m pip install -e '.[dev]'`
 
+## 0) 2026-03-17（v2）定向回归：自动运行/自动提交 + shell tools
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution/test_sandbox_runner.py \
+  tests/execution/test_shell_tools.py \
+  tests/tool_executor/test_builtin_adapters.py \
+  tests/tool_executor/test_service.py \
+  tests/tool_executor/test_loader.py \
+  tests/pipeline/test_cli_tool_executor.py \
+  tests/webui/test_services_tool_executor.py \
+  tests/webui/test_api.py
+```
+
+结果：
+
+- `46 passed in 1.06s`
+
+结论：
+
+- `run-leetcode`、`submit-leetcode-auto` 的 CLI/Web 接口链路通过。
+- shell 工具（目录/读文件/写文件/环境查询）通过路径与权限约束测试。
+- Web 健康接口协议版本为 `v2`，提交路径无需人工确认字段。
+
 ## 1) 单元测试
 
 执行：
