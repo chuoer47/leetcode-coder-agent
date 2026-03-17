@@ -1,0 +1,202 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from leetcode_core.model import LeetCodeCacheResult, PreparedSubmission
+from leetcode_multi_agent.model import RunRecord, ScoreCard, Settings, VoteResult
+from leetcode_multi_agent.storage import SQLiteStorage
+from tool_executor import adapters
+from tool_executor.model import ToolRuntimeContext
+
+
+def _settings(tmp_path: Path) -> Settings:
+    return Settings(
+        sandbox_backend="process",
+        data_dir=tmp_path / "data",
+        outputs_dir=tmp_path / "outputs",
+        db_path=tmp_path / "data" / "practice.db",
+        leetcode_cookie="csrftoken=fake; session=demo",
+        leetcode_csrf_token="fake",
+    )
+
+
+def test_load_problem_adapter(tmp_path: Path) -> None:
+    problem_path = tmp_path / "two_sum.json"
+    problem_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "v1",
+                "slug": "two-sum",
+                "title": "两数之和",
+                "description": "desc",
+                "function_name": "two_sum",
+                "signature": "def two_sum(nums: list[int], target: int) -> list[int]:",
+                "constraints": [],
+                "tests": [
+                    {"input": {"nums": [2, 7, 11, 15], "target": 9}, "expected": [0, 1], "unordered": True}
+                ],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    result = adapters.load_problem({"problem_path": str(problem_path)}, ToolRuntimeContext())
+    assert result["slug"] == "two-sum"
+    assert result["function_name"] == "two_sum"
+
+
+def test_run_solution_tests_adapter(tmp_path: Path) -> None:
+    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
+    result = adapters.run_solution_tests(
+        {
+            "code": "def add(a: int, b: int) -> int:\n    return a + b\n",
+            "function_name": "add",
+            "tests": [{"input": {"a": 1, "b": 2}, "expected": 3}],
+            "timeout_seconds": 1.0,
+        },
+        context,
+    )
+    assert result["all_passed"] is True
+    assert result["passed_count"] == 1
+
+
+def test_run_test_generator_adapter(tmp_path: Path) -> None:
+    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
+    script_path = tmp_path / "gen.py"
+    script_path.write_text(
+        "import json\nprint(json.dumps([{'input': {'x': 1}, 'expected': 2}], ensure_ascii=False))\n",
+        encoding="utf-8",
+    )
+
+    result = adapters.run_test_generator(
+        {
+            "script_path": str(script_path),
+            "timeout_seconds": 1.0,
+        },
+        context,
+    )
+    assert result["error"] is None
+    assert len(result["tests"]) == 1
+
+
+def test_storage_adapters(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    storage = SQLiteStorage(settings.db_path)
+    storage.add_memory(
+        slug="two-sum",
+        title="两数之和",
+        keywords=["hash", "sum"],
+        template_card="哈希模板",
+        reflection="注意重复元素",
+        mistake_patterns=["漏判"],
+        trigger_signals=["两数求和"],
+        code_snippet="def two_sum(...): pass",
+    )
+    storage.record_run(
+        RunRecord(
+            run_id="run_1",
+            slug="two-sum",
+            title="两数之和",
+            backend="openai",
+            model="qwen",
+            solver_passed=True,
+            final_passed=True,
+            solver_pass_count=3,
+            final_pass_count=3,
+            total_tests=3,
+            output_dir="outputs/two-sum/run_1",
+        )
+    )
+    storage.record_scorecard(
+        run_id="run_1",
+        slug="two-sum",
+        solver_id="solver-baseline",
+        is_winner=True,
+        scorecard=ScoreCard(correctness=90, efficiency=91, robustness=92, readability=93, total=91.5),
+        vote=VoteResult(
+            correctness_score=90,
+            complexity_score=90,
+            reviewer_risk_score=90,
+            concise_score=90,
+            stability_score=90,
+            total_score=90,
+            tie_break_pass_count=3,
+            tie_break_efficiency=90,
+            tie_break_code_len=120,
+        ),
+        pass_count=3,
+        total_tests=3,
+    )
+
+    context = ToolRuntimeContext(settings=settings)
+    memories = adapters.retrieve_memories({"query_text": "two sum", "top_k": 1}, context)
+    runs = adapters.list_runs({"limit": 1}, context)
+    trend = adapters.score_trend({"limit": 1}, context)
+
+    assert memories["count"] == 1
+    assert runs["count"] == 1
+    assert trend["count"] == 1
+
+
+def test_fetch_prepare_submit_status_adapters(monkeypatch, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    context = ToolRuntimeContext(settings=settings, allow_mutation=True)
+
+    def fake_fetch(*_args, **_kwargs):
+        return LeetCodeCacheResult(
+            slug="two-sum",
+            title="两数之和",
+            tests_count=3,
+            raw_path=tmp_path / "raw.json",
+            normalized_path=tmp_path / "normalized.json",
+            cache_hit=False,
+        )
+
+    def fake_prepare(*_args, **_kwargs):
+        return PreparedSubmission(
+            schema_version="v1",
+            slug="two-sum",
+            title="两数之和",
+            question_id="1",
+            function_name="twoSum",
+            lang="python3",
+            output_dir=str(tmp_path / "outputs"),
+            source_solution_path=str(tmp_path / "solution.py"),
+            source_summary_path=str(tmp_path / "run_summary.json"),
+            typed_code="class Solution:\n    pass\n",
+            typed_code_preview="class Solution:\n    pass\n",
+            confirm_token="token",
+            submit_endpoint="https://leetcode.cn/problems/two-sum/submit/",
+            status_endpoint_template="https://leetcode.cn/submissions/detail/{submission_id}/check/",
+        )
+
+    def fake_submit(*_args, **_kwargs):
+        return {"submission_id": "123", "state": "PENDING"}
+
+    def fake_status(*_args, **_kwargs):
+        return {"submission_id": "123", "state": "SUCCESS"}
+
+    monkeypatch.setattr(adapters, "fetch_normalize_and_cache", fake_fetch)
+    monkeypatch.setattr(adapters, "prepare_submission_from_output", fake_prepare)
+    monkeypatch.setattr(adapters, "submit_leetcode_cn_solution", fake_submit)
+    monkeypatch.setattr(adapters, "check_leetcode_cn_submission", fake_status)
+
+    fetched = adapters.fetch_leetcode_problem({"url_or_slug": "two-sum"}, context)
+    prepared = adapters.prepare_submission({"output_dir": str(tmp_path / "outputs")}, context)
+    submitted = adapters.submit_solution(
+        {
+            "confirm": True,
+            "slug": "two-sum",
+            "question_id": "1",
+            "typed_code": "class Solution: pass",
+        },
+        context,
+    )
+    status = adapters.check_submission_status({"slug": "two-sum", "submission_id": "123"}, context)
+
+    assert fetched["slug"] == "two-sum"
+    assert prepared["confirm_token"] == "token"
+    assert submitted["submission_id"] == "123"
+    assert status["state"] == "SUCCESS"

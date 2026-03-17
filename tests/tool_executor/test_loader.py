@@ -33,3 +33,10 @@ def test_loader_rejects_schema_mismatch(tmp_path) -> None:
 
     with pytest.raises(ValueError):
         load_registry_from_config(path)
+
+
+def test_loader_default_config_contains_expected_tools() -> None:
+    registry = load_registry_from_config()
+    assert registry.has("load_problem")
+    assert registry.has("run_solution_tests")
+    assert registry.has("submit_solution")

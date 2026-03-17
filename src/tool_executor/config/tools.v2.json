@@ -1,0 +1,86 @@
+{
+  "schema_version": "v2",
+  "tools": [
+    {
+      "name": "load_problem",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:load_problem",
+      "readonly": true,
+      "description": "加载本地题目 JSON 并返回标准题目字段"
+    },
+    {
+      "name": "run_solution_tests",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:run_solution_tests",
+      "readonly": false,
+      "sandbox": "auto",
+      "retry_attempts": 1,
+      "description": "执行题解代码并返回测试结果"
+    },
+    {
+      "name": "run_test_generator",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:run_test_generator",
+      "readonly": false,
+      "sandbox": "auto",
+      "retry_attempts": 1,
+      "description": "执行测试数据生成脚本"
+    },
+    {
+      "name": "retrieve_memories",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:retrieve_memories",
+      "readonly": true,
+      "description": "按查询文本检索历史记忆"
+    },
+    {
+      "name": "list_runs",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:list_runs",
+      "readonly": true,
+      "description": "列出最近运行记录"
+    },
+    {
+      "name": "score_trend",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:score_trend",
+      "readonly": true,
+      "description": "查看评分趋势"
+    },
+    {
+      "name": "fetch_leetcode_problem",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:fetch_leetcode_problem",
+      "readonly": true,
+      "timeout_seconds": 30,
+      "description": "从 leetcode.cn 拉题、归一化并缓存"
+    },
+    {
+      "name": "prepare_submission",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:prepare_submission",
+      "readonly": true,
+      "timeout_seconds": 30,
+      "description": "从输出目录构建半自动提交载荷"
+    },
+    {
+      "name": "submit_solution",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:submit_solution",
+      "readonly": false,
+      "approval_required": true,
+      "sandbox": "none",
+      "timeout_seconds": 30,
+      "retry_attempts": 1,
+      "description": "提交代码到 leetcode.cn（需人工确认）"
+    },
+    {
+      "name": "check_submission_status",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:check_submission_status",
+      "readonly": true,
+      "timeout_seconds": 30,
+      "description": "查询 leetcode.cn 提交状态"
+    }
+  ]
+}

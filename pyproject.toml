@@ -31,3 +31,4 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 leetcode_ma_webui = ["static/*"]
+tool_executor = ["config/*.json"]
