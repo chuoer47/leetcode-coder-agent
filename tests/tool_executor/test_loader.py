@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from tool_executor.loader import load_registry_from_config
+
+
+def test_loader_loads_registry_from_v2_config(tmp_path) -> None:
+    config = {
+        "schema_version": "v2",
+        "tools": [
+            {
+                "name": "json_parse",
+                "source": "builtin",
+                "handler": "json:loads",
+                "readonly": True,
+            }
+        ],
+    }
+    path = tmp_path / "tools.json"
+    path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+
+    registry = load_registry_from_config(path)
+    assert registry.has("json_parse")
+    assert registry.has("builtin:json_parse")
+
+
+def test_loader_rejects_schema_mismatch(tmp_path) -> None:
+    path = tmp_path / "tools.json"
+    path.write_text(json.dumps({"schema_version": "v1", "tools": []}), encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        load_registry_from_config(path)
