@@ -7,8 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from leetcode_multi_agent.model import RunResult, TestCase, TestCaseResult
-from .errors import ExecutionError
-from .policy import SandboxPolicy
+from .model import ExecutionError, SandboxPolicy
 from .sandbox_runner import SandboxConfigError, run_python_file
 
 HARNESS = r'''

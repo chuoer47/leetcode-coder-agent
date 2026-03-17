@@ -14,6 +14,7 @@
 - `sandbox_runner.py`：进程与 `nsjail` 执行
 - `code_runner.py`：题解评测执行
 - `test_script_runner.py`：测试脚本执行
+- `model/`：执行域 dataclass 模型统一目录
 
 对应文档：
 
@@ -29,6 +30,7 @@
 
 - `sync.py`：拉题、解析归一化、缓存落盘
 - `submit.py`：半自动提交、状态查询
+- `model/`：LeetCode 核心 dataclass 模型目录
 
 对应文档：
 
@@ -59,6 +61,7 @@
 - `scoring.py`：规则评分与融合
 - `storage.py`：SQLite 持久化
 - `model/`：统一数据模型（dataclass，一类一文件）
+- `aop/`：轻量拦截层（装饰器 + reassess 上下文压缩策略）
 - `errors/`：统一自定义异常定义
 - `cli.py`：命令行入口
 

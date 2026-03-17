@@ -5,26 +5,14 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .policy import SandboxPolicy, sandbox_policy_from_settings
+from .model import SandboxExecResult, SandboxPolicy
+from .policy import sandbox_policy_from_settings
 
 
 _VALID_BACKENDS = {"auto", "process", "nsjail"}
-
-
-@dataclass
-class SandboxExecResult:
-    backend: str
-    command: list[str]
-    returncode: int
-    stdout: str
-    stderr: str
-    elapsed_ms: float
-    timed_out: bool = False
-
 
 class SandboxConfigError(RuntimeError):
     pass

@@ -4,7 +4,6 @@ import ast
 import html
 import json
 import re
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -12,6 +11,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from activity_log import EventLogger, NOOP_EVENT_LOGGER
+from .model import LeetCodeCacheResult
 
 
 LEETCODE_CN_GRAPHQL = "https://leetcode.cn/graphql/"
@@ -43,17 +43,6 @@ query questionData($titleSlug: String!) {
   }
 }
 """.strip()
-
-
-@dataclass
-class LeetCodeCacheResult:
-    slug: str
-    title: str
-    tests_count: int
-    raw_path: Path
-    normalized_path: Path
-    cache_hit: bool
-
 
 def extract_leetcode_slug(url_or_slug: str) -> str:
     value = (url_or_slug or "").strip()

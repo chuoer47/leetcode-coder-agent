@@ -6,6 +6,7 @@
 
 - `sync.py`：拉题、归一化、缓存落盘
 - `submit.py`：半自动提交、状态查询
+- `model/`：LeetCode 业务 dataclass 模型目录
 
 ## 设计原则
 

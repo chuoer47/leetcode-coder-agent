@@ -6,8 +6,8 @@ from typing import Protocol
 from activity_log import EventLogger, NOOP_EVENT_LOGGER
 from leetcode_multi_agent.model import RunResult, TestCase
 from .code_runner import run_python_solution
-from .policy import AgentRuntimeSettings, SandboxPolicy
-from .test_script_runner import TestScriptExecutionResult, execute_test_generator_script
+from .model import AgentRuntimeSettings, SandboxPolicy, TestScriptExecutionResult
+from .test_script_runner import execute_test_generator_script
 
 
 class ExecutionService(Protocol):

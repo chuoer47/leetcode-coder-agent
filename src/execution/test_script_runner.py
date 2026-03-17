@@ -1,19 +1,11 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .errors import ExecutionError
-from .policy import SandboxPolicy
+from .model import ExecutionError, SandboxPolicy, TestScriptExecutionResult
 from .sandbox_runner import SandboxConfigError, run_python_file
-
-
-@dataclass
-class TestScriptExecutionResult:
-    tests: list[dict]
-    error: ExecutionError | None = None
 
 
 def execute_test_generator_script(
