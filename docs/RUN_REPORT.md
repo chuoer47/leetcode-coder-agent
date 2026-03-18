@@ -7,6 +7,49 @@
 - Conda 环境：`leetcode-ma`（base：`/home/amax01/miniconda3/bin/python`）
 - 安装命令：`python -m pip install -e '.[dev]'`
 
+## 0) 2026-03-18（v2）mini_codex4lc 稳定性修复回归
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/mini_codex4lc \
+  tests/tool_executor \
+  tests/execution/test_duel_case_generator.py \
+  tests/execution/test_duel_runner.py \
+  tests/execution/test_code_runner.py \
+  tests/leetcode_multi_agent/test_llm.py
+```
+
+结果：
+
+- `63 passed in 1.36s`
+
+覆盖点：
+
+- 状态机受控迁移 + 状态守卫（`implement/base_test`）
+- 协议动作推断容错
+- typing 注解执行兼容（`List/Optional/...`）
+- Ollama qwen3 的 `think=false` 与 `max_tokens` 注入
+
+实题运行（命令）：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run \
+  --problem data/leetcode/normalized/largest-submatrix-with-rearrangements.json \
+  --backend openai
+```
+
+代表性结果：
+
+- `run_id=20260318_204430_357998_largest-submatrix-with-rearrangements`：`pass=1/4`，`stop=final_answer`
+- `run_id=20260318_204105_335599_largest-submatrix-with-rearrangements`：`pass=0/4`，`stop=fallback_placeholder_code`
+
+结论：
+
+- 流程稳定性已修复（无 `List` 编译崩溃、无“无代码直接异常退出”）。
+- `qwen3:1.7b` 在该题上的解题质量与协议稳定性仍有波动，属于模型能力侧瓶颈。
+
 ## 0) 2026-03-18（同仓双项目边界重构）定向回归
 
 执行：

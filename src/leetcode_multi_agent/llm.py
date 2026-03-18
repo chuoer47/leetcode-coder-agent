@@ -62,6 +62,8 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         model: str,
         timeout_seconds: float = 60.0,
         max_retries: int = 1,
+        disable_think: bool | None = None,
+        max_output_tokens: int | None = None,
         prompt_log_mode: str = "hash",
         code_log_mode: str = "off",
         log_preview_chars: int = 160,
@@ -70,6 +72,8 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         self.base_url = base_url
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
+        self.disable_think = self._resolve_disable_think(disable_think, base_url=base_url, model=model)
+        self.max_output_tokens = self._resolve_max_output_tokens(max_output_tokens, base_url=base_url, model=model)
         self.prompt_log_mode = prompt_log_mode
         self.code_log_mode = code_log_mode
         self.log_preview_chars = log_preview_chars
@@ -100,6 +104,8 @@ class OpenAICompatibleBackend(BaseLLMBackend):
             level="DEBUG",
             call_id=call_id,
             temperature=temperature,
+            disable_think=self.disable_think,
+            max_output_tokens=self.max_output_tokens,
             prompt_system=sanitize_text_snapshot(
                 system_prompt,
                 mode=self.prompt_log_mode,
@@ -117,14 +123,19 @@ class OpenAICompatibleBackend(BaseLLMBackend):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
+        request_kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+        }
+        if self.disable_think:
+            request_kwargs["extra_body"] = {"think": False}
+        if self.max_output_tokens is not None:
+            request_kwargs["max_tokens"] = int(self.max_output_tokens)
+
         try:
             try:
-                resp = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    temperature=temperature,
-                    response_format={"type": "json_object"},
-                )
+                resp = self.client.chat.completions.create(**request_kwargs, response_format={"type": "json_object"})
                 format_mode = "json_object"
             except Exception as exc:
                 if not self._should_retry_without_response_format(exc):
@@ -138,11 +149,7 @@ class OpenAICompatibleBackend(BaseLLMBackend):
                     error_msg=str(exc),
                     llm_metadata=context,
                 )
-                resp = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    temperature=temperature,
-                )
+                resp = self.client.chat.completions.create(**request_kwargs)
                 format_mode = "text"
         except Exception as exc:
             duration_ms = round((time.perf_counter() - started) * 1000, 2)
@@ -196,3 +203,24 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         # 仅当服务明确不支持 response_format 时才降级重试。
         # 对超时/网络错误不做二次请求，避免将一次失败放大为双倍等待。
         return isinstance(exc, (BadRequestError, UnprocessableEntityError))
+
+    @staticmethod
+    def _resolve_disable_think(disable_think: bool | None, *, base_url: str, model: str) -> bool:
+        if disable_think is not None:
+            return bool(disable_think)
+        normalized_url = (base_url or "").lower()
+        normalized_model = (model or "").strip().lower()
+        is_ollama_local = "localhost:11434" in normalized_url or "127.0.0.1:11434" in normalized_url
+        return is_ollama_local and normalized_model.startswith("qwen3")
+
+    @staticmethod
+    def _resolve_max_output_tokens(max_output_tokens: int | None, *, base_url: str, model: str) -> int | None:
+        if max_output_tokens is not None:
+            return int(max_output_tokens) if int(max_output_tokens) > 0 else None
+        normalized_url = (base_url or "").lower()
+        normalized_model = (model or "").strip().lower()
+        is_ollama_local = "localhost:11434" in normalized_url or "127.0.0.1:11434" in normalized_url
+        if is_ollama_local and normalized_model.startswith("qwen3"):
+            # 防止本地小模型输出过长导致超时。
+            return 1200
+        return None

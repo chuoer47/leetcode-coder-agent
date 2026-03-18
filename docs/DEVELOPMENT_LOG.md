@@ -1,5 +1,48 @@
 # 开发日志
 
+## 2026-03-18（v2：mini_codex4lc 稳定性修复与实题回归）
+
+### 改造目标
+
+- 按“受控状态机 + 状态内 ReAct”要求补齐鲁棒性，降低本地 Ollama 调用超时与协议抖动导致的中断。
+- 完成 `largest-submatrix-with-rearrangements` 实题回归，并针对暴露问题修复。
+
+### 本次完成
+
+1. 执行层兼容（类型注解）
+- `execution.code_runner` / `execution.duel_runner` 的 harness 预置 `typing` 常用符号（`List/Optional/...`）。
+- 修复候选代码未显式 `from typing import List` 时的 `NameError`。
+
+2. 状态机运行时守卫
+- `implement`：`state_done` 必须提供 `candidate_code`。
+- `base_test`：必须先对“当前代码版本”执行 `run_solution_tests` 才允许迁移。
+- 增加 `candidate_revision` 与 `base_run_candidate_revision`，防止旧测试结果驱动迁移。
+- 最终无代码时不再抛异常中断，改为 `fallback_placeholder_code` 产出占位实现。
+
+3. 协议容错增强
+- `protocol.parse_action_response` 支持动作推断：
+  - 状态名动作（如 `implement`）归一为 `state_done`
+  - 缺失 `action_type` 时按 `tool_name/final_code/状态字段` 推断
+
+4. Ollama 本地 qwen3 调优
+- `OpenAICompatibleBackend` 对 `localhost:11434 + qwen3*` 默认注入：
+  - `extra_body={"think": false}`
+  - `max_tokens=1200`
+- 目标：降低长思维链和超长输出引发的 API 超时概率。
+
+5. 测试补充
+- 新增：`tests/leetcode_multi_agent/test_llm.py`（验证 `think=false` 与 `max_tokens` 注入）
+- 新增：
+  - `tests/execution/test_code_runner.py`（typing 注解兼容）
+  - `tests/execution/test_duel_runner.py`（typing 注解兼容）
+  - `tests/mini_codex4lc/test_runner.py`（协议容错/状态守卫/占位兜底）
+  - `tests/mini_codex4lc/test_protocol.py`（动作推断）
+
+6. 实题回归结论
+- 题目：`data/leetcode/normalized/largest-submatrix-with-rearrangements.json`
+- 修复后可稳定完成 run，不再因协议异常或无代码直接崩溃。
+- 在 `qwen3:1.7b` 下结果仍有波动（可见 `3/4` 与 `0/4`），主要瓶颈是模型解题能力与输出稳定性，而非流程中断。
+
 ## 2026-03-18（v2：同仓双项目边界重构第一轮）
 
 ### 改造目标

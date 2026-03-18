@@ -103,6 +103,7 @@
 - `tests/webui/` <-> `src/leetcode_ma_webui/`
 - `tests/tool_executor/` <-> `src/tool_executor/`
 - `tests/mini_codex4lc/` <-> `src/mini_codex4lc/`
+- `tests/leetcode_multi_agent/` <-> `src/leetcode_multi_agent/`
 
 ## 7. `src/tool_executor/`
 
