@@ -85,3 +85,20 @@ leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <
 - `LMA_MINI_CODEX4LC_OBSERVATION_PREVIEW_CHARS`
 - `LMA_MINI_CODEX4LC_ENABLE_MEMORY_RETRIEVAL`
 - `LMA_MINI_CODEX4LC_MEMORY_TOP_K`
+
+## 8. Debug 回溯约定
+
+- 当使用 `leetcode-ma-mini ... --debug`：
+  - 日志级别切为 `DEBUG`
+  - LLM 输入/输出记录模式切为 `preview`
+  - 日志事件附带 `debug_tag`：
+    - `mini_codex4lc.debug.llm`
+    - `mini_codex4lc.debug.planner`
+    - `mini_codex4lc.debug.react`
+
+## 9. 代码文本归一化约定
+
+- ReAct 协议解析阶段会对 `candidate_code/final_code` 做轻量归一化：
+  - 处理模型返回的“二次字符串包裹”
+  - 处理单行 `\\n` 双重转义代码并还原为真实换行
+- 目标：避免 `solution.py` 出现字面量转义序列导致不可读/不可执行。

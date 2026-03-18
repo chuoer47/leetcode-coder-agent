@@ -1,5 +1,40 @@
 # 开发日志
 
+## 2026-03-18（v2：mini_codex4lc debug 回溯 + 代码转义修复）
+
+### 改造目标
+
+- `mini_codex4lc` 在 debug 模式下可回溯模型输入/输出。
+- 修复 `solution.py` 偶发出现字面量转义（如 `\\n`）的问题。
+
+### 本次完成
+
+1. debug 回溯能力
+- `leetcode-ma-mini --debug` 下自动启用：
+  - `log_level=DEBUG`
+  - `log_prompt_mode=preview`
+  - `log_code_mode=preview`
+  - `log_preview_chars>=8000`
+- LLM 事件增加 `debug_tag`：
+  - planner: `mini_codex4lc.debug.planner`
+  - react: `mini_codex4lc.debug.react`
+  - llm logger bind: `mini_codex4lc.debug.llm`
+
+2. 代码转义修复
+- 在 `mini_codex4lc/protocol.py` 新增代码文本归一化：
+  - 二次字符串包裹解包
+  - 单行 `\\n/\\r\\n` 双重转义还原
+- 作用于 `candidate_code` 与 `final_code`，落盘 `solution.py` 前统一生效。
+
+3. 测试补充
+- `tests/mini_codex4lc/test_protocol.py`：
+  - 新增 escaped code 解析测试
+- `tests/mini_codex4lc/test_runner.py`：
+  - 新增 `solution.py` 转义修复回归测试
+  - 新增 debug tag 元数据测试
+- `tests/mini_codex4lc/test_cli.py`：
+  - 新增 debug 覆盖项测试
+
 ## 2026-03-17（v2：LeetCode 自动运行/提交 + Shell Tools 扩展）
 
 ### 阶段目标

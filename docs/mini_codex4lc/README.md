@@ -47,6 +47,12 @@ leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
 - `--disable-memory`
 - `--debug`
 
+`--debug` 语义（用于回溯 LLM 行为）：
+
+- 强制开启 `DEBUG` 日志级别。
+- mini_codex4lc 运行时会把 `log_prompt_mode/log_code_mode` 切到 `preview`。
+- `llm.request/llm.response` 事件会携带 `debug_tag`（`mini_codex4lc.debug.*`），便于检索与过滤。
+
 ## 4. 输出产物
 
 输出目录：`outputs/mini_codex4lc/<slug>/<run_id>/`
@@ -58,6 +64,7 @@ leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
 - `react_trace.jsonl`：ReAct 每轮轨迹（行级 JSON）
 - `react_trace.json`：完整轨迹数组
 - `run_summary.json`：整体摘要（`schema_version=v2`）
+- `logs/run.jsonl`：包含 `llm.request/llm.response` 输入输出快照（`--debug` 时可用于回溯）
 
 ## 5. 扩容点（后续阶段）
 
