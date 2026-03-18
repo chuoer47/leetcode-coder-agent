@@ -21,3 +21,27 @@
 决策要求：
 - 未获取有效基础测试结果时，不要盲目迁移，先调用工具。
 - 测试失败时，优先迁移到修复状态，除非明确需要收敛输出。
+
+简易示例：
+
+示例1（tool_call）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "tool_call",
+  "thought": "先获取当前代码的基础测试结果。",
+  "tool_name": "run_solution_tests",
+  "tool_arguments": {}
+}
+```
+
+示例2（state_done，测试失败回修）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "state_done",
+  "thought": "测试存在失败样例，先回修。",
+  "state_summary": "失败样例集中在边界输入，需修复空数组与重复值处理。",
+  "next_state": "implement"
+}
+```

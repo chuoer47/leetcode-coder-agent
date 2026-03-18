@@ -20,3 +20,27 @@
 决策要求：
 - 若尚未生成样例，先调用工具。
 - 生成结果异常时，可选择直接收敛到 `finalize`，但要在 `state_summary` 写清理由。
+
+简易示例：
+
+示例1（tool_call）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "tool_call",
+  "thought": "先生成对拍样例。",
+  "tool_name": "generate_duel_cases",
+  "tool_arguments": {}
+}
+```
+
+示例2（state_done）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "state_done",
+  "thought": "样例已生成，进入对拍执行。",
+  "state_summary": "已覆盖随机、小规模、极端边界输入。",
+  "next_state": "duel_validate"
+}
+```

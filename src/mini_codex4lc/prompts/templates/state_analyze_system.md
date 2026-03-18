@@ -21,3 +21,30 @@
 质量要求：
 - 结论必须具体到可编码层面，不能只给抽象描述。
 - 如果已有足够信息，优先 `state_done` 进入实现。
+
+简易示例：
+
+示例1（tool_call）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "tool_call",
+  "thought": "先检索相似题记忆。",
+  "tool_name": "retrieve_memories",
+  "tool_arguments": {}
+}
+```
+
+示例2（state_done）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "state_done",
+  "thought": "题意和边界已明确。",
+  "state_summary": "采用哈希表一遍扫描，关注重复元素与无解返回。",
+  "next_state": "implement",
+  "approach": "哈希表记录已见元素",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)"
+}
+```

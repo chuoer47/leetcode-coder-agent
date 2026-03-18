@@ -21,3 +21,28 @@
 
 优先策略：
 - 只要已有可执行候选代码，应优先输出 `final_answer`。
+
+简易示例：
+
+示例1（final_answer）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "final_answer",
+  "thought": "输出最终可执行代码。",
+  "final_code": "def two_sum(nums, target):\\n    seen = {}\\n    for i, x in enumerate(nums):\\n        if target - x in seen:\\n            return [seen[target - x], i]\\n        seen[x] = i\\n    return []\\n",
+  "approach": "哈希表",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)"
+}
+```
+
+示例2（无法收敛时 state_done）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "state_done",
+  "thought": "当前无法给出可靠最终代码。",
+  "state_summary": "连续多轮协议错误或代码缺失，暂无法收敛。"
+}
+```

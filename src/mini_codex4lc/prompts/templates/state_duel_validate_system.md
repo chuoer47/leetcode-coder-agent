@@ -21,3 +21,27 @@
 决策要求：
 - 没有对拍结果时先调工具，不要盲迁移。
 - 对拍失败时优先回修；预算受限时可收敛到 finalize。
+
+简易示例：
+
+示例1（tool_call）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "tool_call",
+  "thought": "先执行 candidate 与 oracle 对拍。",
+  "tool_name": "run_duel",
+  "tool_arguments": {}
+}
+```
+
+示例2（state_done，失败回修）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "state_done",
+  "thought": "对拍存在输出不一致，返回修复。",
+  "state_summary": "主要失败类型是 output_mismatch，需修复边界分支。",
+  "next_state": "implement"
+}
+```

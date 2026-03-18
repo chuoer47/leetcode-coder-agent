@@ -24,3 +24,21 @@
 - 不要输出 `class Solution`。
 - `candidate_code` 要优先保证正确性。
 - `oracle_code` 用于对拍，允许更慢实现。
+
+简易示例：
+
+示例（state_done）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "state_done",
+  "thought": "已完成可执行实现并可进入基础测试。",
+  "state_summary": "候选代码与对拍代码均已准备。",
+  "next_state": "base_test",
+  "candidate_code": "def two_sum(nums, target):\\n    seen = {}\\n    for i, x in enumerate(nums):\\n        if target - x in seen:\\n            return [seen[target - x], i]\\n        seen[x] = i\\n    return []\\n",
+  "oracle_code": "def two_sum(nums, target):\\n    n = len(nums)\\n    for i in range(n):\\n        for j in range(i + 1, n):\\n            if nums[i] + nums[j] == target:\\n                return [i, j]\\n    return []\\n",
+  "approach": "哈希表",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)"
+}
+```
