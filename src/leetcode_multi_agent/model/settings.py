@@ -39,7 +39,7 @@ class Settings:
     score_confidence_threshold: float = 0.65
     log_level: str = "INFO"
     log_format: str = "both"
-    log_dir: Path = Path("data/logs")
+    log_dir: Path = Path("data/leetcode_multi_agent/logs")
     log_jsonl_per_run: bool = True
     log_sqlite_enabled: bool = True
     log_prompt_mode: str = "hash"
@@ -47,7 +47,7 @@ class Settings:
     log_max_bytes: int = 5_000_000
     log_backup_count: int = 5
     log_preview_chars: int = 160
-    log_db_path: Path = Path("data/logs/events.db")
+    log_db_path: Path = Path("data/leetcode_multi_agent/logs/events.db")
     sandbox_backend: str = "auto"
     sandbox_nsjail_path: str = "nsjail"
     sandbox_memory_limit_mb: int = 256
@@ -61,6 +61,6 @@ class Settings:
     leetcode_cookie: str = ""
     leetcode_csrf_token: str = ""
     leetcode_submit_timeout_seconds: float = 30.0
-    data_dir: Path = Path("data")
+    data_dir: Path = Path("data/leetcode_multi_agent")
     outputs_dir: Path = Path("outputs")
-    db_path: Path = Path("data/practice.db")
+    db_path: Path = Path("data/leetcode_multi_agent/practice.db")

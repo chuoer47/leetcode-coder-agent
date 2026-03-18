@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from leetcode_multi_agent.errors import LLMError
 from leetcode_multi_agent.llm import BaseLLMBackend, OpenAICompatibleBackend
-from leetcode_multi_agent.model import Settings
+
+from .model import MiniCodexSettings
 
 
-def build_backend(settings: Settings) -> BaseLLMBackend:
+def build_backend(settings: MiniCodexSettings) -> BaseLLMBackend:
     if settings.backend != "openai":
         raise LLMError(f"Unsupported backend: {settings.backend}. Only 'openai' compatible API is supported.")
     return OpenAICompatibleBackend(

@@ -4,10 +4,9 @@ import argparse
 from dataclasses import replace
 from pathlib import Path
 
-from leetcode_multi_agent.config import load_settings
-from leetcode_multi_agent.model import Settings
-
+from .config import load_settings
 from .model import SingleAgentPolicy
+from .model import MiniCodexSettings
 from .runner import MiniCodexRunner
 
 
@@ -39,7 +38,7 @@ def _apply_policy_overrides(
     return updated
 
 
-def _apply_settings_overrides(settings: Settings, *, debug: bool) -> Settings:
+def _apply_settings_overrides(settings: MiniCodexSettings, *, debug: bool) -> MiniCodexSettings:
     if debug:
         settings.log_level = "DEBUG"
         settings.log_prompt_mode = "preview"
@@ -54,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_parser = sub.add_parser("run", help="运行单题（planner + react + tool executor）")
     run_parser.add_argument("--problem", required=True, type=Path)
+    run_parser.add_argument("--env-file", type=Path, default=None, help="mini_codex4lc 专用环境文件，默认 .env.mini_codex4lc")
     run_parser.add_argument("--backend", choices=["openai"], default=None)
     run_parser.add_argument("--model", default=None)
     run_parser.add_argument("--max-steps", type=int, default=None)
@@ -69,6 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run_one(
     problem: Path,
+    env_file: Path | None,
     backend: str | None,
     model: str | None,
     max_steps: int | None,
@@ -79,7 +80,11 @@ def run_one(
     disable_memory: bool,
     debug: bool,
 ) -> int:
-    settings = load_settings(backend_override=backend, model_override=model)
+    settings = load_settings(
+        backend_override=backend,
+        model_override=model,
+        env_file=env_file,
+    )
     settings = _apply_settings_overrides(settings, debug=debug)
 
     policy = _apply_policy_overrides(
@@ -112,6 +117,7 @@ def main() -> None:
         raise SystemExit(
             run_one(
                 problem=args.problem,
+                env_file=args.env_file,
                 backend=args.backend,
                 model=args.model,
                 max_steps=args.max_steps,

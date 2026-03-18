@@ -31,10 +31,37 @@ def _parse_choice(raw: str, default: str, choices: set[str]) -> str:
     return value
 
 
-def load_settings(backend_override: str | None = None, model_override: str | None = None) -> Settings:
-    load_dotenv()
+def _resolve_env_file(env_file: str | Path | None) -> Path | None:
+    if env_file:
+        return Path(env_file).expanduser()
 
-    data_dir = Path(os.getenv("LMA_DATA_DIR", "data"))
+    from_env = os.getenv("LMA_ENV_FILE", "").strip()
+    if from_env:
+        return Path(from_env).expanduser()
+
+    local_lma = Path(".env.leetcode_multi_agent")
+    if local_lma.exists():
+        return local_lma
+
+    local_dotenv = Path(".env")
+    if local_dotenv.exists():
+        return local_dotenv
+
+    return None
+
+
+def load_settings(
+    backend_override: str | None = None,
+    model_override: str | None = None,
+    env_file: str | Path | None = None,
+) -> Settings:
+    dotenv_path = _resolve_env_file(env_file)
+    if dotenv_path is not None:
+        load_dotenv(dotenv_path=dotenv_path, override=False)
+    else:
+        load_dotenv(override=False)
+
+    data_dir = Path(os.getenv("LMA_DATA_DIR", "data/leetcode_multi_agent"))
     outputs_dir = Path(os.getenv("LMA_OUTPUTS_DIR", "outputs"))
     db_path = Path(os.getenv("LMA_DB_PATH", str(data_dir / "practice.db")))
     log_dir = Path(os.getenv("LMA_LOG_DIR", str(data_dir / "logs")))

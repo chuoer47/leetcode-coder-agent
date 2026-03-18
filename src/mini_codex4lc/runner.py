@@ -7,12 +7,12 @@ from typing import Any
 
 from activity_log import NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
 from leetcode_multi_agent.llm import BaseLLMBackend
-from leetcode_multi_agent.model import Problem, RunResult, Settings
+from leetcode_multi_agent.model import Problem, RunResult
 
 from .backend import build_backend
 from .errors import MiniCodexError
 from .gateway import ToolGateway
-from .model import PlanResult, ReactTraceEntry, SingleAgentPolicy, SingleRunSummary
+from .model import MiniCodexSettings, PlanResult, ReactTraceEntry, SingleAgentPolicy, SingleRunSummary
 from .planner_agent import PlannerAgent
 from .react_agent import ReActAgent
 
@@ -25,7 +25,7 @@ _ALLOWED_TOOL_NAMES = {
 class MiniCodexRunner:
     def __init__(
         self,
-        settings: Settings,
+        settings: MiniCodexSettings,
         backend: BaseLLMBackend | None = None,
         tool_gateway: ToolGateway | None = None,
         policy: SingleAgentPolicy | None = None,
@@ -219,7 +219,7 @@ class MiniCodexRunner:
     def run_problem(self, problem_path: Path) -> SingleRunSummary:
         problem = self.gateway.load_problem(problem_path)
         run_id = self._build_run_id(problem.slug)
-        output_dir = self.settings.outputs_dir / "mini_codex4lc" / problem.slug / run_id
+        output_dir = self.settings.outputs_dir / problem.slug / run_id
         output_dir.mkdir(parents=True, exist_ok=True)
 
         self._run_logger = create_run_event_logger(

@@ -9,5 +9,7 @@ __pycache__/
 data/*.db
 data/logs/
 data/leetcode/
+data/leetcode_multi_agent/
+data/mini_codex4lc/
 outputs/*
 !outputs/.gitkeep

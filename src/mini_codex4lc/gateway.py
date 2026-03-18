@@ -3,9 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from leetcode_multi_agent.model import Problem, RetrievedMemory, RunResult, Settings, TestCase
+from leetcode_multi_agent.model import Problem, RetrievedMemory, RunResult, TestCase
 from tool_executor import ToolExecutionService
 from tool_executor.model import ToolCallResult, ToolRuntimeContext
+
+from .model import MiniCodexSettings
 
 
 class ToolGateway:
@@ -14,7 +16,7 @@ class ToolGateway:
         self.runtime_context = runtime_context or ToolRuntimeContext()
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "ToolGateway":
+    def from_settings(cls, settings: MiniCodexSettings) -> "ToolGateway":
         tool_service = ToolExecutionService.from_config(settings=settings)
         return cls(tool_service=tool_service, runtime_context=ToolRuntimeContext(settings=settings))
 

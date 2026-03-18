@@ -38,6 +38,7 @@ def _apply_overrides(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="leetcode-multi-agent 命令行")
+    parser.add_argument("--env-file", type=Path, default=None, help="leetcode_multi_agent 专用环境文件，默认 .env.leetcode_multi_agent")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run_parser = sub.add_parser("run", help="运行单题")
@@ -112,8 +113,9 @@ def run_one(
     max_test_rounds: int | None,
     disable_score_agent: bool,
     debug: bool,
+    env_file: Path | None = None,
 ) -> int:
-    settings = load_settings(backend_override=backend, model_override=model)
+    settings = load_settings(backend_override=backend, model_override=model, env_file=env_file)
     settings = _apply_overrides(
         settings,
         profiles=profiles,
@@ -144,8 +146,9 @@ def run_all(
     max_test_rounds: int | None,
     disable_score_agent: bool,
     debug: bool,
+    env_file: Path | None = None,
 ) -> int:
-    settings = load_settings(backend_override=backend, model_override=model)
+    settings = load_settings(backend_override=backend, model_override=model, env_file=env_file)
     settings = _apply_overrides(
         settings,
         profiles=profiles,
@@ -177,8 +180,8 @@ def run_all(
     return 0 if failed == 0 else 1
 
 
-def list_runs(limit: int) -> int:
-    settings = load_settings()
+def list_runs(limit: int, env_file: Path | None = None) -> int:
+    settings = load_settings(env_file=env_file)
     tool_service = ToolExecutionService.from_config(settings=settings)
     rows = tool_service.list_runs(limit=limit)
     if not rows:
@@ -194,8 +197,8 @@ def list_runs(limit: int) -> int:
     return 0
 
 
-def score_trend(limit: int) -> int:
-    settings = load_settings()
+def score_trend(limit: int, env_file: Path | None = None) -> int:
+    settings = load_settings(env_file=env_file)
     tool_service = ToolExecutionService.from_config(settings=settings)
     rows = tool_service.score_trend(limit=limit)
     if not rows:
@@ -217,8 +220,9 @@ def fetch_leetcode(
     timeout: float,
     cache_dir: Path | None,
     output: Path | None,
+    env_file: Path | None = None,
 ) -> int:
-    settings = load_settings()
+    settings = load_settings(env_file=env_file)
     tool_service = ToolExecutionService.from_config(settings=settings)
     root = cache_dir or (settings.data_dir / "leetcode")
     result = tool_service.fetch_leetcode_problem(
@@ -250,8 +254,9 @@ def run_leetcode(
     max_test_rounds: int | None,
     disable_score_agent: bool,
     debug: bool,
+    env_file: Path | None = None,
 ) -> int:
-    settings = load_settings(backend_override=backend, model_override=model)
+    settings = load_settings(backend_override=backend, model_override=model, env_file=env_file)
     settings = _apply_overrides(
         settings,
         profiles=profiles,
@@ -290,8 +295,9 @@ def submit_leetcode_auto(
     wait: bool,
     poll_interval: float,
     max_polls: int,
+    env_file: Path | None = None,
 ) -> int:
-    settings = load_settings()
+    settings = load_settings(env_file=env_file)
     tool_service = ToolExecutionService.from_config(settings=settings)
     submit_timeout = float(timeout) if timeout is not None else float(settings.leetcode_submit_timeout_seconds)
     if submit_timeout <= 0:
@@ -357,6 +363,7 @@ def main() -> None:
     if args.command == "run":
         raise SystemExit(
             run_one(
+                env_file=args.env_file,
                 problem=args.problem,
                 backend=args.backend,
                 model=args.model,
@@ -371,6 +378,7 @@ def main() -> None:
     if args.command == "run-all":
         raise SystemExit(
             run_all(
+                env_file=args.env_file,
                 problems_dir=args.problems_dir,
                 backend=args.backend,
                 model=args.model,
@@ -383,12 +391,13 @@ def main() -> None:
             )
         )
     if args.command == "list-runs":
-        raise SystemExit(list_runs(limit=args.limit))
+        raise SystemExit(list_runs(limit=args.limit, env_file=args.env_file))
     if args.command == "score-trend":
-        raise SystemExit(score_trend(limit=args.limit))
+        raise SystemExit(score_trend(limit=args.limit, env_file=args.env_file))
     if args.command == "fetch-leetcode":
         raise SystemExit(
             fetch_leetcode(
+                env_file=args.env_file,
                 url=args.url,
                 refresh=args.refresh,
                 timeout=args.timeout,
@@ -399,6 +408,7 @@ def main() -> None:
     if args.command == "run-leetcode":
         raise SystemExit(
             run_leetcode(
+                env_file=args.env_file,
                 url=args.url,
                 refresh=args.refresh,
                 timeout=args.timeout,
@@ -417,6 +427,7 @@ def main() -> None:
     if args.command == "submit-leetcode-auto":
         raise SystemExit(
             submit_leetcode_auto(
+                env_file=args.env_file,
                 output_dir=args.output_dir,
                 url=args.url,
                 lang=args.lang,
