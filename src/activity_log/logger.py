@@ -379,6 +379,8 @@ def _render_console_message(payload: dict[str, Any]) -> str:
     parts = [str(payload.get("event", "unknown.event"))]
     for key in (
         "status",
+        "call_id",
+        "debug_tag",
         "run_id",
         "slug",
         "candidate_id",
@@ -395,4 +397,29 @@ def _render_console_message(payload: dict[str, Any]) -> str:
         if len(text) > 200:
             text = text[:200] + "..."
         parts.append(f"error_msg={text}")
+
+    event_name = str(payload.get("event", ""))
+    if event_name == "llm.request":
+        prompt_system = _extract_preview_for_console(payload.get("prompt_system"), max_chars=2400)
+        prompt_user = _extract_preview_for_console(payload.get("prompt_user"), max_chars=3200)
+        if prompt_system:
+            parts.append(f"\nprompt_system=\n{prompt_system}")
+        if prompt_user:
+            parts.append(f"\nprompt_user=\n{prompt_user}")
+    elif event_name in {"llm.response", "llm.parse_error"}:
+        model_output = _extract_preview_for_console(payload.get("response"), max_chars=4000)
+        if model_output:
+            parts.append(f"\nmodel_output=\n{model_output}")
+
     return " ".join(parts)
+
+
+def _extract_preview_for_console(snapshot: Any, max_chars: int) -> str:
+    if not isinstance(snapshot, dict):
+        return ""
+    if str(snapshot.get("mode", "")).strip().lower() != "preview":
+        return ""
+    text = str(snapshot.get("preview", ""))
+    if len(text) > max_chars:
+        return text[:max_chars] + "...(console-truncated)"
+    return text
