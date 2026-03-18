@@ -10,7 +10,7 @@ from leetcode_multi_agent.llm import BaseLLMBackend
 from leetcode_multi_agent.model import Problem, RunResult
 
 from .backend import build_backend
-from .errors import MiniCodexError
+from .errors import MiniCodexError, ProtocolParseError
 from .gateway import ToolGateway
 from .model import MiniCodexSettings, ReactTraceEntry, SingleAgentPolicy, SingleRunSummary, StateName
 from .react_agent import ReActAgent
@@ -23,7 +23,7 @@ from .state_machine import (
     IMPLEMENT,
     STATE_SEQUENCE,
     STATE_SPECS,
-    next_state_in_sequence,
+    transition_options,
 )
 
 _ALLOWED_TOOL_NAMES = {
@@ -262,6 +262,10 @@ class MiniCodexRunner:
             "duel_cases_count": int(working_state.get("duel_cases_count", 0)),
             "duel_case_summary": working_state.get("duel_case_summary", {}),
             "duel_run": working_state.get("duel_run_summary", {}),
+            "freshness": {
+                "candidate_revision": int(working_state.get("candidate_revision", 0)),
+                "base_run_candidate_revision": int(working_state.get("base_run_candidate_revision", -1)),
+            },
             "repair_counters": {
                 "base_repairs_used": int(working_state.get("base_repairs_used", 0)),
                 "duel_repairs_used": int(working_state.get("duel_repairs_used", 0)),
@@ -270,7 +274,11 @@ class MiniCodexRunner:
 
     def _apply_decision_state_updates(self, working_state: dict[str, Any], decision) -> None:
         if decision.candidate_code.strip():
-            working_state["candidate_code"] = decision.candidate_code
+            candidate_code = decision.candidate_code
+            prev_code = str(working_state.get("candidate_code", ""))
+            if candidate_code != prev_code:
+                working_state["candidate_code"] = candidate_code
+                working_state["candidate_revision"] = int(working_state.get("candidate_revision", 0)) + 1
         if decision.oracle_code.strip():
             working_state["oracle_code"] = decision.oracle_code
         if decision.approach.strip():
@@ -288,6 +296,7 @@ class MiniCodexRunner:
         if base_name == "run_solution_tests":
             working_state["base_run"] = output
             working_state["base_run_summary"] = self._compact_run_result(output)
+            working_state["base_run_candidate_revision"] = int(working_state.get("candidate_revision", 0))
             return
 
         if base_name == "generate_duel_cases":
@@ -319,190 +328,69 @@ class MiniCodexRunner:
         working_state["state_history"].append({"from": current_state, "to": next_state})
         return next_state
 
-    def _transition_after_done(self, current_state: StateName, working_state: dict[str, Any]) -> tuple[StateName, str]:
-        if current_state == ANALYZE:
-            return IMPLEMENT, "analyze_done"
+    def _transition_options(self, state: StateName, working_state: dict[str, Any]) -> list[StateName]:
+        options = transition_options(
+            state=state,
+            working_state=working_state,
+            enable_duel=self._duel_enabled(self.policy),
+        )
+        filtered: list[StateName] = []
+        for item in options:
+            if state == BASE_TEST and item == IMPLEMENT:
+                if int(working_state.get("base_repairs_used", 0)) >= int(self.policy.max_base_repair_rounds):
+                    continue
+            if state == DUEL_VALIDATE and item == IMPLEMENT:
+                if int(working_state.get("duel_repairs_used", 0)) >= int(self.policy.max_duel_repair_rounds):
+                    continue
+            filtered.append(item)
+        return filtered
 
-        if current_state == IMPLEMENT:
-            if str(working_state.get("candidate_code", "")).strip():
-                return BASE_TEST, "implement_done"
-            return IMPLEMENT, "implement_missing_candidate_code"
-
-        if current_state == BASE_TEST:
-            run_summary = working_state.get("base_run_summary", {})
-            passed = bool(run_summary.get("failed_count", 1) == 0 and not run_summary.get("runtime_error_type"))
-            if passed:
-                if self._duel_enabled(self.policy):
-                    return DUEL_GENERATE, "base_test_passed"
-                return FINALIZE, "base_test_passed_duel_disabled"
-
-            used = int(working_state.get("base_repairs_used", 0))
-            if used < self.policy.max_base_repair_rounds:
-                working_state["base_repairs_used"] = used + 1
-                return IMPLEMENT, "base_test_failed_repair"
-            return FINALIZE, "base_repair_budget_exhausted"
-
-        if current_state == DUEL_GENERATE:
-            if not self._duel_enabled(self.policy):
-                return FINALIZE, "duel_disabled"
-            return DUEL_VALIDATE, "duel_cases_ready"
-
-        if current_state == DUEL_VALIDATE:
-            duel_summary = working_state.get("duel_run_summary", {})
-            mismatch_total = int(duel_summary.get("mismatch_total", 0))
-            runtime_error_type = str(duel_summary.get("runtime_error_type", ""))
-            if mismatch_total == 0 and not runtime_error_type:
-                return FINALIZE, "duel_passed"
-
-            used = int(working_state.get("duel_repairs_used", 0))
-            if used < self.policy.max_duel_repair_rounds:
-                working_state["duel_repairs_used"] = used + 1
-                return IMPLEMENT, "duel_failed_repair"
-            return FINALIZE, "duel_repair_budget_exhausted"
-
-        return next_state_in_sequence(current_state), "state_done"
-
-    def _transition_after_tool_success(
+    def _resolve_next_state(
         self,
         *,
         current_state: StateName,
-        tool_name: str,
+        requested_next_state: str,
         working_state: dict[str, Any],
-    ) -> tuple[StateName | None, str]:
-        base_tool = self._canonical_tool_name(tool_name)
+    ) -> tuple[StateName | None, str, bool, list[StateName]]:
+        options = self._transition_options(current_state, working_state)
+        if current_state == FINALIZE:
+            return None, "finalize_terminal", False, options
+        if not options:
+            return FINALIZE, "no_transition_option_force_finalize", True, options
 
-        if current_state == BASE_TEST and base_tool == "run_solution_tests":
-            return self._transition_after_done(BASE_TEST, working_state)
+        requested = requested_next_state.strip().lower()
+        if requested and requested in set(options):
+            return requested, "model_selected", False, options
 
-        if current_state == DUEL_GENERATE and base_tool == "generate_duel_cases":
-            return self._transition_after_done(DUEL_GENERATE, working_state)
+        default_next = STATE_SPECS[current_state].default_next_state
+        if default_next is not None and default_next in set(options):
+            return default_next, "fallback_default_transition", True, options
 
-        if current_state == DUEL_VALIDATE and base_tool == "run_duel":
-            return self._transition_after_done(DUEL_VALIDATE, working_state)
+        return options[0], "fallback_first_transition_option", True, options
 
-        return None, ""
-
-    def _auto_invoke_required_tool(
+    def _on_transition(
         self,
         *,
-        state: StateName,
-        problem: Problem,
+        current_state: StateName,
+        next_state: StateName,
         working_state: dict[str, Any],
-        trace: list[ReactTraceEntry],
-        turn_index: int,
-    ) -> tuple[int, int]:
-        tool_calls = 0
-        tool_errors = 0
-
-        def _append_trace(tool_name: str, status: str, summary: str, **metadata: Any) -> None:
-            trace.append(
-                ReactTraceEntry(
-                    turn_index=turn_index,
-                    action_type="auto_tool_call",
-                    tool_name=tool_name,
-                    thought=f"状态机自动补齐 {tool_name}",
-                    observation_summary=summary,
-                    status=status,
-                    metadata={"state": state, **metadata},
-                )
-            )
-
-        if state == BASE_TEST and "base_run" not in working_state:
-            if not str(working_state.get("candidate_code", "")).strip():
-                return tool_calls, tool_errors
-            args = self._normalize_tool_arguments(
-                state=state,
-                tool_name="run_solution_tests",
-                arguments={},
-                problem=problem,
-                working_state=working_state,
-            )
-            result = self.gateway.call("run_solution_tests", args, call_id=f"auto-{turn_index}-base")
-            tool_calls += 1
-            if result.success:
-                self._on_tool_success("run_solution_tests", result.output, working_state)
-                _append_trace("run_solution_tests", "ok", self._summarize_tool_output("run_solution_tests", result.output))
-            else:
-                tool_errors += 1
-                err_type = result.error.error_type if result.error else "ToolInvocationError"
-                err_msg = result.error.message if result.error else "工具调用失败"
-                _append_trace("run_solution_tests", "error", f"{err_type}: {err_msg}", error_type=err_type)
-            return tool_calls, tool_errors
-
-        if state == DUEL_GENERATE and self._duel_enabled(self.policy) and not working_state.get("duel_cases"):
-            args = self._normalize_tool_arguments(
-                state=state,
-                tool_name="generate_duel_cases",
-                arguments={},
-                problem=problem,
-                working_state=working_state,
-            )
-            result = self.gateway.call("generate_duel_cases", args, call_id=f"auto-{turn_index}-duel-cases")
-            tool_calls += 1
-            if result.success:
-                self._on_tool_success("generate_duel_cases", result.output, working_state)
-                _append_trace("generate_duel_cases", "ok", self._summarize_tool_output("generate_duel_cases", result.output))
-            else:
-                tool_errors += 1
-                err_type = result.error.error_type if result.error else "ToolInvocationError"
-                err_msg = result.error.message if result.error else "工具调用失败"
-                _append_trace("generate_duel_cases", "error", f"{err_type}: {err_msg}", error_type=err_type)
-                # 降级：直接使用题目样例输入作为对拍输入，流程不中断。
-                fallback_cases = [{"input": item.input} for item in problem.tests]
-                working_state["duel_cases"] = fallback_cases
-                working_state["duel_cases_count"] = len(fallback_cases)
-                working_state["duel_case_summary"] = {
-                    "generated_count": len(fallback_cases),
-                    "source_count": len(problem.tests),
-                    "seed": None,
-                    "truncated": False,
-                    "strategy": "fallback_problem_tests",
-                }
-            return tool_calls, tool_errors
-
-        if state == DUEL_VALIDATE and self._duel_enabled(self.policy) and "duel_run" not in working_state:
-            candidate_code = str(working_state.get("candidate_code", ""))
-            oracle_code = str(working_state.get("oracle_code", ""))
-            duel_cases = working_state.get("duel_cases", [])
-            if not candidate_code.strip() or not isinstance(duel_cases, list) or not duel_cases:
-                return tool_calls, tool_errors
-            if not oracle_code.strip():
-                working_state["duel_run"] = {
-                    "total": len(duel_cases),
-                    "passed": 0,
-                    "failed": len(duel_cases),
-                    "pass_ratio": 0.0,
-                    "elapsed_ms": 0.0,
-                    "all_passed": False,
-                    "mismatch_total": len(duel_cases),
-                    "mismatches": [],
-                    "runtime_error_type": "oracle_missing",
-                    "runtime_error": "oracle_code 为空，跳过对拍",
-                }
-                working_state["duel_run_summary"] = self._compact_duel_result(working_state["duel_run"])
-                _append_trace("run_duel", "error", "oracle_code 为空，跳过对拍", error_type="oracle_missing")
-                return tool_calls, tool_errors
-
-            args = self._normalize_tool_arguments(
-                state=state,
-                tool_name="run_duel",
-                arguments={},
-                problem=problem,
-                working_state=working_state,
-            )
-            result = self.gateway.call("run_duel", args, call_id=f"auto-{turn_index}-duel-run")
-            tool_calls += 1
-            if result.success:
-                self._on_tool_success("run_duel", result.output, working_state)
-                _append_trace("run_duel", "ok", self._summarize_tool_output("run_duel", result.output))
-            else:
-                tool_errors += 1
-                err_type = result.error.error_type if result.error else "ToolInvocationError"
-                err_msg = result.error.message if result.error else "工具调用失败"
-                _append_trace("run_duel", "error", f"{err_type}: {err_msg}", error_type=err_type)
-            return tool_calls, tool_errors
-
-        return tool_calls, tool_errors
+        problem: Problem,
+    ) -> None:
+        if current_state == BASE_TEST and next_state == IMPLEMENT:
+            working_state["base_repairs_used"] = int(working_state.get("base_repairs_used", 0)) + 1
+        if current_state == DUEL_VALIDATE and next_state == IMPLEMENT:
+            working_state["duel_repairs_used"] = int(working_state.get("duel_repairs_used", 0)) + 1
+        if next_state == DUEL_VALIDATE and not working_state.get("duel_cases"):
+            fallback_cases = [{"input": item.input} for item in problem.tests]
+            working_state["duel_cases"] = fallback_cases
+            working_state["duel_cases_count"] = len(fallback_cases)
+            working_state["duel_case_summary"] = {
+                "generated_count": len(fallback_cases),
+                "source_count": len(problem.tests),
+                "seed": None,
+                "truncated": False,
+                "strategy": "fallback_problem_tests",
+            }
 
     def _write_artifacts(
         self,
@@ -531,6 +419,13 @@ class MiniCodexRunner:
                 {
                     "schema_version": "v2",
                     "sequence": list(STATE_SEQUENCE),
+                    "state_defaults": {
+                        name: {
+                            "allowed_tools": list(spec.allowed_tools),
+                            "default_next_state": spec.default_next_state,
+                        }
+                        for name, spec in STATE_SPECS.items()
+                    },
                     "history": working_state.get("state_history", []),
                     "base_repairs_used": int(working_state.get("base_repairs_used", 0)),
                     "duel_repairs_used": int(working_state.get("duel_repairs_used", 0)),
@@ -559,6 +454,14 @@ class MiniCodexRunner:
                 indent=2,
             ),
             encoding="utf-8",
+        )
+
+    @staticmethod
+    def _placeholder_code(function_name: str) -> str:
+        safe_name = function_name.strip() or "solve"
+        return (
+            f"def {safe_name}(**kwargs):\n"
+            "    raise NotImplementedError('mini_codex4lc 未产出可执行代码')\n"
         )
 
     def run_problem(self, problem_path: Path) -> SingleRunSummary:
@@ -613,6 +516,7 @@ class MiniCodexRunner:
             trace: list[ReactTraceEntry] = []
             working_state: dict[str, Any] = {
                 "candidate_code": "",
+                "candidate_revision": 0,
                 "oracle_code": "",
                 "approach": "",
                 "time_complexity": "",
@@ -624,6 +528,7 @@ class MiniCodexRunner:
                 "duel_cases": [],
                 "duel_cases_count": 0,
                 "base_run_summary": {},
+                "base_run_candidate_revision": -1,
                 "duel_case_summary": {},
                 "duel_run_summary": {},
             }
@@ -639,22 +544,26 @@ class MiniCodexRunner:
             for turn_index in range(1, self.policy.max_steps + 1):
                 spec = STATE_SPECS[current_state]
                 available_tools = self._allowed_tool_catalog(current_state)
+                transition_opts = self._transition_options(current_state, working_state)
 
                 if state_turn >= self.policy.state_max_turns:
-                    auto_calls, auto_errors = self._auto_invoke_required_tool(
-                        state=current_state,
-                        problem=problem,
-                        working_state=working_state,
-                        trace=trace,
-                        turn_index=turn_index,
-                    )
-                    tool_calls += auto_calls
-                    tool_errors += auto_errors
-                    if tool_errors > self.policy.max_tool_errors:
-                        stopped_reason = "max_tool_errors_exceeded"
+                    if current_state == FINALIZE:
+                        stopped_reason = "finalize_state_turn_limit"
                         break
-
-                    next_state, reason = self._transition_after_done(current_state, working_state)
+                    next_state, reason, _used_fallback, options = self._resolve_next_state(
+                        current_state=current_state,
+                        requested_next_state="",
+                        working_state=working_state,
+                    )
+                    if next_state is None:
+                        stopped_reason = "finalize_state_turn_limit"
+                        break
+                    self._on_transition(
+                        current_state=current_state,
+                        next_state=next_state,
+                        working_state=working_state,
+                        problem=problem,
+                    )
                     trace.append(
                         ReactTraceEntry(
                             turn_index=turn_index,
@@ -663,33 +572,49 @@ class MiniCodexRunner:
                             thought=f"状态 {current_state} 达到轮次上限，触发强制迁移。",
                             observation_summary=reason,
                             status="ok",
-                            metadata={"state": current_state, "next_state": next_state},
+                            metadata={"state": current_state, "next_state": next_state, "transition_options": options},
                         )
                     )
-                    if current_state == FINALIZE:
-                        stopped_reason = "finalize_state_turn_limit"
-                        break
                     current_state = self._move_state(current_state, next_state, working_state)
                     state_turn = 0
                     continue
 
-                decision = self.react.decide(
-                    problem=problem_payload,
-                    retrieved_memories=retrieved_memories,
-                    trace_tail=trace[-self.policy.observation_window :],
-                    turn_index=turn_index,
-                    policy=self.policy,
-                    available_tools=available_tools,
-                    working_state=self._prompt_working_state(working_state),
-                    state_name=current_state,
-                    state_goal=spec.goal,
-                    state_exit_criteria=spec.exit_criteria,
-                    state_metrics={
-                        "state_turn": state_turn + 1,
-                        "base_repairs_used": working_state.get("base_repairs_used", 0),
-                        "duel_repairs_used": working_state.get("duel_repairs_used", 0),
-                    },
-                )
+                try:
+                    decision = self.react.decide(
+                        problem=problem_payload,
+                        retrieved_memories=retrieved_memories,
+                        trace_tail=trace[-self.policy.observation_window :],
+                        turn_index=turn_index,
+                        policy=self.policy,
+                        available_tools=available_tools,
+                        working_state=self._prompt_working_state(working_state),
+                        state_name=current_state,
+                        state_goal=spec.goal,
+                        state_exit_criteria=spec.exit_criteria,
+                        transition_options=transition_opts,
+                        state_metrics={
+                            "state_turn": state_turn + 1,
+                            "base_repairs_used": working_state.get("base_repairs_used", 0),
+                            "duel_repairs_used": working_state.get("duel_repairs_used", 0),
+                        },
+                    )
+                except ProtocolParseError as exc:
+                    tool_errors += 1
+                    trace.append(
+                        ReactTraceEntry(
+                            turn_index=turn_index,
+                            action_type="protocol_error",
+                            tool_name="",
+                            thought="LLM 响应不符合协议，继续当前状态重试。",
+                            observation_summary=str(exc),
+                            status="error",
+                            metadata={"state": current_state, "error_type": "ProtocolParseError"},
+                        )
+                    )
+                    if tool_errors > self.policy.max_tool_errors:
+                        stopped_reason = "max_tool_errors_exceeded"
+                        break
+                    continue
                 state_turn += 1
                 self._apply_decision_state_updates(working_state, decision)
 
@@ -764,26 +689,6 @@ class MiniCodexRunner:
                                 },
                             )
                         )
-
-                        auto_next_state, auto_reason = self._transition_after_tool_success(
-                            current_state=current_state,
-                            tool_name=decision.tool_name,
-                            working_state=working_state,
-                        )
-                        if auto_next_state is not None and auto_next_state != current_state:
-                            trace.append(
-                                ReactTraceEntry(
-                                    turn_index=turn_index,
-                                    action_type="state_auto_transition",
-                                    tool_name="",
-                                    thought=f"工具结果触发自动迁移: {current_state} -> {auto_next_state}",
-                                    observation_summary=auto_reason,
-                                    status="ok",
-                                    metadata={"state": current_state, "next_state": auto_next_state},
-                                )
-                            )
-                            current_state = self._move_state(current_state, auto_next_state, working_state)
-                            state_turn = 0
                     else:
                         tool_errors += 1
                         err_type = result.error.error_type if result.error else "ToolInvocationError"
@@ -805,22 +710,64 @@ class MiniCodexRunner:
                     continue
 
                 if decision.action_type == "state_done":
+                    if current_state == IMPLEMENT and not decision.candidate_code.strip():
+                        tool_errors += 1
+                        trace.append(
+                            ReactTraceEntry(
+                                turn_index=turn_index,
+                                action_type="state_done",
+                                tool_name="",
+                                thought=decision.thought,
+                                observation_summary="implement 状态结束前必须提供 candidate_code。",
+                                status="error",
+                                metadata={"state": current_state, "error_type": "MissingCandidateCode"},
+                            )
+                        )
+                        if tool_errors > self.policy.max_tool_errors:
+                            stopped_reason = "max_tool_errors_exceeded"
+                            break
+                        continue
+
+                    if current_state == BASE_TEST:
+                        tested_revision = int(working_state.get("base_run_candidate_revision", -1))
+                        candidate_revision = int(working_state.get("candidate_revision", 0))
+                        has_base_summary = bool(working_state.get("base_run_summary"))
+                        if (not has_base_summary) or tested_revision != candidate_revision:
+                            tool_errors += 1
+                            trace.append(
+                                ReactTraceEntry(
+                                    turn_index=turn_index,
+                                    action_type="state_done",
+                                    tool_name="",
+                                    thought=decision.thought,
+                                    observation_summary="base_test 状态迁移前必须先对当前 candidate_code 执行 run_solution_tests。",
+                                    status="error",
+                                    metadata={
+                                        "state": current_state,
+                                        "error_type": "StaleBaseRun",
+                                        "candidate_revision": candidate_revision,
+                                        "base_run_candidate_revision": tested_revision,
+                                    },
+                                )
+                            )
+                            if tool_errors > self.policy.max_tool_errors:
+                                stopped_reason = "max_tool_errors_exceeded"
+                                break
+                            continue
+
                     working_state["last_state_summary"] = decision.state_summary
-
-                    auto_calls, auto_errors = self._auto_invoke_required_tool(
-                        state=current_state,
-                        problem=problem,
+                    next_state, reason, used_fallback, options = self._resolve_next_state(
+                        current_state=current_state,
+                        requested_next_state=decision.next_state,
                         working_state=working_state,
-                        trace=trace,
-                        turn_index=turn_index,
                     )
-                    tool_calls += auto_calls
-                    tool_errors += auto_errors
-                    if tool_errors > self.policy.max_tool_errors:
-                        stopped_reason = "max_tool_errors_exceeded"
-                        break
-
-                    next_state, reason = self._transition_after_done(current_state, working_state)
+                    if next_state is not None:
+                        self._on_transition(
+                            current_state=current_state,
+                            next_state=next_state,
+                            working_state=working_state,
+                            problem=problem,
+                        )
                     trace.append(
                         ReactTraceEntry(
                             turn_index=turn_index,
@@ -829,11 +776,18 @@ class MiniCodexRunner:
                             thought=decision.thought,
                             observation_summary=decision.state_summary,
                             status="ok",
-                            metadata={"state": current_state, "next_state": next_state, "reason": reason},
+                            metadata={
+                                "state": current_state,
+                                "requested_next_state": decision.next_state,
+                                "next_state": next_state,
+                                "reason": reason,
+                                "transition_options": options,
+                                "transition_fallback_used": used_fallback,
+                            },
                         )
                     )
 
-                    if current_state == FINALIZE:
+                    if current_state == FINALIZE or next_state is None:
                         stopped_reason = "finalize_state_done"
                         break
 
@@ -842,6 +796,24 @@ class MiniCodexRunner:
                     continue
 
                 if decision.action_type == "final_answer":
+                    if current_state != FINALIZE:
+                        tool_errors += 1
+                        trace.append(
+                            ReactTraceEntry(
+                                turn_index=turn_index,
+                                action_type="final_answer",
+                                tool_name="",
+                                thought=decision.thought,
+                                observation_summary="仅 finalize 状态允许 final_answer",
+                                status="error",
+                                metadata={"state": current_state, "error_type": "FinalAnswerOutsideFinalize"},
+                            )
+                        )
+                        if tool_errors > self.policy.max_tool_errors:
+                            stopped_reason = "max_tool_errors_exceeded"
+                            break
+                        continue
+
                     final_code = decision.final_code
                     trace.append(
                         ReactTraceEntry(
@@ -858,19 +830,14 @@ class MiniCodexRunner:
                         stopped_reason = "final_answer"
                         break
 
-                    # 非 finalize 阶段提前给出 final_answer：强制回到 base_test 继续验证。
-                    working_state["candidate_code"] = final_code
-                    current_state = self._move_state(current_state, BASE_TEST, working_state)
-                    state_turn = 0
-                    continue
-
             if not final_code.strip():
                 final_code = str(working_state.get("candidate_code", ""))
                 if final_code.strip():
                     if stopped_reason == "max_steps_reached":
                         stopped_reason = "fallback_candidate_code"
                 else:
-                    raise MiniCodexError("状态机未产出 final_code")
+                    final_code = self._placeholder_code(problem.function_name)
+                    stopped_reason = "fallback_placeholder_code"
 
             final_run = self.gateway.run_solution(
                 code=final_code,

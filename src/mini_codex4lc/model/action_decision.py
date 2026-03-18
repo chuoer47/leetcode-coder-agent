@@ -14,6 +14,7 @@ class ActionDecision:
     tool_name: str = ""
     tool_arguments: dict[str, Any] = field(default_factory=dict)
     state_summary: str = ""
+    next_state: str = ""
     candidate_code: str = ""
     oracle_code: str = ""
     approach: str = ""
@@ -28,6 +29,7 @@ class ActionDecision:
             "tool_name": self.tool_name,
             "tool_arguments": dict(self.tool_arguments),
             "state_summary": self.state_summary,
+            "next_state": self.next_state,
             "candidate_code": self.candidate_code,
             "oracle_code": self.oracle_code,
             "approach": self.approach,

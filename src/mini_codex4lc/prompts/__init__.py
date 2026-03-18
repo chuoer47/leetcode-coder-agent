@@ -41,6 +41,7 @@ def build_state_react_user_prompt(
     state_name: StateName,
     state_goal: str,
     state_exit_criteria: str,
+    transition_options: list[StateName],
     state_metrics: dict[str, Any],
 ) -> str:
     payload = _with_schema(
@@ -52,6 +53,7 @@ def build_state_react_user_prompt(
                 "goal": state_goal,
                 "exit_criteria": state_exit_criteria,
                 "allowed_tools": available_tools,
+                "transition_options": transition_options,
             },
             "policy": {
                 "max_steps": policy.max_steps,

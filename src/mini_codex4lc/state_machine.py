@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from .model import StateName
 
@@ -11,6 +12,7 @@ class StateSpec:
     goal: str
     exit_criteria: str
     allowed_tools: tuple[str, ...]
+    default_next_state: StateName | None
 
 
 ANALYZE: StateName = "analyze"
@@ -32,45 +34,89 @@ STATE_SEQUENCE: tuple[StateName, ...] = (
 STATE_SPECS: dict[StateName, StateSpec] = {
     ANALYZE: StateSpec(
         name=ANALYZE,
-        goal="提炼题意、边界和可行策略，形成候选实现方案。",
-        exit_criteria="已明确候选算法方向，并具备可落地实现信息。",
+        goal="提炼题意、边界和候选策略，准备实现。",
+        exit_criteria="明确解法方向、关键边界和实现风险。",
         allowed_tools=("retrieve_memories",),
+        default_next_state=IMPLEMENT,
     ),
     IMPLEMENT: StateSpec(
         name=IMPLEMENT,
-        goal="产出候选代码和可作为对拍参考的 oracle 代码。",
-        exit_criteria="candidate_code 已可执行，且有基本复杂度说明。",
-        allowed_tools=("run_solution_tests",),
+        goal="产出 candidate_code 与 oracle_code，并完成复杂度说明。",
+        exit_criteria="候选代码可执行，oracle 可用于对拍正确性参考。",
+        allowed_tools=(),
+        default_next_state=BASE_TEST,
     ),
     BASE_TEST: StateSpec(
         name=BASE_TEST,
-        goal="在题目给定样例上验证 candidate_code。",
-        exit_criteria="已获得 base run 结果并据此决定下一步。",
+        goal="执行基础样例并判断是否进入修复或对拍。",
+        exit_criteria="拿到基础测试结果并给出下一状态决策。",
         allowed_tools=("run_solution_tests",),
+        default_next_state=IMPLEMENT,
     ),
     DUEL_GENERATE: StateSpec(
         name=DUEL_GENERATE,
-        goal="生成对拍输入集合（默认开启）。",
-        exit_criteria="已获得 duel cases（可来自工具或降级回退）。",
+        goal="生成可用于对拍的输入集合。",
+        exit_criteria="拿到 duel cases 或明确降级路径。",
         allowed_tools=("generate_duel_cases",),
+        default_next_state=DUEL_VALIDATE,
     ),
     DUEL_VALIDATE: StateSpec(
         name=DUEL_VALIDATE,
-        goal="执行 candidate vs oracle 对拍并分析失败模式。",
-        exit_criteria="已获得 duel 结果并明确是否需要修复。",
+        goal="执行 candidate 与 oracle 对拍，判断是否继续修复。",
+        exit_criteria="拿到对拍摘要并给出下一状态决策。",
         allowed_tools=("run_duel",),
+        default_next_state=FINALIZE,
     ),
     FINALIZE: StateSpec(
         name=FINALIZE,
-        goal="输出最终代码与复杂度结论。",
-        exit_criteria="返回 final_answer。",
+        goal="收敛输出最终代码与复杂度结论。",
+        exit_criteria="输出 final_answer。",
         allowed_tools=(),
+        default_next_state=None,
     ),
 }
 
 
-def next_state_in_sequence(state: StateName) -> StateName:
-    idx = STATE_SEQUENCE.index(state)
-    if idx >= len(STATE_SEQUENCE) - 1:
-        return FINALIZE
-    return STATE_SEQUENCE[idx + 1]
+def _base_test_passed(working_state: dict[str, Any]) -> bool:
+    summary = working_state.get("base_run_summary", {})
+    return bool(
+        isinstance(summary, dict)
+        and int(summary.get("failed_count", 1)) == 0
+        and not str(summary.get("runtime_error_type", "")).strip()
+    )
+
+
+def _duel_passed(working_state: dict[str, Any]) -> bool:
+    summary = working_state.get("duel_run_summary", {})
+    return bool(
+        isinstance(summary, dict)
+        and int(summary.get("mismatch_total", 1)) == 0
+        and not str(summary.get("runtime_error_type", "")).strip()
+    )
+
+
+def transition_options(state: StateName, working_state: dict[str, Any], enable_duel: bool) -> list[StateName]:
+    if state == ANALYZE:
+        return [IMPLEMENT]
+
+    if state == IMPLEMENT:
+        return [BASE_TEST]
+
+    if state == BASE_TEST:
+        if _base_test_passed(working_state):
+            if enable_duel:
+                return [DUEL_GENERATE, FINALIZE]
+            return [FINALIZE]
+        return [IMPLEMENT, FINALIZE]
+
+    if state == DUEL_GENERATE:
+        if not enable_duel:
+            return [FINALIZE]
+        return [DUEL_VALIDATE, FINALIZE]
+
+    if state == DUEL_VALIDATE:
+        if _duel_passed(working_state):
+            return [FINALIZE]
+        return [IMPLEMENT, FINALIZE]
+
+    return []

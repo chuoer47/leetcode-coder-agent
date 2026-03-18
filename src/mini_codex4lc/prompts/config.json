@@ -3,7 +3,12 @@
   "default_profile": "default",
   "profiles": {
     "default": {
-      "state_react_system": "templates/state_react_system.md"
+      "state_analyze_system": "templates/state_analyze_system.md",
+      "state_implement_system": "templates/state_implement_system.md",
+      "state_base_test_system": "templates/state_base_test_system.md",
+      "state_duel_generate_system": "templates/state_duel_generate_system.md",
+      "state_duel_validate_system": "templates/state_duel_validate_system.md",
+      "state_finalize_system": "templates/state_finalize_system.md"
     }
   }
 }

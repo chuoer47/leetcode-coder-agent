@@ -9,6 +9,7 @@ from .errors import ProtocolParseError
 from .model import ActionDecision
 
 _SUPPORTED_SCHEMA_VERSIONS = {"v1", "v2"}
+_STATE_NAMES = {"analyze", "implement", "base_test", "duel_generate", "duel_validate", "finalize"}
 
 
 def _coerce_schema_version(payload: dict[str, Any]) -> str:
@@ -51,14 +52,36 @@ def _normalize_code_text(raw: Any) -> str:
     return candidate
 
 
+def _coerce_action_type(payload: dict[str, Any]) -> str:
+    raw = str(payload.get("action_type", "")).strip().lower()
+    if raw in {"tool_call", "state_done", "final_answer"}:
+        return raw
+    if raw in _STATE_NAMES:
+        return "state_done"
+
+    tool_name = str(payload.get("tool_name", "")).strip()
+    if tool_name:
+        return "tool_call"
+
+    final_code = _normalize_code_text(payload.get("final_code", ""))
+    if final_code.strip():
+        return "final_answer"
+
+    if any(
+        str(payload.get(key, "")).strip()
+        for key in ("state_summary", "next_state", "candidate_code", "oracle_code", "approach")
+    ):
+        return "state_done"
+
+    raise ProtocolParseError(f"非法 action_type: {raw!r}")
+
+
 def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
     if not isinstance(payload, dict):
         raise ProtocolParseError("ReAct 返回结果必须是 JSON object")
     _ = _coerce_schema_version(payload)
 
-    action_type = str(payload.get("action_type", "")).strip().lower()
-    if action_type not in {"tool_call", "state_done", "final_answer"}:
-        raise ProtocolParseError(f"非法 action_type: {action_type!r}")
+    action_type = _coerce_action_type(payload)
 
     thought = str(payload.get("thought", "")).strip()
     if not thought:
@@ -83,6 +106,7 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
             tool_name=tool_name,
             tool_arguments=tool_arguments,
             state_summary="",
+            next_state="",
             candidate_code=candidate_code,
             oracle_code=oracle_code,
             approach=approach,
@@ -95,12 +119,14 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
         state_summary = str(payload.get("state_summary", "")).strip()
         if not state_summary:
             state_summary = "状态目标已完成。"
+        next_state = str(payload.get("next_state", "")).strip().lower()
         return ActionDecision(
             action_type="state_done",
             thought=thought,
             tool_name="",
             tool_arguments={},
             state_summary=state_summary,
+            next_state=next_state,
             candidate_code=candidate_code,
             oracle_code=oracle_code,
             approach=approach,
@@ -122,6 +148,7 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
         tool_name="",
         tool_arguments={},
         state_summary=str(payload.get("state_summary", "")).strip(),
+        next_state="",
         candidate_code=candidate_code,
         oracle_code=oracle_code,
         approach=approach,

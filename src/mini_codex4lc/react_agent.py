@@ -9,6 +9,16 @@ from .prompts import build_state_react_user_prompt, load_prompt
 from .protocol import parse_action_response
 
 
+_STATE_PROMPT_KEYS: dict[StateName, str] = {
+    "analyze": "state_analyze_system",
+    "implement": "state_implement_system",
+    "base_test": "state_base_test_system",
+    "duel_generate": "state_duel_generate_system",
+    "duel_validate": "state_duel_validate_system",
+    "finalize": "state_finalize_system",
+}
+
+
 class ReActAgent:
     def __init__(
         self,
@@ -37,6 +47,7 @@ class ReActAgent:
         state_name: StateName,
         state_goal: str,
         state_exit_criteria: str,
+        transition_options: list[StateName],
         state_metrics: dict[str, Any],
     ) -> ActionDecision:
         metadata = {
@@ -49,9 +60,10 @@ class ReActAgent:
         if self.debug_tag:
             metadata["debug_tag"] = self.debug_tag
 
+        prompt_key = _STATE_PROMPT_KEYS.get(state_name, "state_analyze_system")
         response = self.backend.chat_json(
             system_prompt=load_prompt(
-                "state_react_system",
+                prompt_key,
                 profile=self.prompt_profile,
                 config_path=self.prompt_config_path,
             ),
@@ -66,6 +78,7 @@ class ReActAgent:
                 state_name=state_name,
                 state_goal=state_goal,
                 state_exit_criteria=state_exit_criteria,
+                transition_options=transition_options,
                 state_metrics=state_metrics,
             ),
             temperature=self.temperature,

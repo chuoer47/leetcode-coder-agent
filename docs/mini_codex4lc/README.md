@@ -29,7 +29,7 @@
 ## 3. 当前工具白名单
 
 - `retrieve_memories`（analyze）
-- `run_solution_tests`（implement/base_test）
+- `run_solution_tests`（base_test）
 - `generate_duel_cases`（duel_generate）
 - `run_duel`（duel_validate）
 
@@ -71,3 +71,13 @@ leetcode-ma-mini run --env-file .env.mini_codex4lc --problem examples/problems/t
 - 不使用 stub；LLM/API 异常直接抛错。
 - `final_answer` 仅允许在 `finalize` 状态结束时产出。
 - 对拍失败按修复轮次回退到 `implement`，超过预算后收敛到 `finalize`。
+- `implement -> state_done` 必须携带 `candidate_code`，否则记为错误并留在当前状态。
+- `base_test -> state_done` 必须先对当前 `candidate_code` 调用一次 `run_solution_tests`。
+- 若多轮后仍无可用代码，运行时会写入占位实现并给出 `fallback_placeholder_code`，避免流程崩溃。
+
+## 8. Ollama（qwen3）默认优化
+
+走本地 `Ollama + qwen3*` 时，LLM 层默认启用：
+
+- `extra_body={"think": false}`（减少思维链输出）
+- `max_tokens=1200`（限制单次响应上限，降低超时概率）
