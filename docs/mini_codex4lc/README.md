@@ -60,6 +60,7 @@ leetcode-ma-mini run --env-file .env.mini_codex4lc --problem examples/problems/t
 - 强制开启 `DEBUG` 日志级别。
 - mini_codex4lc 运行时会把 `log_prompt_mode/log_code_mode` 切到 `preview`。
 - `llm.request/llm.response` 事件会携带 `debug_tag`（`mini_codex4lc.debug.*`），便于检索与过滤。
+- 控制台会直接打印 `prompt_system/prompt_user/model_output` 的预览内容（同时写入 `logs/run.jsonl`）。
 
 环境变量命名空间：
 
