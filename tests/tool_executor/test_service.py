@@ -74,6 +74,22 @@ def test_service_duel_wrappers(tmp_path: Path) -> None:
     assert generated["seed"] == 5
     assert generated["generated_count"] <= 5
 
+    artifact = tmp_path / "duel" / "dataset.json"
+    dataset = service.generate_duel_dataset(
+        base_tests=[
+            {"input": {"points": [[1, 1], [1, 2], [2, 2]]}, "expected": 4},
+        ],
+        max_cases=12,
+        max_small_cases=6,
+        max_extreme_cases=4,
+        seed=19,
+        output_path=artifact,
+        extra_inputs=[{"points": [[0, 0]]}],
+    )
+    assert dataset["seed"] == 19
+    assert dataset["artifact_path"] == str(artifact)
+    assert artifact.exists()
+
     duel = service.run_duel(
         candidate_code="def solve(x: int) -> int:\n    return x * 2\n",
         oracle_code="def solve(x: int) -> int:\n    return x + x\n",

@@ -185,6 +185,49 @@ class ToolExecutionService:
             raise ToolInvocationError("generate_duel_cases 返回结果格式异常")
         return payload
 
+    def generate_duel_dataset(
+        self,
+        base_inputs: list[dict[str, Any]] | None = None,
+        base_tests: list[dict[str, Any]] | None = None,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        max_small_cases: int = 48,
+        max_extreme_cases: int = 12,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+        output_path: Path | str | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "max_cases": int(max_cases),
+            "mutations_per_case": int(mutations_per_case),
+            "max_small_cases": int(max_small_cases),
+            "max_extreme_cases": int(max_extreme_cases),
+            "include_original": bool(include_original),
+            "deduplicate": bool(deduplicate),
+        }
+        if base_inputs is not None:
+            arguments["base_inputs"] = base_inputs
+        if base_tests is not None:
+            arguments["base_tests"] = base_tests
+        if seed is not None:
+            arguments["seed"] = int(seed)
+        if extra_inputs is not None:
+            arguments["extra_inputs"] = extra_inputs
+        if output_path is not None:
+            arguments["output_path"] = str(output_path)
+
+        payload = self.invoke_or_raise(
+            tool_name="generate_duel_dataset",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("generate_duel_dataset 返回结果格式异常")
+        return payload
+
     def run_duel(
         self,
         candidate_code: str,

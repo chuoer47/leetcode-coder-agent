@@ -34,6 +34,14 @@
       "description": "基于基础样例生成对拍输入集"
     },
     {
+      "name": "generate_duel_dataset",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:generate_duel_dataset",
+      "readonly": false,
+      "sandbox": "none",
+      "description": "生成并落盘对拍数据集，包含基础样例、小范围样例与极端样例"
+    },
+    {
       "name": "run_duel",
       "source": "builtin",
       "handler": "tool_executor.adapters:run_duel",

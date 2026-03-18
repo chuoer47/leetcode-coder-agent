@@ -7,6 +7,7 @@ from activity_log import EventLogger, NOOP_EVENT_LOGGER
 from leetcode_multi_agent.model import RunResult, TestCase
 from .code_runner import run_python_solution
 from .duel_case_generator import generate_duel_cases
+from .duel_dataset_builder import build_duel_dataset
 from .duel_runner import run_duel
 from .model import AgentRuntimeSettings, DuelCaseGenerationResult, DuelRunResult, SandboxPolicy, TestScriptExecutionResult
 from .test_script_runner import execute_test_generator_script
@@ -53,6 +54,22 @@ class ExecutionService(Protocol):
         timeout_seconds: float | None = None,
         top_k: int = 5,
     ) -> DuelRunResult:
+        ...
+
+    def generate_duel_dataset(
+        self,
+        base_inputs: list[dict[str, Any]],
+        *,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        max_small_cases: int = 48,
+        max_extreme_cases: int = 12,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+        output_path: Path | str | None = None,
+    ) -> DuelCaseGenerationResult:
         ...
 
 
@@ -219,5 +236,54 @@ class SandboxExecutionService:
             duration_ms=round(result.elapsed_ms, 2),
             runtime_error_type=result.runtime_error_type or None,
             runtime_error=result.runtime_error or None,
+        )
+        return result
+
+    def generate_duel_dataset(
+        self,
+        base_inputs: list[dict[str, Any]],
+        *,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        max_small_cases: int = 48,
+        max_extreme_cases: int = 12,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+        output_path: Path | str | None = None,
+    ) -> DuelCaseGenerationResult:
+        self.event_logger.event(
+            "execution.generate_duel_dataset.start",
+            status="start",
+            source_count=len(base_inputs),
+            max_cases=max_cases,
+            mutations_per_case=mutations_per_case,
+            max_small_cases=max_small_cases,
+            max_extreme_cases=max_extreme_cases,
+            include_original=include_original,
+            output_path=str(output_path) if output_path is not None else "",
+        )
+        result = build_duel_dataset(
+            base_inputs=base_inputs,
+            max_cases=max_cases,
+            mutations_per_case=mutations_per_case,
+            max_small_cases=max_small_cases,
+            max_extreme_cases=max_extreme_cases,
+            seed=seed,
+            include_original=include_original,
+            deduplicate=deduplicate,
+            extra_inputs=extra_inputs,
+            output_path=output_path,
+        )
+        self.event_logger.event(
+            "execution.generate_duel_dataset.end",
+            status="ok",
+            source_count=result.source_count,
+            generated_count=result.generated_count,
+            truncated=result.truncated,
+            seed=result.seed,
+            categories=result.categories or {},
+            artifact_path=result.artifact_path,
         )
         return result

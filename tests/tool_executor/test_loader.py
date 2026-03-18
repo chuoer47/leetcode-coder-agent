@@ -40,5 +40,6 @@ def test_loader_default_config_contains_expected_tools() -> None:
     assert registry.has("load_problem")
     assert registry.has("run_solution_tests")
     assert registry.has("generate_duel_cases")
+    assert registry.has("generate_duel_dataset")
     assert registry.has("run_duel")
     assert registry.has("submit_solution")

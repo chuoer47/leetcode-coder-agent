@@ -188,6 +188,45 @@ def generate_duel_cases(arguments: dict[str, Any], context: ToolRuntimeContext) 
     return result.to_dict()
 
 
+def generate_duel_dataset(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    raw_source = arguments.get("base_inputs")
+    if raw_source is None:
+        raw_source = arguments.get("base_tests")
+    if raw_source is None:
+        raw_source = arguments.get("cases", [])
+
+    base_inputs = _normalize_duel_inputs(raw_source)
+    if not base_inputs:
+        raise ValueError("至少需要一个 base_inputs/base_tests/cases")
+
+    extra_inputs = _normalize_duel_inputs(arguments.get("extra_inputs", []))
+    max_cases = max(1, int(arguments.get("max_cases", 200)))
+    mutations_per_case = max(0, int(arguments.get("mutations_per_case", 2)))
+    max_small_cases = max(0, int(arguments.get("max_small_cases", min(48, max_cases))))
+    max_extreme_cases = max(0, int(arguments.get("max_extreme_cases", 12)))
+    seed_value = arguments.get("seed")
+    seed = int(seed_value) if seed_value is not None else None
+    include_original = bool(arguments.get("include_original", True))
+    deduplicate = bool(arguments.get("deduplicate", True))
+    output_raw = arguments.get("output_path")
+    output_path = Path(str(output_raw)).expanduser() if output_raw else None
+
+    service = _resolve_execution_service(arguments, context)
+    result = service.generate_duel_dataset(
+        base_inputs=base_inputs,
+        max_cases=max_cases,
+        mutations_per_case=mutations_per_case,
+        max_small_cases=max_small_cases,
+        max_extreme_cases=max_extreme_cases,
+        seed=seed,
+        include_original=include_original,
+        deduplicate=deduplicate,
+        extra_inputs=extra_inputs,
+        output_path=output_path,
+    )
+    return result.to_dict()
+
+
 def run_duel(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     candidate_code = _required_str(arguments, "candidate_code")
     oracle_code = _required_str(arguments, "oracle_code")

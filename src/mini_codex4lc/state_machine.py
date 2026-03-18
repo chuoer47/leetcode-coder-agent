@@ -57,7 +57,7 @@ STATE_SPECS: dict[StateName, StateSpec] = {
         name=DUEL_GENERATE,
         goal="生成可用于对拍的输入集合。",
         exit_criteria="拿到 duel cases 或明确降级路径。",
-        allowed_tools=("generate_duel_cases",),
+        allowed_tools=("generate_duel_dataset",),
         default_next_state=DUEL_VALIDATE,
     ),
     DUEL_VALIDATE: StateSpec(

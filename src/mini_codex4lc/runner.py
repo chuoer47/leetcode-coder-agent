@@ -30,6 +30,7 @@ _ALLOWED_TOOL_NAMES = {
     "run_solution_tests",
     "retrieve_memories",
     "generate_duel_cases",
+    "generate_duel_dataset",
     "run_duel",
 }
 
@@ -150,6 +151,18 @@ class MiniCodexRunner:
             payload.setdefault("seed", int(self.settings.generated_test_seed))
             return payload
 
+        if base_name == "generate_duel_dataset":
+            output_dir = Path(str(working_state.get("output_dir", ""))).expanduser()
+            duel_output = output_dir / "duel" / "duel_dataset.json"
+            payload.setdefault("base_tests", [item.to_dict() for item in problem.tests])
+            payload.setdefault("max_cases", int(self.policy.duel_max_cases))
+            payload.setdefault("mutations_per_case", 2)
+            payload.setdefault("max_small_cases", min(64, int(self.policy.duel_max_cases)))
+            payload.setdefault("max_extreme_cases", 12)
+            payload.setdefault("seed", int(self.settings.generated_test_seed))
+            payload.setdefault("output_path", str(duel_output))
+            return payload
+
         if base_name == "run_duel":
             candidate_code = str(payload.get("candidate_code", "") or working_state.get("candidate_code", ""))
             oracle_code = str(payload.get("oracle_code", "") or working_state.get("oracle_code", ""))
@@ -188,6 +201,18 @@ class MiniCodexRunner:
                 "seed": output.get("seed"),
                 "truncated": output.get("truncated"),
                 "strategy": output.get("strategy"),
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "generate_duel_dataset" and isinstance(output, dict):
+            summary = {
+                "generated_count": output.get("generated_count"),
+                "source_count": output.get("source_count"),
+                "seed": output.get("seed"),
+                "truncated": output.get("truncated"),
+                "strategy": output.get("strategy"),
+                "categories": output.get("categories", {}),
+                "artifact_path": output.get("artifact_path", ""),
             }
             return self._preview(summary, max_chars=max_chars)
 
@@ -261,6 +286,8 @@ class MiniCodexRunner:
             "base_run": working_state.get("base_run_summary", {}),
             "duel_cases_count": int(working_state.get("duel_cases_count", 0)),
             "duel_case_summary": working_state.get("duel_case_summary", {}),
+            "duel_case_preview": working_state.get("duel_case_preview", []),
+            "duel_dataset_path": str(working_state.get("duel_dataset_path", "")),
             "duel_run": working_state.get("duel_run_summary", {}),
             "freshness": {
                 "candidate_revision": int(working_state.get("candidate_revision", 0)),
@@ -313,6 +340,28 @@ class MiniCodexRunner:
                 "seed": output.get("seed"),
                 "truncated": output.get("truncated"),
                 "strategy": output.get("strategy"),
+            }
+            return
+
+        if base_name == "generate_duel_dataset":
+            cases = output.get("cases", [])
+            if isinstance(cases, list):
+                working_state["duel_cases"] = cases
+                working_state["duel_cases_count"] = len(cases)
+                working_state["duel_case_preview"] = cases[:3]
+            else:
+                working_state["duel_cases"] = []
+                working_state["duel_cases_count"] = 0
+                working_state["duel_case_preview"] = []
+            working_state["duel_dataset_path"] = str(output.get("artifact_path", "") or "")
+            working_state["duel_case_summary"] = {
+                "generated_count": output.get("generated_count"),
+                "source_count": output.get("source_count"),
+                "seed": output.get("seed"),
+                "truncated": output.get("truncated"),
+                "strategy": output.get("strategy"),
+                "categories": output.get("categories", {}),
+                "artifact_path": output.get("artifact_path", ""),
             }
             return
 
@@ -449,6 +498,7 @@ class MiniCodexRunner:
                     "logs": {
                         "run_jsonl": str(output_dir / "logs" / "run.jsonl") if self.settings.log_jsonl_per_run else None,
                     },
+                    "duel_dataset_path": str(working_state.get("duel_dataset_path", "")),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -525,11 +575,14 @@ class MiniCodexRunner:
                 "base_repairs_used": 0,
                 "duel_repairs_used": 0,
                 "state_history": [],
+                "output_dir": str(output_dir),
                 "duel_cases": [],
                 "duel_cases_count": 0,
                 "base_run_summary": {},
                 "base_run_candidate_revision": -1,
                 "duel_case_summary": {},
+                "duel_case_preview": [],
+                "duel_dataset_path": "",
                 "duel_run_summary": {},
             }
 

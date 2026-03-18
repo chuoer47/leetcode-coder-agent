@@ -63,7 +63,7 @@ class _FakeGateway:
         return [
             {"name": "run_solution_tests", "description": "run tests", "readonly": False},
             {"name": "retrieve_memories", "description": "memory", "readonly": True},
-            {"name": "generate_duel_cases", "description": "duel cases", "readonly": True},
+            {"name": "generate_duel_dataset", "description": "duel dataset", "readonly": False},
             {"name": "run_duel", "description": "duel run", "readonly": False},
             {"name": "submit_solution", "description": "not allowed", "readonly": False},
         ]
@@ -103,7 +103,7 @@ class _FakeGateway:
                 sandbox="process",
             )
 
-        if tool_name == "generate_duel_cases":
+        if tool_name == "generate_duel_dataset":
             return ToolCallResult(
                 tool_name=tool_name,
                 call_id="react-1",
@@ -115,10 +115,13 @@ class _FakeGateway:
                     "source_count": 1,
                     "generated_count": 3,
                     "truncated": False,
-                    "strategy": "mutate_v1",
+                    "strategy": "duel_dataset_v1",
+                    "categories": {"base": 1, "small_range": 1, "manual_extra": 1},
+                    "artifact_path": "outputs/mini_codex4lc/two-sum/demo/duel/duel_dataset.json",
+                    "artifact_format": "json",
                 },
                 routed_source="builtin",
-                sandbox="none",
+                sandbox="process",
             )
 
         if tool_name == "run_duel":
@@ -266,8 +269,8 @@ def _happy_responses() -> list[dict[str, Any]]:
             "schema_version": "v2",
             "action_type": "tool_call",
             "thought": "生成对拍样例",
-            "tool_name": "generate_duel_cases",
-            "tool_arguments": {},
+            "tool_name": "generate_duel_dataset",
+            "tool_arguments": {"extra_inputs": [{"x": 0}]},
         },
         {
             "schema_version": "v2",

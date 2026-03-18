@@ -100,6 +100,35 @@ def test_generate_duel_cases_adapter(tmp_path: Path) -> None:
     assert len(result["cases"]) == result["generated_count"]
 
 
+def test_generate_duel_dataset_adapter_writes_artifact(tmp_path: Path) -> None:
+    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
+    artifact = tmp_path / "duel" / "duel_dataset.json"
+    result = adapters.generate_duel_dataset(
+        {
+            "base_tests": [
+                {"input": {"points": [[1, 1], [1, 2], [2, 2]]}, "expected": 4},
+            ],
+            "max_cases": 10,
+            "max_small_cases": 6,
+            "max_extreme_cases": 4,
+            "seed": 17,
+            "output_path": str(artifact),
+            "extra_inputs": [
+                {"points": [[0, 0]]},
+                {"points": [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2]]},
+            ],
+        },
+        context,
+    )
+    assert result["seed"] == 17
+    assert result["generated_count"] >= 3
+    assert result["artifact_path"] == str(artifact)
+    assert artifact.exists()
+    payload = json.loads(artifact.read_text(encoding="utf-8"))
+    assert payload["schema_version"] == "v2"
+    assert payload["categories"]["small_range"] >= 1
+
+
 def test_run_duel_adapter(tmp_path: Path) -> None:
     context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
     result = adapters.run_duel(

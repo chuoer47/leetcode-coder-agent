@@ -1,5 +1,6 @@
 from .code_runner import run_python_solution
 from .duel_case_generator import generate_duel_cases
+from .duel_dataset_builder import build_duel_dataset
 from .duel_runner import run_duel
 from .shell_tools import ShellToolService
 from .model import (
@@ -38,6 +39,7 @@ __all__ = [
     "run_python_file",
     "run_python_solution",
     "generate_duel_cases",
+    "build_duel_dataset",
     "run_duel",
     "TestScriptExecutionResult",
     "execute_test_generator_script",
