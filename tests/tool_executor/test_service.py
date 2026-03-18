@@ -60,6 +60,32 @@ def test_service_run_solution_wrapper(tmp_path: Path) -> None:
     assert result.passed_count == 1
 
 
+def test_service_duel_wrappers(tmp_path: Path) -> None:
+    service = ToolExecutionService.from_config(settings=_settings(tmp_path))
+    generated = service.generate_duel_cases(
+        base_tests=[
+            {"input": {"x": 1}, "expected": 2},
+            {"input": {"x": 2}, "expected": 3},
+        ],
+        max_cases=5,
+        mutations_per_case=2,
+        seed=5,
+    )
+    assert generated["seed"] == 5
+    assert generated["generated_count"] <= 5
+
+    duel = service.run_duel(
+        candidate_code="def solve(x: int) -> int:\n    return x * 2\n",
+        oracle_code="def solve(x: int) -> int:\n    return x + x\n",
+        function_name="solve",
+        cases=generated["cases"],
+        timeout_seconds=2.0,
+        top_k=2,
+    )
+    assert duel["runtime_error_type"] == ""
+    assert duel["all_passed"] is True
+
+
 def test_service_storage_wrappers(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     storage = SQLiteStorage(settings.db_path)

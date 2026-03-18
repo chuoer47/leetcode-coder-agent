@@ -81,6 +81,43 @@ def test_run_test_generator_adapter(tmp_path: Path) -> None:
     assert len(result["tests"]) == 1
 
 
+def test_generate_duel_cases_adapter(tmp_path: Path) -> None:
+    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
+    result = adapters.generate_duel_cases(
+        {
+            "base_tests": [
+                {"input": {"x": 1}, "expected": 2},
+                {"input": {"x": 2}, "expected": 3},
+            ],
+            "max_cases": 6,
+            "mutations_per_case": 2,
+            "seed": 11,
+        },
+        context,
+    )
+    assert result["seed"] == 11
+    assert result["generated_count"] <= 6
+    assert len(result["cases"]) == result["generated_count"]
+
+
+def test_run_duel_adapter(tmp_path: Path) -> None:
+    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
+    result = adapters.run_duel(
+        {
+            "candidate_code": "def solve(x: int) -> int:\n    return x * 2\n",
+            "oracle_code": "def solve(x: int) -> int:\n    return x + x\n",
+            "function_name": "solve",
+            "cases": [{"x": 1}, {"x": 3}, {"x": 5}],
+            "timeout_seconds": 2.0,
+            "top_k": 2,
+        },
+        context,
+    )
+    assert result["runtime_error_type"] == ""
+    assert result["mismatch_total"] == 0
+    assert result["all_passed"] is True
+
+
 def test_storage_adapters(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     storage = SQLiteStorage(settings.db_path)
