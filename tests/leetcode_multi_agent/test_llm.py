@@ -44,6 +44,23 @@ def test_openai_backend_disables_think_for_local_ollama_qwen3(monkeypatch) -> No
     assert first_call.get("max_tokens") == 1200
 
 
+def test_openai_backend_uses_higher_limit_for_implement_state(monkeypatch) -> None:
+    fake_client = _FakeOpenAIClient()
+    monkeypatch.setattr(llm_module, "OpenAI", lambda **_kwargs: fake_client)
+
+    backend = llm_module.OpenAICompatibleBackend(
+        api_key="ollama",
+        base_url="http://localhost:11434/v1",
+        model="qwen3:1.7b",
+    )
+    payload = backend.chat_json(system_prompt="s", user_prompt="u", metadata={"state": "implement"})
+
+    assert payload.get("ok") is True
+    assert fake_client.completions.calls, "应发起一次 LLM 调用"
+    first_call = fake_client.completions.calls[0]
+    assert first_call.get("max_tokens") == 4096
+
+
 def test_openai_backend_keeps_default_for_non_ollama(monkeypatch) -> None:
     fake_client = _FakeOpenAIClient()
     monkeypatch.setattr(llm_module, "OpenAI", lambda **_kwargs: fake_client)

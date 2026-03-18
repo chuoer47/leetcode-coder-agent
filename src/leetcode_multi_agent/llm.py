@@ -64,6 +64,7 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         max_retries: int = 1,
         disable_think: bool | None = None,
         max_output_tokens: int | None = None,
+        code_state_max_output_tokens: int | None = None,
         prompt_log_mode: str = "hash",
         code_log_mode: str = "off",
         log_preview_chars: int = 160,
@@ -74,6 +75,12 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         self.max_retries = max_retries
         self.disable_think = self._resolve_disable_think(disable_think, base_url=base_url, model=model)
         self.max_output_tokens = self._resolve_max_output_tokens(max_output_tokens, base_url=base_url, model=model)
+        self.code_state_max_output_tokens = self._resolve_code_state_max_output_tokens(
+            code_state_max_output_tokens,
+            base_url=base_url,
+            model=model,
+            base_max_output_tokens=self.max_output_tokens,
+        )
         self.prompt_log_mode = prompt_log_mode
         self.code_log_mode = code_log_mode
         self.log_preview_chars = log_preview_chars
@@ -99,13 +106,14 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         call_id = uuid.uuid4().hex[:12]
         started = time.perf_counter()
         context = metadata or {}
+        request_max_output_tokens = self._resolve_request_max_output_tokens(context)
         self._emit_event(
             "llm.request",
             level="DEBUG",
             call_id=call_id,
             temperature=temperature,
             disable_think=self.disable_think,
-            max_output_tokens=self.max_output_tokens,
+            max_output_tokens=request_max_output_tokens,
             prompt_system=sanitize_text_snapshot(
                 system_prompt,
                 mode=self.prompt_log_mode,
@@ -130,8 +138,8 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         }
         if self.disable_think:
             request_kwargs["extra_body"] = {"think": False}
-        if self.max_output_tokens is not None:
-            request_kwargs["max_tokens"] = int(self.max_output_tokens)
+        if request_max_output_tokens is not None:
+            request_kwargs["max_tokens"] = int(request_max_output_tokens)
 
         try:
             try:
@@ -224,3 +232,27 @@ class OpenAICompatibleBackend(BaseLLMBackend):
             # 防止本地小模型输出过长导致超时。
             return 1200
         return None
+
+    @staticmethod
+    def _resolve_code_state_max_output_tokens(
+        code_state_max_output_tokens: int | None,
+        *,
+        base_url: str,
+        model: str,
+        base_max_output_tokens: int | None,
+    ) -> int | None:
+        if code_state_max_output_tokens is not None:
+            value = int(code_state_max_output_tokens)
+            return value if value > 0 else None
+        normalized_url = (base_url or "").lower()
+        normalized_model = (model or "").strip().lower()
+        is_ollama_local = "localhost:11434" in normalized_url or "127.0.0.1:11434" in normalized_url
+        if is_ollama_local and normalized_model.startswith("qwen3"):
+            return max(4096, int(base_max_output_tokens or 0))
+        return None
+
+    def _resolve_request_max_output_tokens(self, context: dict[str, Any]) -> int | None:
+        state = str(context.get("state", "")).strip().lower()
+        if state in {"implement", "finalize"} and self.code_state_max_output_tokens is not None:
+            return int(self.code_state_max_output_tokens)
+        return self.max_output_tokens
