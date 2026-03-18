@@ -42,6 +42,9 @@ def _apply_policy_overrides(
 def _apply_settings_overrides(settings: Settings, *, debug: bool) -> Settings:
     if debug:
         settings.log_level = "DEBUG"
+        settings.log_prompt_mode = "preview"
+        settings.log_code_mode = "preview"
+        settings.log_preview_chars = max(8000, int(settings.log_preview_chars))
     return settings
 
 

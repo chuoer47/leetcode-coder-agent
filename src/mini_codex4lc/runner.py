@@ -34,18 +34,21 @@ class MiniCodexRunner:
         self.policy = policy or SingleAgentPolicy.from_settings(settings)
         self.backend = backend or build_backend(settings)
         self.gateway = tool_gateway or ToolGateway.from_settings(settings)
+        self._debug_enabled = str(self.settings.log_level).strip().upper() == "DEBUG"
 
         self.planner = PlannerAgent(
             self.backend,
             temperature=settings.temperature,
             prompt_profile=getattr(settings, "mini_codex4lc_prompt_profile", "default"),
             prompt_config_path=getattr(settings, "mini_codex4lc_prompt_config_path", "") or None,
+            debug_tag="mini_codex4lc.debug.planner" if self._debug_enabled else "",
         )
         self.react = ReActAgent(
             self.backend,
             temperature=settings.temperature,
             prompt_profile=getattr(settings, "mini_codex4lc_prompt_profile", "default"),
             prompt_config_path=getattr(settings, "mini_codex4lc_prompt_config_path", "") or None,
+            debug_tag="mini_codex4lc.debug.react" if self._debug_enabled else "",
         )
 
         self.app_logger = setup_application_logger(settings, logger_namespace="mini_codex4lc")
@@ -229,7 +232,10 @@ class MiniCodexRunner:
             model=self.backend.model,
             llm_call_mode="react",
         )
-        self.backend.set_event_logger(self._run_logger.bind(agent="llm"))
+        if self._debug_enabled:
+            self.backend.set_event_logger(self._run_logger.bind(agent="llm", debug_tag="mini_codex4lc.debug.llm"))
+        else:
+            self.backend.set_event_logger(self._run_logger.bind(agent="llm"))
         self.gateway.set_event_logger(self._run_logger.bind(agent="tool_executor", component="tool_executor"))
 
         self._log(
@@ -244,6 +250,10 @@ class MiniCodexRunner:
                 "memory_top_k": self.policy.memory_top_k,
                 "enable_memory_retrieval": self.policy.enable_memory_retrieval,
             },
+            debug_enabled=self._debug_enabled,
+            log_prompt_mode=self.settings.log_prompt_mode,
+            log_code_mode=self.settings.log_code_mode,
+            log_preview_chars=self.settings.log_preview_chars,
         )
 
         try:

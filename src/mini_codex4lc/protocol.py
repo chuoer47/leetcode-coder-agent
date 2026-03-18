@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ast
+import json
 from typing import Any
 
 from .constants import SCHEMA_VERSION
@@ -16,6 +18,39 @@ def _coerce_schema_version(payload: dict[str, Any]) -> str:
             f"Unsupported schema_version: {version!r}, expected one of {sorted(_SUPPORTED_SCHEMA_VERSIONS)!r}"
         )
     return version
+
+
+def _normalize_code_text(raw: Any) -> str:
+    text = str(raw or "")
+    if not text.strip():
+        return ""
+
+    candidate = text.strip()
+
+    # 模型偶发把代码再包一层字符串字面量，这里先尝试解开。
+    if len(candidate) >= 2 and candidate[0] == candidate[-1] and candidate[0] in {'"', "'"}:
+        try:
+            parsed = json.loads(candidate) if candidate[0] == '"' else ast.literal_eval(candidate)
+            if isinstance(parsed, str):
+                candidate = parsed
+        except Exception:
+            pass
+
+    # 兜底：当代码被双重转义成单行（例如包含字面量 \\n）时还原真实换行。
+    if (
+        "\n" not in candidate
+        and "\r" not in candidate
+        and ("\\n" in candidate or "\\r\\n" in candidate)
+        and any(token in candidate for token in ("def ", "class ", "return ", "import ", "for ", "if "))
+    ):
+        try:
+            decoded = bytes(candidate, "utf-8").decode("unicode_escape")
+            if ("\n" in decoded or "\r" in decoded) and any(token in decoded for token in ("def ", "class ")):
+                candidate = decoded
+        except Exception:
+            pass
+
+    return candidate
 
 
 def parse_plan_response(payload: dict[str, Any]) -> PlanResult:
@@ -66,7 +101,7 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
     if not thought:
         thought = ""
 
-    candidate_code = str(payload.get("candidate_code", ""))
+    candidate_code = _normalize_code_text(payload.get("candidate_code", ""))
     approach = str(payload.get("approach", "")).strip()
     time_complexity = str(payload.get("time_complexity", "")).strip()
     space_complexity = str(payload.get("space_complexity", "")).strip()
@@ -90,7 +125,7 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
             final_code="",
         )
 
-    final_code = str(payload.get("final_code", ""))
+    final_code = _normalize_code_text(payload.get("final_code", ""))
     if not final_code.strip():
         if candidate_code.strip():
             final_code = candidate_code
