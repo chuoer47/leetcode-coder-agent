@@ -35,7 +35,7 @@
   - 不包含 stub 降级路径，LLM 调用异常会直接抛出。
   - 支持 `串行/并行` LLM 调用开关，默认串行。
 - 单 Agent MVP：
-  - 新增 `mini_codex4lc`（`Planner + ReAct + Tool Executor`）。
+  - 新增 `mini_codex4lc`（`6状态机 + ReAct + Tool Executor`）。
   - 用于验证类 Codex 的单 Agent 工具调用闭环。
 
 ## `src` 项目结构
@@ -45,7 +45,7 @@
 - `src/leetcode_core/`：LeetCode 业务核心（拉题、归一化、半自动提交）。
 - `src/leetcode_multi_agent/`：核心业务包（多 Agent 编排、评分、RAG、存储、CLI）。
 - `src/leetcode_ma_webui/`：Web UI 包（Flask API + 原生前端页面）。
-- `src/mini_codex4lc/`：单 Agent MVP 包（Planner/ReAct/工具路由）。
+- `src/mini_codex4lc/`：单 Agent MVP 包（6状态机/ReAct/工具路由）。
 
 依赖方向：
 

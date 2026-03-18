@@ -126,15 +126,15 @@
 
 ## 8. `src/mini_codex4lc/`
 
-职责：单 Agent MVP（`Planner + ReAct + Tool Executor`）。
+职责：单 Agent MVP（`6状态机 + ReAct + Tool Executor`）。
 
 关键文件：
 
-- `runner.py`：主流程编排
-- `planner_agent.py`：规划阶段
-- `react_agent.py`：ReAct 决策
+- `runner.py`：状态机主流程编排
+- `state_machine.py`：状态定义与迁移边界
+- `react_agent.py`：状态内 ReAct 决策
 - `gateway.py`：工具调用网关（复用 `tool_executor`）
-- `protocol.py`：JSON 协议解析
+- `protocol.py`：状态动作协议解析
 - `prompts/`：提示词配置与模板
 - `model/`：运行态 dataclass 模型
 - `cli.py`：命令行入口

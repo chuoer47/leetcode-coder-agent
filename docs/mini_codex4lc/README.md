@@ -1,94 +1,73 @@
 # mini_codex4lc（v2）
 
-`mini_codex4lc` 是一个单 Agent MVP，目标是用最小闭环验证 `Planner + ReAct + Tool Executor` 架构。
+`mini_codex4lc` 已从 `Planner + ReAct` 改造为 **硬编码 6 状态机 + 状态内 ReAct + Tool Executor**。
 
-## 1. 目标与边界
+## 1. 状态机
 
-目标：
+固定顺序：
 
-- 用单 Agent 跑通 LeetCode 题目求解闭环。
-- 保留工具调用能力（通过 `tool_executor` 统一路由）。
-- 为后续扩容（RAG 重排、回归基准集、更多工具）预留接口。
+1. `analyze`
+2. `implement`
+3. `base_test`
+4. `duel_generate`
+5. `duel_validate`
+6. `finalize`
 
-当前边界：
-
-- 默认仅开放两类工具：
-  - `run_solution_tests`
-  - `retrieve_memories`
-- 不做多 Agent 投票，不做提交工具调用。
-- LLM 调用失败直接抛异常，不提供 stub 降级。
+默认开启对拍（`generate_duel_cases + run_duel`）。
 
 ## 2. 目录结构
 
-- `src/mini_codex4lc/runner.py`：主流程（load -> plan -> react loop -> final run -> artifacts）
-- `src/mini_codex4lc/planner_agent.py`：规划阶段 Agent
-- `src/mini_codex4lc/react_agent.py`：ReAct 决策 Agent
-- `src/mini_codex4lc/gateway.py`：ToolExecutionService 网关封装
-- `src/mini_codex4lc/protocol.py`：Planner/ReAct 协议解析
+- `src/mini_codex4lc/runner.py`：状态机编排与容错
+- `src/mini_codex4lc/state_machine.py`：状态定义与工具白名单
+- `src/mini_codex4lc/react_agent.py`：状态感知 ReAct 决策
+- `src/mini_codex4lc/protocol.py`：状态动作协议解析
+- `src/mini_codex4lc/gateway.py`：ToolExecutionService 网关
 - `src/mini_codex4lc/prompts/`：提示词配置与模板
-- `src/mini_codex4lc/model/`：数据模型（dataclass）
+- `src/mini_codex4lc/model/`：运行模型
 - `src/mini_codex4lc/cli.py`：命令行入口
 
-## 3. 运行命令
+## 3. 当前工具白名单
 
-安装后可直接执行：
+- `retrieve_memories`（analyze）
+- `run_solution_tests`（implement/base_test）
+- `generate_duel_cases`（duel_generate）
+- `run_duel`（duel_validate）
+
+## 4. 运行命令
 
 ```bash
 leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
 ```
 
-推荐使用 mini 专用环境文件：
+推荐专用环境文件：
 
 ```bash
 cp .env.mini_codex4lc.example .env.mini_codex4lc
 leetcode-ma-mini run --env-file .env.mini_codex4lc --problem examples/problems/two_sum.json --backend openai
 ```
 
-常用参数：
-
-- `--env-file`
-- `--max-steps`
-- `--max-tool-errors`
-- `--observation-window`
-- `--observation-preview-chars`
-- `--memory-top-k`
-- `--disable-memory`
-- `--debug`
-
-`--debug` 语义（用于回溯 LLM 行为）：
-
-- 强制开启 `DEBUG` 日志级别。
-- mini_codex4lc 运行时会把 `log_prompt_mode/log_code_mode` 切到 `preview`。
-- `llm.request/llm.response` 事件会携带 `debug_tag`（`mini_codex4lc.debug.*`），便于检索与过滤。
-- 控制台会直接打印 `prompt_system/prompt_user/model_output` 的预览内容（同时写入 `logs/run.jsonl`）。
-
-环境变量命名空间：
-
-- 推荐使用 `MC4LC_*`（独立配置）
-- 兼容读取旧变量：`LMA_MINI_CODEX4LC_*` 与 `LLM_*`
-
-## 4. 输出产物
+## 5. 输出产物
 
 输出目录：`outputs/mini_codex4lc/<slug>/<run_id>/`
 
-核心产物：
-
 - `solution.py`：最终代码
-- `plan.json`：Planner 输出
-- `react_trace.jsonl`：ReAct 每轮轨迹（行级 JSON）
-- `react_trace.json`：完整轨迹数组
-- `run_summary.json`：整体摘要（`schema_version=v2`）
-- `logs/run.jsonl`：包含 `llm.request/llm.response` 输入输出快照（`--debug` 时可用于回溯）
+- `state_machine.json`：状态迁移历史与修复计数
+- `react_trace.jsonl`：逐轮轨迹
+- `react_trace.json`：轨迹数组
+- `run_summary.json`：汇总（`schema_version=v2`）
+- `logs/run.jsonl`：运行日志（开启 JSONL 时）
 
-## 5. 扩容点（后续阶段）
+## 6. Debug 回溯
 
-- 工具扩展：在 `runner.py` 放宽 `_ALLOWED_TOOL_NAMES` 并补协议约束。
-- 记忆增强：在 `retrieve_memories` 前后增加重排器（reranker）。
-- 自动评测：新增基准集回归器，将回归结果写入 `run_summary.json`。
-- Prompt 演化：通过 `MC4LC_PROMPT_CONFIG_PATH` 切换模板。
+`--debug` 会：
 
-## 6. 相关文档
+- 开启 `DEBUG` 级别
+- 强制 `prompt/code` 记录模式为 `preview`
+- 在 LLM 元数据中标记 `debug_tag=mini_codex4lc.debug.state-react`
+- 控制台打印模型输入/输出预览（可回溯）
 
-- `docs/mini_codex4lc/runtime_contract.md`
-- `docs/mini_codex4lc/prompt_contract.md`
-- `docs/mini_codex4lc/ENV.md`
+## 7. 约束
+
+- 不使用 stub；LLM/API 异常直接抛错。
+- `final_answer` 仅允许在 `finalize` 状态结束时产出。
+- 对拍失败按修复轮次回退到 `implement`，超过预算后收敛到 `finalize`。

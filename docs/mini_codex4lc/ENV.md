@@ -25,3 +25,14 @@ cp .env.mini_codex4lc.example .env.mini_codex4lc
 - `MC4LC_LOG_DIR=data/mini_codex4lc/logs`
 - `MC4LC_LOG_DB_PATH=data/mini_codex4lc/logs/events.db`
 - `MC4LC_OUTPUTS_DIR=outputs/mini_codex4lc`
+
+## 5. 状态机与对拍关键参数
+
+- `MC4LC_MAX_STEPS=16`
+- `MC4LC_STATE_MAX_TURNS=3`
+- `MC4LC_MAX_TOOL_ERRORS=4`
+- `MC4LC_ENABLE_DUEL=1`
+- `MC4LC_MAX_BASE_REPAIR_ROUNDS=2`
+- `MC4LC_MAX_DUEL_REPAIR_ROUNDS=2`
+- `MC4LC_DUEL_TOP_K=5`
+- `MC4LC_DUEL_MAX_CASES=128`

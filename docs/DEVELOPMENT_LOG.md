@@ -1154,3 +1154,75 @@
   - `tests/tool_executor/test_service.py`
   - `tests/tool_executor/test_loader.py`
 - 结果：`22 passed`
+
+## 2026-03-18（v2 改造：mini_codex4lc 切换为 6 状态机 + 默认对拍）
+
+### 目标
+
+- 将 `mini_codex4lc` 从 `Planner + ReAct` 改为硬编码状态机。
+- 状态内继续使用 ReAct，但状态迁移由运行时控制。
+- 默认启用对拍（`generate_duel_cases` + `run_duel`）。
+- 删除旧 `planner` 相关无用代码与模板。
+
+### 状态机设计
+
+固定六态：
+
+1. `analyze`
+2. `implement`
+3. `base_test`
+4. `duel_generate`
+5. `duel_validate`
+6. `finalize`
+
+核心原则：
+
+- 模型只负责“状态内动作”。
+- 迁移逻辑硬编码，避免模型失控跳转。
+- 在关键状态增加自动补齐与强制迁移（轮次上限）以提升健壮性。
+
+### 代码改造
+
+1. 新增/重构核心模块
+- 新增 `src/mini_codex4lc/state_machine.py`
+- 重写 `src/mini_codex4lc/runner.py`
+- 重写 `src/mini_codex4lc/react_agent.py`
+- 重写 `src/mini_codex4lc/protocol.py`
+- 更新 `src/mini_codex4lc/prompts/__init__.py`
+- 新增提示词 `src/mini_codex4lc/prompts/templates/state_react_system.md`
+
+2. 参数与策略扩展
+- `SingleAgentPolicy` 新增：
+  - `enable_duel`
+  - `state_max_turns`
+  - `max_base_repair_rounds`
+  - `max_duel_repair_rounds`
+  - `duel_top_k`
+  - `duel_max_cases`
+- `MiniCodexSettings` / `config.py` 新增对应 `MC4LC_*` 与 `LMA_MINI_CODEX4LC_*` 兼容读取。
+
+3. 删除无用文件（planner 体系）
+- 删除 `src/mini_codex4lc/planner_agent.py`
+- 删除 `src/mini_codex4lc/model/plan_result.py`
+- 删除 `src/mini_codex4lc/model/plan_step.py`
+- 删除 `src/mini_codex4lc/prompts/templates/planner_system.md`
+- 删除 `src/mini_codex4lc/prompts/templates/react_system.md`
+
+4. 产物结构调整
+- 新增 `state_machine.json`
+- 移除 `plan.json`
+
+### 测试与验证
+
+1. 回归测试
+- `tests/mini_codex4lc`
+- `tests/tool_executor`
+- `tests/execution/test_duel_case_generator.py`
+- `tests/execution/test_duel_runner.py`
+- 结果：`48 passed`
+
+2. 指定题目实跑（真实 Ollama，无 stub）
+- 命令：
+  - `python -m mini_codex4lc.cli run --problem data/leetcode/normalized/largest-submatrix-with-rearrangements.json --backend openai`
+- 结果 A（可完成）：运行结束并落盘，`pass=0/4`（模型候选代码错误）
+- 结果 B（再次重跑）：出现 `APITimeoutError`（Ollama 响应超时）

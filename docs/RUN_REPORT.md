@@ -511,3 +511,46 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 - `src/execution/duel_runner.py`：candidate/oracle 对拍执行
 - `src/tool_executor/config/tools.v2.json`：新工具注册
 - `ToolExecutionService`：`generate_duel_cases/run_duel` wrapper
+
+## 20) mini_codex4lc 状态机改造回归（v2）
+
+日期：2026-03-18
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/mini_codex4lc \
+  tests/tool_executor \
+  tests/execution/test_duel_case_generator.py \
+  tests/execution/test_duel_runner.py
+```
+
+结果：
+
+- `48 passed`
+
+覆盖点：
+
+- `mini_codex4lc` 从 Planner 模式切换到 6 状态机
+- 状态内 ReAct 协议（`tool_call/state_done/final_answer`）
+- 默认对拍流程（`generate_duel_cases/run_duel`）
+- 旧 planner 代码删除后的回归验证
+
+### 指定题目实跑（真实 Ollama）
+
+命令：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run \
+  --problem data/leetcode/normalized/largest-submatrix-with-rearrangements.json \
+  --backend openai
+```
+
+结果：
+
+1. 第一次运行完成，输出目录：
+   - `outputs/mini_codex4lc/largest-submatrix-with-rearrangements/20260318_193608_286088_largest-submatrix-with-rearrangements`
+   - 结果：`pass=0/4`，`stop=max_steps_reached`
+2. 第二次运行触发模型超时：
+   - `APITimeoutError: Request timed out.`
