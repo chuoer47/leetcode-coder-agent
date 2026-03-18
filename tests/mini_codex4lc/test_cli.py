@@ -60,3 +60,18 @@ def test_cli_run_one(monkeypatch, capsys) -> None:
     out = capsys.readouterr().out
     assert code == 0
     assert "[RUN] slug=two-sum" in out
+
+
+def test_apply_settings_overrides_debug_enables_verbose_llm_logs() -> None:
+    settings = _settings()
+    settings.log_level = "INFO"
+    settings.log_prompt_mode = "hash"
+    settings.log_code_mode = "off"
+    settings.log_preview_chars = 160
+
+    updated = cli._apply_settings_overrides(settings, debug=True)
+
+    assert updated.log_level == "DEBUG"
+    assert updated.log_prompt_mode == "preview"
+    assert updated.log_code_mode == "preview"
+    assert updated.log_preview_chars >= 8000

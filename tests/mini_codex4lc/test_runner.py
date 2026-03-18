@@ -30,11 +30,13 @@ class _FakeBackend:
         self.responses = list(responses)
         self.model = model
         self._event_logger = None
+        self.metadatas: list[dict[str, Any]] = []
 
     def set_event_logger(self, event_logger) -> None:
         self._event_logger = event_logger
 
     def chat_json(self, *args, **kwargs):
+        self.metadatas.append(dict(kwargs.get("metadata") or {}))
         assert self.responses, "no fake response left"
         return self.responses.pop(0)
 
@@ -227,3 +229,74 @@ def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> 
     assert summary.stopped_reason == "fallback_candidate_code"
     assert summary.tool_errors == 1
     assert summary.steps_taken == 1
+
+
+def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "objective": "解题",
+                "done_definition": "通过测试",
+                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "结果稳定",
+                "final_code": "def two_sum(nums, target):\\n    return []\\n",
+                "approach": "哈希表",
+                "time_complexity": "O(n)",
+                "space_complexity": "O(n)",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), tool_success=True)
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=2, max_tool_errors=1),
+    )
+    summary = runner.run_problem(Path("dummy.json"))
+    content = (Path(summary.output_dir) / "solution.py").read_text(encoding="utf-8")
+    assert "\n    return []\n" in content
+    assert "\\n" not in content
+
+
+def test_runner_debug_metadata_tagged_for_llm_calls(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "objective": "解题",
+                "done_definition": "通过测试",
+                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "结束",
+                "final_code": "def two_sum(nums, target):\n    return []\n",
+                "approach": "哈希表",
+                "time_complexity": "O(n)",
+                "space_complexity": "O(n)",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), tool_success=True)
+    settings = _settings(tmp_path)
+    settings.log_level = "DEBUG"
+    runner = MiniCodexRunner(
+        settings=settings,
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=2, max_tool_errors=1),
+    )
+    _ = runner.run_problem(Path("dummy.json"))
+
+    assert len(backend.metadatas) >= 2
+    planner_meta = backend.metadatas[0]
+    react_meta = backend.metadatas[1]
+    assert planner_meta.get("debug_tag") == "mini_codex4lc.debug.planner"
+    assert react_meta.get("debug_tag") == "mini_codex4lc.debug.react"
