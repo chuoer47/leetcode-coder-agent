@@ -41,9 +41,9 @@ class _FakeBackend:
 
 
 class _FakeGateway:
-    def __init__(self, problem: Problem, *, tool_success: bool = True) -> None:
+    def __init__(self, problem: Problem, *, fail_run_tests: bool = False) -> None:
         self.problem = problem
-        self.tool_success = tool_success
+        self.fail_run_tests = fail_run_tests
         self.called_tools: list[str] = []
 
     def set_event_logger(self, _event_logger) -> None:
@@ -62,13 +62,26 @@ class _FakeGateway:
         return [
             {"name": "run_solution_tests", "description": "run tests", "readonly": False},
             {"name": "retrieve_memories", "description": "memory", "readonly": True},
+            {"name": "generate_duel_cases", "description": "duel cases", "readonly": True},
+            {"name": "run_duel", "description": "duel run", "readonly": False},
             {"name": "submit_solution", "description": "not allowed", "readonly": False},
         ]
 
     def call(self, tool_name: str, arguments: dict[str, Any] | None = None, call_id: str = "") -> ToolCallResult:
         _ = arguments, call_id
         self.called_tools.append(tool_name)
-        if self.tool_success:
+
+        if tool_name == "run_solution_tests":
+            if self.fail_run_tests:
+                return ToolCallResult(
+                    tool_name=tool_name,
+                    call_id="react-1",
+                    success=False,
+                    attempts=1,
+                    error=ToolError(error_type="RuntimeError", message="tool failed", retryable=False),
+                    routed_source="builtin",
+                    sandbox="process",
+                )
             return ToolCallResult(
                 tool_name=tool_name,
                 call_id="react-1",
@@ -83,10 +96,52 @@ class _FakeGateway:
                     "runtime_error_type": "",
                     "runtime_error": "",
                     "results": [{"index": 0, "passed": True}],
+                    "all_passed": True,
                 },
                 routed_source="builtin",
                 sandbox="process",
             )
+
+        if tool_name == "generate_duel_cases":
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id="react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "cases": [{"x": 1}, {"x": 2}, {"x": 3}],
+                    "seed": 42,
+                    "source_count": 1,
+                    "generated_count": 3,
+                    "truncated": False,
+                    "strategy": "mutate_v1",
+                },
+                routed_source="builtin",
+                sandbox="none",
+            )
+
+        if tool_name == "run_duel":
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id="react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "total": 3,
+                    "passed": 3,
+                    "failed": 0,
+                    "pass_ratio": 1.0,
+                    "elapsed_ms": 1.0,
+                    "all_passed": True,
+                    "mismatch_total": 0,
+                    "mismatches": [],
+                    "runtime_error_type": "",
+                    "runtime_error": "",
+                },
+                routed_source="builtin",
+                sandbox="process",
+            )
+
         return ToolCallResult(
             tool_name=tool_name,
             call_id="react-1",
@@ -144,56 +199,81 @@ def _problem() -> Problem:
     )
 
 
+def _happy_responses() -> list[dict[str, Any]]:
+    return [
+        {
+            "schema_version": "v2",
+            "action_type": "state_done",
+            "thought": "题意已理解",
+            "state_summary": "完成分析，进入实现",
+            "approach": "哈希表",
+        },
+        {
+            "schema_version": "v2",
+            "action_type": "state_done",
+            "thought": "实现完成",
+            "state_summary": "代码可执行",
+            "candidate_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+            "oracle_code": "def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n    return []\n",
+            "time_complexity": "O(n)",
+            "space_complexity": "O(n)",
+        },
+        {
+            "schema_version": "v2",
+            "action_type": "tool_call",
+            "thought": "先跑基础测试",
+            "tool_name": "run_solution_tests",
+            "tool_arguments": {},
+        },
+        {
+            "schema_version": "v2",
+            "action_type": "tool_call",
+            "thought": "生成对拍样例",
+            "tool_name": "generate_duel_cases",
+            "tool_arguments": {},
+        },
+        {
+            "schema_version": "v2",
+            "action_type": "tool_call",
+            "thought": "执行对拍",
+            "tool_name": "run_duel",
+            "tool_arguments": {},
+        },
+        {
+            "schema_version": "v2",
+            "action_type": "final_answer",
+            "thought": "给出最终答案",
+            "final_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+            "approach": "哈希表",
+            "time_complexity": "O(n)",
+            "space_complexity": "O(n)",
+        },
+    ]
+
+
 def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
-    backend = _FakeBackend(
-        responses=[
-            {
-                "schema_version": "v2",
-                "objective": "解题",
-                "done_definition": "通过测试",
-                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
-            },
-            {
-                "schema_version": "v2",
-                "action_type": "tool_call",
-                "thought": "先执行测试",
-                "tool_name": "run_solution_tests",
-                "tool_arguments": {},
-                "candidate_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
-                "approach": "哈希表",
-                "time_complexity": "O(n)",
-                "space_complexity": "O(n)",
-            },
-            {
-                "schema_version": "v2",
-                "action_type": "final_answer",
-                "thought": "结果稳定",
-                "final_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
-                "approach": "哈希表",
-                "time_complexity": "O(n)",
-                "space_complexity": "O(n)",
-            },
-        ]
-    )
-    gateway = _FakeGateway(problem=_problem(), tool_success=True)
+    backend = _FakeBackend(responses=_happy_responses())
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
 
     runner = MiniCodexRunner(
         settings=_settings(tmp_path),
         backend=backend,
         tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=16, max_tool_errors=3, state_max_turns=3),
     )
     summary = runner.run_problem(Path("dummy.json"))
 
     assert summary.slug == "two-sum"
     assert summary.final_passed is True
-    assert summary.tool_calls == 1
+    assert summary.tool_calls >= 3
     assert summary.tool_errors == 0
 
     output_dir = Path(summary.output_dir)
     assert (output_dir / "solution.py").exists()
-    assert (output_dir / "plan.json").exists()
+    assert (output_dir / "state_machine.json").exists()
     assert (output_dir / "react_trace.jsonl").exists()
     assert (output_dir / "run_summary.json").exists()
+    assert not (output_dir / "plan.json").exists()
 
 
 def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> None:
@@ -201,33 +281,38 @@ def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> 
         responses=[
             {
                 "schema_version": "v2",
-                "objective": "解题",
-                "done_definition": "通过测试",
-                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
+                "action_type": "state_done",
+                "thought": "分析完成",
+                "state_summary": "进入实现",
             },
             {
                 "schema_version": "v2",
-                "action_type": "tool_call",
-                "thought": "先执行测试",
-                "tool_name": "run_solution_tests",
-                "tool_arguments": {},
+                "action_type": "state_done",
+                "thought": "实现完成",
+                "state_summary": "进入测试",
                 "candidate_code": "def two_sum(nums, target):\n    return []\n",
+                "oracle_code": "def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i+1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n    return []\n",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "基础测试阶段完成",
+                "state_summary": "测试已执行",
             },
         ]
     )
-    gateway = _FakeGateway(problem=_problem(), tool_success=False)
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
 
     runner = MiniCodexRunner(
         settings=_settings(tmp_path),
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=1, max_tool_errors=5),
+        policy=SingleAgentPolicy(max_steps=3, max_tool_errors=5, state_max_turns=2),
     )
     summary = runner.run_problem(Path("dummy.json"))
 
     assert summary.stopped_reason == "fallback_candidate_code"
-    assert summary.tool_errors == 1
-    assert summary.steps_taken == 1
+    assert summary.tool_calls >= 1  # state_done 时触发 auto run_solution_tests
 
 
 def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path) -> None:
@@ -235,14 +320,21 @@ def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path
         responses=[
             {
                 "schema_version": "v2",
-                "objective": "解题",
-                "done_definition": "通过测试",
-                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
+                "action_type": "state_done",
+                "thought": "分析完成",
+                "state_summary": "进入实现",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "实现完成",
+                "state_summary": "进入收尾",
+                "candidate_code": "def two_sum(nums, target):\n    return []\n",
             },
             {
                 "schema_version": "v2",
                 "action_type": "final_answer",
-                "thought": "结果稳定",
+                "thought": "结束",
                 "final_code": "def two_sum(nums, target):\\n    return []\\n",
                 "approach": "哈希表",
                 "time_complexity": "O(n)",
@@ -250,12 +342,12 @@ def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path
             },
         ]
     )
-    gateway = _FakeGateway(problem=_problem(), tool_success=True)
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
     runner = MiniCodexRunner(
         settings=_settings(tmp_path),
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=2, max_tool_errors=1),
+        policy=SingleAgentPolicy(max_steps=3, max_tool_errors=1, state_max_turns=2, enable_duel=False),
     )
     summary = runner.run_problem(Path("dummy.json"))
     content = (Path(summary.output_dir) / "solution.py").read_text(encoding="utf-8")
@@ -268,9 +360,10 @@ def test_runner_debug_metadata_tagged_for_llm_calls(tmp_path: Path) -> None:
         responses=[
             {
                 "schema_version": "v2",
-                "objective": "解题",
-                "done_definition": "通过测试",
-                "steps": [{"step_id": "step-1", "goal": "写代码", "exit_condition": "可执行"}],
+                "action_type": "state_done",
+                "thought": "分析完成",
+                "state_summary": "进入收尾",
+                "candidate_code": "def two_sum(nums, target):\n    return []\n",
             },
             {
                 "schema_version": "v2",
@@ -283,19 +376,17 @@ def test_runner_debug_metadata_tagged_for_llm_calls(tmp_path: Path) -> None:
             },
         ]
     )
-    gateway = _FakeGateway(problem=_problem(), tool_success=True)
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
     settings = _settings(tmp_path)
     settings.log_level = "DEBUG"
     runner = MiniCodexRunner(
         settings=settings,
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=2, max_tool_errors=1),
+        policy=SingleAgentPolicy(max_steps=2, max_tool_errors=1, state_max_turns=2, enable_duel=False),
     )
     _ = runner.run_problem(Path("dummy.json"))
 
     assert len(backend.metadatas) >= 2
-    planner_meta = backend.metadatas[0]
-    react_meta = backend.metadatas[1]
-    assert planner_meta.get("debug_tag") == "mini_codex4lc.debug.planner"
-    assert react_meta.get("debug_tag") == "mini_codex4lc.debug.react"
+    assert backend.metadatas[0].get("debug_tag") == "mini_codex4lc.debug.state-react"
+    assert backend.metadatas[1].get("debug_tag") == "mini_codex4lc.debug.state-react"

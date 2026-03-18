@@ -18,8 +18,20 @@ def _clear_env(monkeypatch) -> None:
         "MC4LC_LOG_DB_PATH",
         "MC4LC_MAX_STEPS",
         "MC4LC_MEMORY_TOP_K",
+        "MC4LC_ENABLE_DUEL",
+        "MC4LC_STATE_MAX_TURNS",
+        "MC4LC_MAX_BASE_REPAIR_ROUNDS",
+        "MC4LC_MAX_DUEL_REPAIR_ROUNDS",
+        "MC4LC_DUEL_TOP_K",
+        "MC4LC_DUEL_MAX_CASES",
         "LMA_MINI_CODEX4LC_MAX_STEPS",
         "LMA_MINI_CODEX4LC_MEMORY_TOP_K",
+        "LMA_MINI_CODEX4LC_ENABLE_DUEL",
+        "LMA_MINI_CODEX4LC_STATE_MAX_TURNS",
+        "LMA_MINI_CODEX4LC_MAX_BASE_REPAIR_ROUNDS",
+        "LMA_MINI_CODEX4LC_MAX_DUEL_REPAIR_ROUNDS",
+        "LMA_MINI_CODEX4LC_DUEL_TOP_K",
+        "LMA_MINI_CODEX4LC_DUEL_MAX_CASES",
         "LLM_MODEL_ID",
         "LLM_API_KEY",
         "LLM_BASE_URL",
@@ -54,6 +66,7 @@ def test_load_settings_prefers_mc4lc_namespace(monkeypatch, tmp_path: Path) -> N
     assert settings.outputs_dir == tmp_path / "outputs_mc4lc"
     assert settings.mini_codex4lc_max_steps == 11
     assert settings.mini_codex4lc_memory_top_k == 5
+    assert settings.mini_codex4lc_enable_duel is True
 
 
 def test_load_settings_supports_lma_fallback_for_compat(monkeypatch, tmp_path: Path) -> None:
@@ -68,6 +81,12 @@ def test_load_settings_supports_lma_fallback_for_compat(monkeypatch, tmp_path: P
                 "LLM_BASE_URL=http://localhost:11434/v1",
                 "LMA_MINI_CODEX4LC_MAX_STEPS=9",
                 "LMA_MINI_CODEX4LC_MEMORY_TOP_K=4",
+                "LMA_MINI_CODEX4LC_ENABLE_DUEL=0",
+                "LMA_MINI_CODEX4LC_STATE_MAX_TURNS=5",
+                "LMA_MINI_CODEX4LC_MAX_BASE_REPAIR_ROUNDS=1",
+                "LMA_MINI_CODEX4LC_MAX_DUEL_REPAIR_ROUNDS=1",
+                "LMA_MINI_CODEX4LC_DUEL_TOP_K=3",
+                "LMA_MINI_CODEX4LC_DUEL_MAX_CASES=64",
             ]
         ),
         encoding="utf-8",
@@ -78,3 +97,9 @@ def test_load_settings_supports_lma_fallback_for_compat(monkeypatch, tmp_path: P
     assert settings.api_key == "ollama"
     assert settings.mini_codex4lc_max_steps == 9
     assert settings.mini_codex4lc_memory_top_k == 4
+    assert settings.mini_codex4lc_enable_duel is False
+    assert settings.mini_codex4lc_state_max_turns == 5
+    assert settings.mini_codex4lc_max_base_repair_rounds == 1
+    assert settings.mini_codex4lc_max_duel_repair_rounds == 1
+    assert settings.mini_codex4lc_duel_top_k == 3
+    assert settings.mini_codex4lc_duel_max_cases == 64
