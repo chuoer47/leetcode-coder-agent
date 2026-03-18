@@ -37,7 +37,7 @@
       "name": "run_duel",
       "source": "builtin",
       "handler": "tool_executor.adapters:run_duel",
-      "readonly": true,
+      "readonly": false,
       "sandbox": "auto",
       "retry_attempts": 1,
       "timeout_seconds": 20,
