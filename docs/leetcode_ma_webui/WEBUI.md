@@ -44,6 +44,13 @@ LeetCode 提交配置（`.env`）：
 - `LMA_LEETCODE_CSRF_TOKEN`（可选）
 - `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`
 
+建议使用 LMA 专用环境文件：
+
+```bash
+cp .env.leetcode_multi_agent.example .env.leetcode_multi_agent
+LMA_ENV_FILE=.env.leetcode_multi_agent leetcode-ma-web --host 127.0.0.1 --port 17890
+```
+
 ## 4. 提供的功能
 
 - 单题运行：填写 `problem_path` 后发起 `POST /api/run`。

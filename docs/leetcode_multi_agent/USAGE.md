@@ -19,8 +19,15 @@ conda activate leetcode-ma
 ## 2. 环境配置
 
 ```bash
-cp .env.example .env
+cp .env.leetcode_multi_agent.example .env.leetcode_multi_agent
 ```
+
+环境文件加载优先级：
+
+1. `--env-file <path>`
+2. `LMA_ENV_FILE`
+3. 当前目录 `.env.leetcode_multi_agent`
+4. 当前目录 `.env`
 
 ### 2.0 `src` 目录定位
 
@@ -31,7 +38,6 @@ cp .env.example .env
   - `src/leetcode_multi_agent/model/`：统一 dataclass 模型目录（一类一文件）。
   - `src/leetcode_multi_agent/prompts/`：提示词目录（`.md` 模板 + `config.json`）。
 - `src/leetcode_ma_webui/`：Web API 与前端静态页面。
-- `src/mini_codex4lc/`：单 Agent MVP（Planner + ReAct + Tool Executor）。
 
 ### 2.1 本地 Ollama（OpenAI 兼容）必填
 
@@ -76,10 +82,10 @@ cp .env.example .env
 
 - `LMA_LOG_LEVEL`：日志级别（`DEBUG/INFO/WARNING/ERROR`）
 - `LMA_LOG_FORMAT`：输出方式（`console/json/both`）
-- `LMA_LOG_DIR`：进程日志目录（默认 `data/logs`）
+- `LMA_LOG_DIR`：进程日志目录（默认 `data/leetcode_multi_agent/logs`）
 - `LMA_LOG_JSONL_PER_RUN`：是否写运行级 JSONL（默认 `1`）
 - `LMA_LOG_SQLITE_ENABLED`：是否写 SQLite 事件日志（默认 `1`）
-- `LMA_LOG_DB_PATH`：SQLite 事件日志库路径（默认 `data/logs/events.db`）
+- `LMA_LOG_DB_PATH`：SQLite 事件日志库路径（默认 `data/leetcode_multi_agent/logs/events.db`）
 - `LMA_LOG_PROMPT_MODE`：Prompt 记录模式（`off/hash/preview`）
 - `LMA_LOG_CODE_MODE`：模型响应记录模式（`off/hash/preview`）
 - `LMA_LOG_MAX_BYTES`：`app.log` 单文件滚动上限
@@ -93,17 +99,6 @@ cp .env.example .env
 - 可选环境变量：
   - `LMA_PROMPT_PROFILE`：切换提示词 profile
   - `LMA_PROMPT_CONFIG_PATH`：指定外部提示词配置文件
-
-### 2.7.1 mini_codex4lc 配置
-
-- `LMA_MINI_CODEX4LC_PROMPT_PROFILE`
-- `LMA_MINI_CODEX4LC_PROMPT_CONFIG_PATH`
-- `LMA_MINI_CODEX4LC_MAX_STEPS`
-- `LMA_MINI_CODEX4LC_MAX_TOOL_ERRORS`
-- `LMA_MINI_CODEX4LC_OBSERVATION_WINDOW`
-- `LMA_MINI_CODEX4LC_OBSERVATION_PREVIEW_CHARS`
-- `LMA_MINI_CODEX4LC_ENABLE_MEMORY_RETRIEVAL`
-- `LMA_MINI_CODEX4LC_MEMORY_TOP_K`
 
 ### 2.8 LeetCode 半自动提交配置（leetcode.cn）
 
@@ -156,6 +151,12 @@ LMA_SANDBOX_ROOTLESS_COMPAT=0
 
 ```bash
 leetcode-ma run --problem examples/problems/two_sum.json --backend openai
+```
+
+使用专用环境文件：
+
+```bash
+leetcode-ma --env-file .env.leetcode_multi_agent run --problem examples/problems/two_sum.json --backend openai
 ```
 
 ### 3.2 批量运行
@@ -252,19 +253,6 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 说明：
 
 - 若 Cookie/CSRF 无效，提交接口会返回错误并终止。
-
-### 3.12 单 Agent MVP（mini_codex4lc）
-
-```bash
-leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
-```
-
-常用可选参数：
-
-- `--max-steps`
-- `--max-tool-errors`
-- `--memory-top-k`
-- `--disable-memory`
 
 ## 4. 输出工件说明
 

@@ -37,8 +37,16 @@
 leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
 ```
 
+推荐使用 mini 专用环境文件：
+
+```bash
+cp .env.mini_codex4lc.example .env.mini_codex4lc
+leetcode-ma-mini run --env-file .env.mini_codex4lc --problem examples/problems/two_sum.json --backend openai
+```
+
 常用参数：
 
+- `--env-file`
 - `--max-steps`
 - `--max-tool-errors`
 - `--observation-window`
@@ -52,6 +60,11 @@ leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
 - 强制开启 `DEBUG` 日志级别。
 - mini_codex4lc 运行时会把 `log_prompt_mode/log_code_mode` 切到 `preview`。
 - `llm.request/llm.response` 事件会携带 `debug_tag`（`mini_codex4lc.debug.*`），便于检索与过滤。
+
+环境变量命名空间：
+
+- 推荐使用 `MC4LC_*`（独立配置）
+- 兼容读取旧变量：`LMA_MINI_CODEX4LC_*` 与 `LLM_*`
 
 ## 4. 输出产物
 
@@ -71,4 +84,10 @@ leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
 - 工具扩展：在 `runner.py` 放宽 `_ALLOWED_TOOL_NAMES` 并补协议约束。
 - 记忆增强：在 `retrieve_memories` 前后增加重排器（reranker）。
 - 自动评测：新增基准集回归器，将回归结果写入 `run_summary.json`。
-- Prompt 演化：通过 `LMA_MINI_CODEX4LC_PROMPT_CONFIG_PATH` 切换模板。
+- Prompt 演化：通过 `MC4LC_PROMPT_CONFIG_PATH` 切换模板。
+
+## 6. 相关文档
+
+- `docs/mini_codex4lc/runtime_contract.md`
+- `docs/mini_codex4lc/prompt_contract.md`
+- `docs/mini_codex4lc/ENV.md`

@@ -7,6 +7,37 @@
 - Conda 环境：`leetcode-ma`（base：`/home/amax01/miniconda3/bin/python`）
 - 安装命令：`python -m pip install -e '.[dev]'`
 
+## 0) 2026-03-18（同仓双项目边界重构）定向回归
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution/test_sandbox_runner.py \
+  tests/execution/test_shell_tools.py \
+  tests/tool_executor/test_builtin_adapters.py \
+  tests/tool_executor/test_service.py \
+  tests/tool_executor/test_loader.py \
+  tests/pipeline/test_cli_tool_executor.py \
+  tests/webui/test_services_tool_executor.py \
+  tests/webui/test_api.py \
+  tests/mini_codex4lc/test_config.py \
+  tests/mini_codex4lc/test_protocol.py \
+  tests/mini_codex4lc/test_runner.py \
+  tests/mini_codex4lc/test_cli.py
+```
+
+结果：
+
+- `61 passed in 1.11s`
+
+覆盖点：
+
+- `MC4LC_*` 配置加载与兼容回退
+- `--env-file` 在 `leetcode-ma` / `leetcode-ma-mini` 的接入
+- mini 输出代码归一化、debug 回溯标签
+- Tool Executor + Execution + Web API 关键链路无回归
+
 ## 0) 2026-03-17（v2）定向回归：自动运行/自动提交 + shell tools
 
 执行：

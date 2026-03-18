@@ -10,6 +10,9 @@
 - `USAGE.md`
   - 环境配置与 CLI 使用
   - 运行、拉题、提交、日志、测试命令
+- `ENV.md`
+  - `LMA_*` 命名空间
+  - `.env.leetcode_multi_agent` 加载顺序与默认路径
 - `PROMPTS.md`
   - 提示词模板目录结构
   - profile 配置与切换方式

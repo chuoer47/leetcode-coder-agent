@@ -141,3 +141,10 @@
 - `docs/mini_codex4lc/README.md`
 - `docs/mini_codex4lc/runtime_contract.md`
 - `docs/mini_codex4lc/prompt_contract.md`
+
+## 9. 共享基础设施文档
+
+共享模块（`execution` / `tool_executor` / `activity_log` / `leetcode_core`）的跨项目边界文档：
+
+- `docs/shared/README.md`
+- `docs/shared/environment_boundary.md`

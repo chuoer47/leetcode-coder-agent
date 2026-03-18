@@ -1,5 +1,50 @@
 # 开发日志
 
+## 2026-03-18（v2：同仓双项目边界重构第一轮）
+
+### 改造目标
+
+- 在不拆仓前提下，切开 `leetcode_multi_agent` 与 `mini_codex4lc` 的环境依赖与文档边界。
+- 保留共享基础设施层（`tool_executor/execution/activity_log/leetcode_core`）统一维护。
+
+### 本次完成
+
+1. mini 配置解耦
+- 新增 `src/mini_codex4lc/config.py` 与 `MiniCodexSettings`。
+- `mini_codex4lc` 不再依赖 `leetcode_multi_agent.config.load_settings`。
+- 新增 `MC4LC_*` 命名空间与环境文件加载优先级：
+  - `--env-file`
+  - `MC4LC_ENV_FILE`
+  - `.env.mini_codex4lc`
+  - `.env`
+- 兼容读取旧变量：`LMA_MINI_CODEX4LC_*` 与 `LLM_*`。
+
+2. LMA 环境文件边界
+- `leetcode_multi_agent.config.load_settings` 新增 `env_file` 参数。
+- 新增 LMA 环境文件加载优先级：
+  - `--env-file`
+  - `LMA_ENV_FILE`
+  - `.env.leetcode_multi_agent`
+  - `.env`
+- `leetcode-ma` CLI 增加全局参数 `--env-file`。
+
+3. 默认路径隔离
+- `leetcode_multi_agent` 默认路径切到 `data/leetcode_multi_agent/*`。
+- `mini_codex4lc` 默认路径使用 `data/mini_codex4lc/*` + `outputs/mini_codex4lc/*`。
+
+4. 文档边界重构
+- 新增 `docs/shared/`：
+  - `README.md`
+  - `environment_boundary.md`
+- 新增项目级环境文档：
+  - `docs/leetcode_multi_agent/ENV.md`
+  - `docs/mini_codex4lc/ENV.md`
+- 更新 `README.md`、`docs/README.md`、`docs/SRC_MAP.md`、`docs/leetcode_multi_agent/USAGE.md` 等索引与使用说明。
+
+5. 环境模板拆分
+- 新增 `.env.leetcode_multi_agent.example`
+- 新增 `.env.mini_codex4lc.example`
+
 ## 2026-03-18（v2：mini_codex4lc debug 回溯 + 代码转义修复）
 
 ### 改造目标

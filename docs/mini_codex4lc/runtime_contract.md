@@ -5,7 +5,7 @@
 命令：
 
 ```bash
-leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <id>]
+leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <id>] [--env-file <path>]
 ```
 
 题目文件需满足 `Problem` 结构（与 `leetcode_multi_agent` 保持一致）：
@@ -75,16 +75,36 @@ leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <
 - `max_tool_errors_exceeded`：工具错误次数超阈值
 - `fallback_candidate_code`：无 final_answer，但存在 candidate_code
 
-## 7. 环境变量（新增）
+## 7. 环境变量
 
-- `LMA_MINI_CODEX4LC_PROMPT_PROFILE`
-- `LMA_MINI_CODEX4LC_PROMPT_CONFIG_PATH`
-- `LMA_MINI_CODEX4LC_MAX_STEPS`
-- `LMA_MINI_CODEX4LC_MAX_TOOL_ERRORS`
-- `LMA_MINI_CODEX4LC_OBSERVATION_WINDOW`
-- `LMA_MINI_CODEX4LC_OBSERVATION_PREVIEW_CHARS`
-- `LMA_MINI_CODEX4LC_ENABLE_MEMORY_RETRIEVAL`
-- `LMA_MINI_CODEX4LC_MEMORY_TOP_K`
+推荐命名空间（独立）：
+
+- `MC4LC_BACKEND`
+- `MC4LC_MODEL`
+- `MC4LC_API_KEY`
+- `MC4LC_BASE_URL`
+- `MC4LC_PROMPT_PROFILE`
+- `MC4LC_PROMPT_CONFIG_PATH`
+- `MC4LC_MAX_STEPS`
+- `MC4LC_MAX_TOOL_ERRORS`
+- `MC4LC_OBSERVATION_WINDOW`
+- `MC4LC_OBSERVATION_PREVIEW_CHARS`
+- `MC4LC_ENABLE_MEMORY_RETRIEVAL`
+- `MC4LC_MEMORY_TOP_K`
+- `MC4LC_DATA_DIR` / `MC4LC_OUTPUTS_DIR` / `MC4LC_DB_PATH`
+- `MC4LC_LOG_*`
+- `MC4LC_SANDBOX_*`
+
+兼容回退：
+
+- 若未配置 `MC4LC_*`，仍会回退读取 `LMA_MINI_CODEX4LC_*` 与 `LLM_*`。
+
+环境文件加载优先级：
+
+1. CLI `--env-file`
+2. `MC4LC_ENV_FILE`
+3. 当前目录 `.env.mini_codex4lc`
+4. 当前目录 `.env`
 
 ## 8. Debug 回溯约定
 

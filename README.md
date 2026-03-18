@@ -59,10 +59,11 @@
 
 ## 快速开始
 
-1. 复制环境配置。
+1. 复制环境配置（按项目分开）。
 
 ```bash
-cp .env.example .env
+cp .env.leetcode_multi_agent.example .env.leetcode_multi_agent
+cp .env.mini_codex4lc.example .env.mini_codex4lc
 ```
 
 2. 创建并激活 Conda 环境（base Python 路径：`/home/amax01/miniconda3/bin/python`）。
@@ -89,7 +90,7 @@ python -V
 5. 使用本地 Ollama 跑单题。
 
 ```bash
-leetcode-ma run --problem examples/problems/two_sum.json --backend openai
+leetcode-ma --env-file .env.leetcode_multi_agent run --problem examples/problems/two_sum.json --backend openai
 ```
 
 6. 批量跑样例题。
@@ -113,7 +114,7 @@ leetcode-ma submit-leetcode-auto --output-dir outputs/two-sum/<run_id> --wait
 9. 运行单 Agent MVP。
 
 ```bash
-leetcode-ma-mini run --problem examples/problems/two_sum.json --backend openai
+leetcode-ma-mini --env-file .env.mini_codex4lc run --problem examples/problems/two_sum.json --backend openai
 ```
 
 10. 启动 Web 控制台。
@@ -124,7 +125,9 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 
 ## 本地 Ollama 配置
 
-确保 `.env` 中配置：
+`leetcode_multi_agent` 使用 `.env.leetcode_multi_agent`，`mini_codex4lc` 使用 `.env.mini_codex4lc`。
+
+确保环境文件中配置：
 
 - `LLM_API_KEY=ollama`
 - `LLM_MODEL_ID=qwen3-coder-next:latest`（按你本地模型名调整）
@@ -164,7 +167,7 @@ leetcode-ma run-all --problems-dir examples/problems --backend openai --llm-para
 /home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail --help | head -n 3
 ```
 
-`.env` 建议配置：
+`.env.leetcode_multi_agent` 建议配置：
 
 - `LMA_SANDBOX_BACKEND=nsjail`
 - `LMA_SANDBOX_NSJAIL_PATH=/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail`
@@ -230,7 +233,7 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 ## 日志与调试
 
 - 默认日志级别：`INFO`，可改为 `DEBUG`。
-- 控制台日志 + 滚动文件：`data/logs/app.log`。
+- 控制台日志 + 滚动文件：`data/leetcode_multi_agent/logs/app.log`。
 - 每次运行结构化日志：`outputs/<slug>/<run_id>/logs/run.jsonl`。
 
 调试建议命令：
@@ -291,6 +294,7 @@ LeetCode 提交需要在 `.env` 配置：
 - `docs/execution/`（执行与沙盒相关文档）
 - `docs/leetcode_ma_webui/`（WebUI 文档）
 - `docs/leetcode_multi_agent/`（核心业务与接口文档）
+- `docs/shared/`（共享基础设施层文档）
 - `docs/DEVELOPMENT_LOG.md`
 - `docs/RUN_REPORT.md`
 
