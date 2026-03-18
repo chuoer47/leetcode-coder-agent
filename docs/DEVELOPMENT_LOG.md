@@ -1,5 +1,86 @@
 # 开发日志
 
+说明：
+
+- 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
+- 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
+
+## 2026-03-19（v2：竞赛抓取脚本收尾 + 文档边界清理）
+
+### 本次目标
+
+- 为 `leetcode_core` 补齐最近 10 场 regular contest 的真实抓取与归一化脚本。
+- 修复真实执行中暴露的 contest 编号探测与空场次筛选问题。
+- 收尾仓库级文档边界，清理已废弃共享文档引用。
+
+### 本次完成
+
+1. `leetcode_core` 竞赛抓取能力落地
+- 新增 `src/leetcode_core/contest_sync.py`
+- 新增 dataclass：
+  - `src/leetcode_core/model/contest_question_ref.py`
+  - `src/leetcode_core/model/contest_info.py`
+  - `src/leetcode_core/model/contest_cache_result.py`
+- 对外导出更新到：
+  - `src/leetcode_core/__init__.py`
+  - `src/leetcode_core/model/__init__.py`
+
+2. 一次性竞赛抓取脚本
+- 新增 `scripts/fetch_recent_contests.py`
+- 能力：
+  - 动态探测最近周赛 / 双周赛编号
+  - 抓取最近 10 场 regular contest
+  - 注入现有拉题归一化能力
+  - 产出本地 manifest
+
+3. 真实问题修复
+- 修复 `find_latest_regular_contest_number(...)`
+  - 不再假设 `weekly-contest-1` 存在。
+  - 改为先探测任意存在 seed，再向上二分。
+- 修复 `fetch_recent_regular_contests(...)`
+  - 跳过 `question_refs=[]` 的未来占位场次。
+  - 保证“最近 10 场”能得到真实 `40` 道题，而不是被空 contest 占位。
+
+4. 文档边界清理
+- 删除旧共享文档目录：`docs/shared/`
+- 删除已废弃接口文档：
+  - `docs/leetcode_multi_agent/interfaces/leetcode_sync_contract.md`
+  - `docs/leetcode_multi_agent/interfaces/leetcode_submit_contract.md`
+- 重写 / 收尾：
+  - `Intro.md`
+  - `docs/README.md`
+  - `docs/SRC_MAP.md`
+  - `docs/execution/*`
+  - `docs/leetcode_core/*`
+  - `docs/leetcode_multi_agent/*`
+  - `docs/leetcode_ma_webui/*`
+  - `docs/mini_codex4lc/*`
+  - `docs/mini_codex4lc_webui/*`
+  - `docs/tool_executor/*`
+
+### 验证结果
+
+1. 定向测试
+- `tests/leetcode_core/test_sync.py`
+- `tests/leetcode_core/test_submit.py`
+- `tests/leetcode_core/test_contest_sync.py`
+- `tests/execution/test_duel_dataset_builder.py`
+- `tests/tool_executor/test_service.py`
+- `tests/tool_executor/test_builtin_adapters.py`
+- `tests/tool_executor/test_loader.py`
+- `tests/webui/test_api.py`
+- `tests/webui/test_services_tool_executor.py`
+- `tests/mini_codex4lc_webui/test_services.py`
+- 结果：`50 passed`
+
+2. 真实脚本
+- `scripts/fetch_recent_contests.py --limit 10`
+- 结果：
+  - `contest_count=10`
+  - `unique_problem_count=40`
+  - `errors=0`
+  - 输出：`data/leetcode_multi_agent/leetcode/contests/recent_regular_contests_top10.json`
+
 ## 2026-03-18（v2：mini_codex4lc 稳定性修复与实题回归）
 
 ### 改造目标
@@ -39,7 +120,7 @@
   - `tests/mini_codex4lc/test_protocol.py`（动作推断）
 
 6. 实题回归结论
-- 题目：`data/leetcode/normalized/largest-submatrix-with-rearrangements.json`
+- 题目：`data/leetcode_multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json`
 - 修复后可稳定完成 run，不再因协议异常或无代码直接崩溃。
 - 在 `qwen3:1.7b` 下结果仍有波动（可见 `3/4` 与 `0/4`），主要瓶颈是模型解题能力与输出稳定性，而非流程中断。
 
@@ -1266,6 +1347,6 @@
 
 2. 指定题目实跑（真实 Ollama，无 stub）
 - 命令：
-  - `python -m mini_codex4lc.cli run --problem data/leetcode/normalized/largest-submatrix-with-rearrangements.json --backend openai`
+  - `python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json --backend openai`
 - 结果 A（可完成）：运行结束并落盘，`pass=0/4`（模型候选代码错误）
 - 结果 B（再次重跑）：出现 `APITimeoutError`（Ollama 响应超时）

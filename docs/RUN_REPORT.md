@@ -1,11 +1,63 @@
 # 运行报告
 
+说明：
+
+- 历史记录中若出现 `data/leetcode/...`、旧接口名或旧目录结构，属于历史运行上下文。
+- 当前仓库真实结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
+
 ## 验证环境
 
-- 日期：2026-03-11
+- 日期：2026-03-19
 - Python：3.13.2
 - Conda 环境：`leetcode-ma`（base：`/home/amax01/miniconda3/bin/python`）
 - 安装命令：`python -m pip install -e '.[dev]'`
+
+## 0) 2026-03-19（v2）竞赛抓取 + contest_sync 修复回归
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/leetcode_core/test_sync.py \
+  tests/leetcode_core/test_submit.py \
+  tests/leetcode_core/test_contest_sync.py \
+  tests/execution/test_duel_dataset_builder.py \
+  tests/tool_executor/test_service.py \
+  tests/tool_executor/test_builtin_adapters.py \
+  tests/tool_executor/test_loader.py \
+  tests/webui/test_api.py \
+  tests/webui/test_services_tool_executor.py \
+  tests/mini_codex4lc_webui/test_services.py
+```
+
+结果：
+
+- `50 passed in 1.06s`
+
+竞赛脚本执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/fetch_recent_contests.py --limit 10
+```
+
+结果：
+
+- 首次运行暴露问题：
+  - `find_latest_regular_contest_number(...)` 默认从 `1` 建立下界，`weekly-contest-1` 实际不存在，导致“未找到竞赛序列”。
+  - 最新两场 regular contest 为占位场次，`questions=0`，会把“最近 10 场”挤占成只有 32 道题。
+- 已修复：
+  - 改为“先探测任意存在的 seed，再二分到最新编号”。
+  - 在 `fetch_recent_regular_contests(...)` 中跳过 `question_refs=[]` 的空题目场次。
+- 修复后真实结果：
+  - `contest_count=10`
+  - `unique_problem_count=40`
+  - `errors=0`
+  - manifest：`data/leetcode_multi_agent/leetcode/contests/recent_regular_contests_top10.json`
+
+产物校验：
+
+- `data/leetcode_multi_agent/leetcode/normalized/` 下新增并确认存在 `40` 个归一化题目文件。
+- manifest 中全部 `normalized_path` 均存在。
 
 ## 0) 2026-03-18（v2）mini_codex4lc 稳定性修复回归
 
@@ -36,7 +88,7 @@
 
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run \
-  --problem data/leetcode/normalized/largest-submatrix-with-rearrangements.json \
+  --problem data/leetcode_multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json \
   --backend openai
 ```
 
@@ -227,8 +279,8 @@ leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-
 - `slug=string-to-integer-atoi`
 - `tests=5`
 - `cache=miss`
-- 原始缓存：`data/leetcode/raw/string-to-integer-atoi.raw.json`
-- 归一化缓存：`data/leetcode/normalized/string-to-integer-atoi.json`
+- 原始缓存：`data/leetcode_multi_agent/leetcode/raw/string-to-integer-atoi.raw.json`
+- 归一化缓存：`data/leetcode_multi_agent/leetcode/normalized/string-to-integer-atoi.json`
 
 二次验证缓存命中：
 
@@ -244,7 +296,7 @@ leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-
 
 ```bash
 python -m leetcode_multi_agent.cli run \
-  --problem data/leetcode/normalized/string-to-integer-atoi.json \
+  --problem data/leetcode_multi_agent/leetcode/normalized/string-to-integer-atoi.json \
   --backend openai \
   --profiles baseline \
   --max-test-rounds 0 \
@@ -586,7 +638,7 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
 
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run \
-  --problem data/leetcode/normalized/largest-submatrix-with-rearrangements.json \
+  --problem data/leetcode_multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json \
   --backend openai
 ```
 
