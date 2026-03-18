@@ -141,6 +141,80 @@ def run_test_generator(arguments: dict[str, Any], context: ToolRuntimeContext) -
     return payload
 
 
+def _normalize_duel_inputs(raw_cases: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_cases, list):
+        raise ValueError("cases/base_tests/base_inputs 必须为 list")
+
+    normalized: list[dict[str, Any]] = []
+    for item in raw_cases:
+        if not isinstance(item, dict):
+            continue
+        if "input" in item and isinstance(item["input"], dict):
+            normalized.append(dict(item["input"]))
+        else:
+            normalized.append(dict(item))
+    return normalized
+
+
+def generate_duel_cases(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    raw_source = arguments.get("base_inputs")
+    if raw_source is None:
+        raw_source = arguments.get("base_tests")
+    if raw_source is None:
+        raw_source = arguments.get("cases", [])
+
+    base_inputs = _normalize_duel_inputs(raw_source)
+    if not base_inputs:
+        raise ValueError("至少需要一个 base_inputs/base_tests/cases")
+
+    extra_inputs = _normalize_duel_inputs(arguments.get("extra_inputs", []))
+    max_cases = max(1, int(arguments.get("max_cases", 200)))
+    mutations_per_case = max(0, int(arguments.get("mutations_per_case", 2)))
+    seed_value = arguments.get("seed")
+    seed = int(seed_value) if seed_value is not None else None
+    include_original = bool(arguments.get("include_original", True))
+    deduplicate = bool(arguments.get("deduplicate", True))
+
+    service = _resolve_execution_service(arguments, context)
+    result = service.generate_duel_cases(
+        base_inputs=base_inputs,
+        max_cases=max_cases,
+        mutations_per_case=mutations_per_case,
+        seed=seed,
+        include_original=include_original,
+        deduplicate=deduplicate,
+        extra_inputs=extra_inputs,
+    )
+    return result.to_dict()
+
+
+def run_duel(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    candidate_code = _required_str(arguments, "candidate_code")
+    oracle_code = _required_str(arguments, "oracle_code")
+    function_name = _required_str(arguments, "function_name")
+    oracle_function_name = str(arguments.get("oracle_function_name", "")).strip() or None
+
+    raw_cases = arguments.get("cases", [])
+    case_inputs = _normalize_duel_inputs(raw_cases)
+    if not case_inputs:
+        raise ValueError("cases 不能为空")
+
+    timeout_seconds = float(arguments.get("timeout_seconds", 0) or 0) or None
+    top_k = max(1, int(arguments.get("top_k", 5)))
+
+    service = _resolve_execution_service(arguments, context)
+    result = service.run_duel(
+        candidate_code=candidate_code,
+        oracle_code=oracle_code,
+        function_name=function_name,
+        cases=case_inputs,
+        oracle_function_name=oracle_function_name,
+        timeout_seconds=timeout_seconds,
+        top_k=top_k,
+    )
+    return result.to_dict()
+
+
 def retrieve_memories(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     query_text = _required_str(arguments, "query_text")
     top_k = max(1, int(arguments.get("top_k", 3)))

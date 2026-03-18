@@ -149,6 +149,74 @@ class ToolExecutionService:
             )
         return TestScriptExecutionResult(tests=tests, error=error_obj)
 
+    def generate_duel_cases(
+        self,
+        base_inputs: list[dict[str, Any]] | None = None,
+        base_tests: list[dict[str, Any]] | None = None,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "max_cases": int(max_cases),
+            "mutations_per_case": int(mutations_per_case),
+            "include_original": bool(include_original),
+            "deduplicate": bool(deduplicate),
+        }
+        if base_inputs is not None:
+            arguments["base_inputs"] = base_inputs
+        if base_tests is not None:
+            arguments["base_tests"] = base_tests
+        if seed is not None:
+            arguments["seed"] = int(seed)
+        if extra_inputs is not None:
+            arguments["extra_inputs"] = extra_inputs
+
+        payload = self.invoke_or_raise(
+            tool_name="generate_duel_cases",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("generate_duel_cases 返回结果格式异常")
+        return payload
+
+    def run_duel(
+        self,
+        candidate_code: str,
+        oracle_code: str,
+        function_name: str,
+        cases: list[dict[str, Any]],
+        oracle_function_name: str | None = None,
+        timeout_seconds: float | None = None,
+        top_k: int = 5,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "candidate_code": candidate_code,
+            "oracle_code": oracle_code,
+            "function_name": function_name,
+            "cases": cases,
+            "top_k": int(top_k),
+        }
+        if oracle_function_name:
+            arguments["oracle_function_name"] = oracle_function_name
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+
+        payload = self.invoke_or_raise(
+            tool_name="run_duel",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("run_duel 返回结果格式异常")
+        return payload
+
     def retrieve_memories(
         self,
         query_text: str,

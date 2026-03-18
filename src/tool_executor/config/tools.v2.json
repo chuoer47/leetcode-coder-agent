@@ -27,6 +27,23 @@
       "description": "执行测试数据生成脚本"
     },
     {
+      "name": "generate_duel_cases",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:generate_duel_cases",
+      "readonly": true,
+      "description": "基于基础样例生成对拍输入集"
+    },
+    {
+      "name": "run_duel",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:run_duel",
+      "readonly": true,
+      "sandbox": "auto",
+      "retry_attempts": 1,
+      "timeout_seconds": 20,
+      "description": "在沙盒中对比 candidate 与 oracle 的输出一致性"
+    },
+    {
       "name": "retrieve_memories",
       "source": "builtin",
       "handler": "tool_executor.adapters:retrieve_memories",
