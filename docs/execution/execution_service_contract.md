@@ -15,13 +15,17 @@
 - `src/execution/sandbox_runner.py`：底层进程/`nsjail` 执行
 - `src/execution/code_runner.py`：题解代码评测执行
 - `src/execution/test_script_runner.py`：测试生成脚本执行
+- `src/execution/duel_case_generator.py`：对拍样例生成
+- `src/execution/duel_runner.py`：对拍执行（candidate vs oracle）
 
 ## 3. 接口定义
 
-`ExecutionService` 提供两个能力：
+`ExecutionService` 提供四个能力：
 
 1. `run_solution(code, function_name, tests, timeout_seconds?) -> RunResult`
 2. `run_test_generator(script_path, timeout_seconds?) -> TestScriptExecutionResult`
+3. `generate_duel_cases(base_inputs, ...) -> DuelCaseGenerationResult`
+4. `run_duel(candidate_code, oracle_code, function_name, cases, ...) -> DuelRunResult`
 
 默认实现：`SandboxExecutionService`
 
@@ -61,6 +65,7 @@
 
 - `RunResult.runtime_error_type`
 - `TestScriptExecutionResult.error.error_type`
+- `DuelRunResult.runtime_error_type`
 
 ## 6. 兼容策略
 

@@ -99,6 +99,16 @@
   - 路径越界检查与写权限校验由 `src/execution/shell_tools/base.py` 统一处理
   - 命令执行统一经 `execution.run_command`，复用沙盒后端
 
+## 4.2 Duel 工具约定（v2）
+
+- 工具名：`generate_duel_cases` / `run_duel`
+- 注册位置：`src/tool_executor/config/tools.v2.json`
+- 适配入口：`src/tool_executor/adapters.py`
+- 执行实现：`src/execution/duel_case_generator.py`、`src/execution/duel_runner.py`
+- 输出原则：
+  - `run_duel` 仅返回 `top_k` 个失败明细，避免评审上下文膨胀
+  - 失败明细必须包含 `error_type` 与 `message`
+
 ## 5. 兼容策略
 
 - `v2` 内允许新增可选字段

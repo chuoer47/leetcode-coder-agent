@@ -485,3 +485,29 @@ curl -sS 'http://127.0.0.1:17891/api/list-runs?limit=3'
   - 不中断整题流程
   - 仍可完成评分、落盘与总结
   - `test_rounds` 中包含 `runtime_error_type=test_generation_failed`
+
+## 19) Duel 工具（execution + tool_executor）
+
+日期：2026-03-18
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution/test_duel_case_generator.py \
+  tests/execution/test_duel_runner.py \
+  tests/tool_executor/test_builtin_adapters.py \
+  tests/tool_executor/test_service.py \
+  tests/tool_executor/test_loader.py
+```
+
+结果：
+
+- `22 passed`
+
+覆盖点：
+
+- `src/execution/duel_case_generator.py`：对拍样例生成
+- `src/execution/duel_runner.py`：candidate/oracle 对拍执行
+- `src/tool_executor/config/tools.v2.json`：新工具注册
+- `ToolExecutionService`：`generate_duel_cases/run_duel` wrapper

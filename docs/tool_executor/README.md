@@ -26,6 +26,8 @@
 - `load_problem`
 - `run_solution_tests`
 - `run_test_generator`
+- `generate_duel_cases`
+- `run_duel`
 - `retrieve_memories`
 - `list_runs`
 - `score_trend`

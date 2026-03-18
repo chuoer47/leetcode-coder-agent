@@ -14,6 +14,8 @@
 - `sandbox_runner.py`：进程与 `nsjail` 执行
 - `code_runner.py`：题解评测执行
 - `test_script_runner.py`：测试脚本执行
+- `duel_case_generator.py`：对拍样例生成
+- `duel_runner.py`：candidate/oracle 对拍执行
 - `model/`：执行域 dataclass 模型统一目录
 
 对应文档：
@@ -21,6 +23,7 @@
 - `docs/execution/execution_service_contract.md`
 - `docs/execution/sandbox_contract.md`
 - `docs/execution/runner_contract.md`
+- `docs/execution/duel_tools_contract.md`
 - `docs/execution/shell_tools_contract.md`
 
 ## 2. `src/leetcode_core/`

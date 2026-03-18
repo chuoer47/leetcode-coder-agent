@@ -1102,3 +1102,55 @@
 3. 回归测试
 - 新增 `tests/pipeline/test_orchestrator_test_generation_fault_tolerance.py`。
 - 覆盖“测试生成失败但流程继续完成”的路径。
+
+## 2026-03-18（v2 增强：Duel 工具接入 execution + tool_executor）
+
+### 目标
+
+- 新增默认对拍能力，且实现必须落在 `src/execution/`。
+- 通过 `tool_executor` 配置化注册，使 Agent 可统一调用。
+
+### 完成内容
+
+1. `execution` 新增 Duel 模块
+- `src/execution/duel_case_generator.py`
+  - 提供 `generate_duel_cases`，基于基础输入做轻量变异扩展。
+- `src/execution/duel_runner.py`
+  - 提供 `run_duel`，沙盒执行 candidate/oracle 对比。
+  - 返回 `total/passed/failed/pass_ratio/elapsed_ms + mismatch_total + mismatches[top_k]`。
+- `src/execution/model/` 新增：
+  - `duel_case_generation_result.py`
+  - `duel_mismatch.py`
+  - `duel_run_result.py`
+- `SandboxExecutionService` 增加：
+  - `generate_duel_cases(...)`
+  - `run_duel(...)`
+
+2. `tool_executor` 接入
+- `src/tool_executor/adapters.py` 新增：
+  - `generate_duel_cases`
+  - `run_duel`
+- `src/tool_executor/config/tools.v2.json` 注册：
+  - `generate_duel_cases`
+  - `run_duel`
+- `ToolExecutionService` 新增同名 wrapper。
+
+3. 文档更新
+- 新增 `docs/execution/duel_tools_contract.md`
+- 更新：
+  - `docs/execution/README.md`
+  - `docs/execution/runner_contract.md`
+  - `docs/execution/execution_service_contract.md`
+  - `docs/tool_executor/README.md`
+  - `docs/tool_executor/tool_executor_contract.md`
+  - `docs/SRC_MAP.md`
+
+### 测试
+
+- 运行：
+  - `tests/execution/test_duel_case_generator.py`
+  - `tests/execution/test_duel_runner.py`
+  - `tests/tool_executor/test_builtin_adapters.py`
+  - `tests/tool_executor/test_service.py`
+  - `tests/tool_executor/test_loader.py`
+- 结果：`22 passed`

@@ -58,3 +58,46 @@
 3. 无有效样例 -> 抛出错误并终止本次运行。
 
 沙盒行为详见：`sandbox_contract.md`
+
+## 3. 对拍 Runner（`run_duel`）
+
+输入：
+
+```json
+{
+  "candidate_code": "def solve(...): ...",
+  "oracle_code": "def solve(...): ...",
+  "function_name": "solve",
+  "cases": [{"input": {"x": 1}}],
+  "top_k": 5
+}
+```
+
+输出（摘要）：
+
+```json
+{
+  "total": 100,
+  "passed": 93,
+  "failed": 7,
+  "pass_ratio": 0.93,
+  "elapsed_ms": 81.4,
+  "all_passed": false,
+  "mismatch_total": 7,
+  "mismatches": [
+    {
+      "index": 12,
+      "input": {"x": 10},
+      "error_type": "output_mismatch",
+      "message": "candidate output is different from oracle output"
+    }
+  ],
+  "runtime_error": "",
+  "runtime_error_type": ""
+}
+```
+
+说明：
+
+1. `mismatches` 仅返回 `top_k` 条，避免上下文膨胀。
+2. 若编译错误、沙盒错误或超时，`runtime_error_type` 分别为 `runtime/sandbox_config/timeout`。
