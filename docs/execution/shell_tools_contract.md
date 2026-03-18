@@ -1,8 +1,10 @@
 # Shell Tools 协议（v2）
 
+本文档描述 `src/execution/shell_tools/` 提供的预定义 shell 工具。
+
 ## 1. 目标
 
-`execution/shell_tools` 为 LLM 提供预定义的常用 shell 工具，统一接入沙盒与权限控制。
+这些工具不是“任意 shell 执行器”，而是给 LLM 用的受控常用命令集合。
 
 当前工具：
 
@@ -11,105 +13,150 @@
 - `shell_write_file`
 - `shell_environment_info`
 
-## 2. 架构分层
+## 2. 实现分层
 
-- `service.py`：工具分发与统一入口（`ShellToolService`）
-- `base.py`：运行时上下文（路径校验、命令执行、权限检查）
-- `commands/*.py`：单工具实现（1 个工具 1 个文件）
-
-设计约束：
-
-- 每个工具都必须通过 `ShellToolRuntime.run(...)` 执行，不直接 `subprocess`。
-- 路径访问必须通过 `resolve_path`，禁止越出 `workspace_root`。
-- 写工具必须调用 `ensure_mutation_allowed`。
+- `service.py`
+  - 对外统一入口。
+- `base.py`
+  - 路径解析、权限校验、命令执行封装。
+- `commands/*.py`
+  - 单工具单文件实现，方便维护。
 
 ## 3. 安全边界
 
-### 3.1 路径隔离
+### 3.1 路径边界
 
-- 所有相对路径基于 `workspace_root` 解析。
-- 绝对路径同样会校验是否位于 `workspace_root` 内。
-- 越界访问会抛 `PermissionError`。
+- 所有路径都基于 `workspace_root` 校验。
+- 即使传入绝对路径，也不能越出工作区。
+- 越界会抛 `PermissionError`。
 
-### 3.2 权限控制
+### 3.2 写权限边界
 
-- 只读工具：默认 `allow_mutation=False`
-- 写工具：`allow_mutation=True` 才允许执行
-- 在 `tool_executor` 中，`shell_write_file` 默认 `approval_required=true`
+- 读工具默认允许执行。
+- 写工具必须显式允许 `allow_mutation=True`。
+- 在 `tool_executor` 中，写工具通常还要过审批配置。
 
-### 3.3 沙盒执行
+### 3.3 沙盒边界
 
-- 命令统一走 `execution.sandbox_runner.run_command`
-- 支持后端：`process/nsjail/auto`
-- 每个工具可通过 `timeout_seconds` 控制执行时限
+- 底层命令统一走执行层。
+- 可复用 `process / nsjail / auto`。
+- 每个工具都支持独立超时。
 
-## 4. 输入输出约定
+## 4. 工具输入输出说明
 
 ### 4.1 `shell_list_directory`
 
-输入：
+输入字段：
 
 - `path`
+  - 要列出的目录路径。
+  - 相对路径按 `workspace_root` 解析。
 - `recursive`
+  - 是否递归子目录。
 - `include_hidden`
+  - 是否包含隐藏文件。
 - `max_entries`
+  - 最多返回多少条目录项，防止一次读太多。
 - `max_depth`
+  - 递归时的最大层级。
 - `timeout_seconds`
+  - 本次命令的执行上限。
 
 输出核心字段：
 
 - `entries[]`
+  - 目录项数组。
+  - 每项通常包含名称、路径、类型等基础信息。
 - `entries_count`
+  - 实际返回的目录项数量。
 - `truncated`
+  - 是否因为 `max_entries` 被截断。
 - `backend`
+  - 实际使用的执行后端，例如 `process` 或 `nsjail`。
 - `elapsed_ms`
+  - 本次执行耗时。
 
 ### 4.2 `shell_read_file`
 
-输入：
+输入字段：
 
 - `path`
+  - 文件路径。
 - `start_line`
+  - 从哪一行开始读；便于分段阅读大文件。
 - `end_line`
+  - 读到哪一行结束。
 - `max_chars`
+  - 最多返回多少字符，避免一次读出超长文件。
 - `timeout_seconds`
+  - 本次命令超时。
 
 输出核心字段：
 
 - `content`
+  - 读取到的文本内容。
 - `line_start`
+  - 返回内容对应的起始行号。
 - `line_end`
+  - 返回内容对应的结束行号。
 - `total_lines`
+  - 文件总行数，用于判断是否还有后续内容。
 - `truncated`
+  - 是否因为 `max_chars` 或行范围被截断。
 - `backend`
+  - 实际执行后端。
 
 ### 4.3 `shell_write_file`
 
-输入：
+输入字段：
 
 - `path`
+  - 写入目标文件路径。
 - `content`
+  - 要写入的文本内容。
 - `append`
+  - `true` 表示追加；`false` 表示覆盖写入。
 - `create_parents`
+  - 父目录不存在时是否自动创建。
 - `timeout_seconds`
+  - 本次写文件操作超时。
 
 输出核心字段：
 
 - `bytes_written`
+  - 成功写入的字节数。
 - `append`
+  - 本次是否采用追加模式。
 - `backend`
+  - 实际执行后端。
 - `elapsed_ms`
+  - 写入耗时。
 
 ### 4.4 `shell_environment_info`
 
-输入：
+输入字段：
 
 - `env_keys[]`
+  - 想查看的环境变量白名单。
 - `timeout_seconds`
+  - 本次查询超时。
 
 输出核心字段：
 
 - `outputs.python_version`
+  - 当前 Python 版本。
 - `outputs.which_python`
+  - 当前 Python 可执行路径。
 - `outputs.uname`
+  - 基础系统信息。
 - `env`
+  - 请求的环境变量结果。
+
+## 5. 推荐使用方式
+
+- 看目录结构：先用 `shell_list_directory`
+- 看局部文件内容：用 `shell_read_file`
+- 生成小文件或临时脚本：用 `shell_write_file`
+- 询问当前环境：用 `shell_environment_info`
+
+不建议把这些工具当成“任意命令执行器”去扩张使用范围。

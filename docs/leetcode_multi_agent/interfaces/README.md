@@ -1,31 +1,30 @@
-# 核心接口文档总览
+# 多 Agent 协议文档总览
 
-本目录对应 `src/leetcode_multi_agent/` 核心业务包的接口协议。
+本目录只保留 `src/leetcode_multi_agent/` 直接负责的协议。
 
-## 本目录文档
+## 1. 目录内容
 
-- `versioning.md`：协议版本策略（`v1` 冻结基线，新增协议按 `v2`）
-- `agent_protocol.md`：各 Agent 输入/输出协议
-- `reviewer_test_loop.md`：Reviewer/TestAgent 闭环状态机
-- `scoring_contract.md`：规则评分、ScoreAgent、融合协议
-- `storage_schema.md`：SQLite 存储结构与字段定义
-- `logging_contract.md`：编排层事件语义（日志基础设施见 `docs/activity_log/`）
-- `leetcode_sync_contract.md`：LeetCode 拉题与归一化缓存协议（核心实现：`src/leetcode_core/sync.py`）
-- `leetcode_submit_contract.md`：LeetCode 半自动提交协议（核心实现：`src/leetcode_core/submit.py`）
+- `versioning.md`
+  - 协议版本策略。
+- `agent_protocol.md`
+  - 各 Agent 输入输出约定。
+- `reviewer_test_loop.md`
+  - Reviewer / TestAgent 闭环行为。
+- `scoring_contract.md`
+  - 规则评分、评分 Agent、融合策略。
+- `storage_schema.md`
+  - SQLite 业务表结构。
+- `logging_contract.md`
+  - 多 Agent 编排层事件语义。
 
-## 跨目录协议
+## 2. 跨项目协议入口
 
-- 执行层协议：`docs/execution/`
-- WebUI 协议：`docs/leetcode_ma_webui/webui_contract.md`
-- 日志基础设施协议：`docs/activity_log/logging_contract.md`
+- LeetCode 拉题 / 竞赛 / 提交：`docs/leetcode_core/api_contract.md`
+- 执行层：`docs/execution/`
+- Web：`docs/leetcode_ma_webui/webui_contract.md`
+- 日志基础设施：`docs/activity_log/logging_contract.md`
 
-## 约束
+## 3. 约束
 
-1. 所有协议对象必须包含 `schema_version`。
-2. `v1` 字段已冻结；`v2` 允许向后兼容追加字段。
-
-协议解析错误类型（实现层）：
-
-- `ProtocolValidationError`：字段缺失/类型不匹配
-- `ProtocolVersionError`：`schema_version` 不支持
-- `ProtocolSemanticError`：字段值合法但语义非法
+- 所有稳定协议都应带 `schema_version`。
+- `v2` 可追加可选字段；删除或重命名字段需要升级大版本。

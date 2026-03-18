@@ -4,6 +4,10 @@
 
 - 协议版本：`v2`
 - 服务入口：`leetcode-ma-web`
+- 页面入口：
+  - `/`：门户页
+  - `/leetcode-multi-agent/`：多 Agent 页面
+  - `/mini-codex4lc/`：单 Agent 页面
 - 响应包络（统一）：
   - 成功：`{"ok": true, "data": ...}`
   - 失败：`{"ok": false, "error": {"type": "...", "message": "..."}}`
@@ -57,7 +61,7 @@
 {
   "fetch": {
     "slug": "two-sum",
-    "normalized_path": "data/leetcode/normalized/two-sum.json"
+    "normalized_path": "data/leetcode_multi_agent/leetcode/normalized/two-sum.json"
   },
   "summary": {
     "slug": "two-sum",

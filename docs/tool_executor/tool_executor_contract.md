@@ -1,115 +1,169 @@
 # Tool Executor 协议（v2）
 
-## 1. 版本约束
+本文档描述 `src/tool_executor/` 的稳定协议。
 
-- 协议版本：`v2`
-- 作用域：`src/tool_executor/*`
+## 1. 协议版本
 
-`v2` 协议对象必须包含 `schema_version`（在结果对象中体现）。
+- 当前版本：`v2`
+- 作用范围：`src/tool_executor/*`
 
 ## 2. 核心数据结构
 
-### 2.1 ToolCallRequest
+### 2.1 `ToolCallRequest`
 
 字段：
 
-- `tool_name: str` 工具名（支持 `name`、`builtin:name`、`builtin.name`）
-- `arguments: dict` 工具入参
-- `call_id: str` 调用 ID（可空，执行器会补齐）
-- `metadata: dict` 扩展元数据
+- `tool_name`
+  - 要调用的工具名。
+  - 支持别名，路由阶段会统一解析。
+- `arguments`
+  - 工具入参，必须是字典。
+- `call_id`
+  - 调用 ID；可空，执行器会补默认值。
+- `metadata`
+  - 调用侧附加元数据。
 
-### 2.2 ToolCallResult
-
-字段：
-
-- `schema_version: "v2"`
-- `tool_name: str`
-- `call_id: str`
-- `success: bool`
-- `attempts: int`
-- `output: any`
-- `error: ToolError | null`
-- `routed_source: str`
-- `sandbox: str | null`
-- `duration_ms: float`
-- `metadata: dict`
-
-### 2.3 ToolError
+### 2.2 `ToolCallResult`
 
 字段：
 
-- `error_type: str`
-- `message: str`
-- `retryable: bool`
-- `details: dict`
+- `schema_version`
+  - 当前固定为 `v2`。
+- `tool_name`
+  - 最终执行的工具名。
+- `call_id`
+  - 本次调用 ID。
+- `success`
+  - 是否成功。
+- `attempts`
+  - 实际尝试次数，包含重试。
+- `output`
+  - 成功时的工具输出。
+- `error`
+  - 失败时的结构化错误。
+- `routed_source`
+  - 该工具来自哪里，例如 `builtin`。
+- `sandbox`
+  - 实际使用的沙盒策略；只读工具可能为空。
+- `duration_ms`
+  - 工具总耗时。
+- `metadata`
+  - 执行附加信息。
 
-### 2.4 ToolDefinition
+### 2.3 `ToolError`
+
+字段：
+
+- `error_type`
+  - 错误类型，供上层分类处理。
+- `message`
+  - 错误文本。
+- `retryable`
+  - 是否适合自动重试。
+- `details`
+  - 额外结构化信息。
+
+### 2.4 `ToolDefinition`
 
 字段：
 
 - `name`
-- `source`（`builtin/mcp/special`）
+  - 规范工具名。
+- `source`
+  - 工具来源，如 `builtin / mcp / special`。
 - `handler`
+  - Python 处理函数路径。
 - `readonly`
+  - 是否只读工具。
 - `approval_required`
+  - 是否需要审批。
 - `sandbox`
+  - 建议沙盒策略。
 - `retry_attempts`
+  - 最大重试次数。
 - `retry_backoff_seconds`
+  - 重试间隔。
 - `degrade_to`
+  - 失败后可降级到哪个工具。
 - `timeout_seconds`
+  - 单次工具超时。
 - `aliases`
+  - 工具别名列表。
 
-## 3. 配置文件规范（tools.v2.json）
+## 3. 配置文件 `tools.v2.json`
 
 顶层字段：
 
-- `schema_version: "v2"`
-- `tools: list[object]`
+- `schema_version`
+  - 当前固定 `v2`。
+- `tools`
+  - 工具配置数组。
 
-工具对象关键字段：
+每个工具对象至少要明确：
 
 - `name`
 - `source`
-- `handler`（格式：`python.module:path`）
+- `handler`
 - `readonly`
-- `approval_required`
-- `sandbox`
-- `retry_attempts`
-- `degrade_to`
-- `timeout_seconds`
-- `aliases`
 - `enabled`
 
 ## 4. 执行策略
 
-- 只读工具：默认 `sandbox=none`；当工具配置显式声明 `process/nsjail` 时，按配置执行
-- 非只读工具：进入执行编排层，统一处理审批、沙箱、重试与降级
+### 4.1 只读工具
+
+- 默认可直接执行。
+- 若配置了 `sandbox=process/nsjail`，则仍走执行编排层。
+
+### 4.2 有副作用工具
+
+- 进入执行编排层。
+- 统一处理审批、沙盒、重试、降级。
+
+### 4.3 错误处理
+
 - 审批未通过：返回 `ApprovalDenied`
-- 调用异常：封装为 `ToolError`
+- 调用异常：封装成 `ToolError`
+- 业务层使用 `ToolExecutionService.invoke_or_raise(...)` 时，会再映射为 Python 异常
 
-## 4.1 Shell 工具约定（v2）
+## 5. 特殊工具约定
 
-- shell 工具名：`shell_list_directory` / `shell_read_file` / `shell_write_file` / `shell_environment_info`
-- 注册位置：`src/tool_executor/config/tools.v2.json`
-- 适配入口：`src/tool_executor/adapters.py`
-- 默认策略：
-  - 读工具：`readonly=true`，可配置 `sandbox=process/nsjail`
-  - 写工具：`readonly=false`，建议 `approval_required=true`
-- 安全边界：
-  - 路径越界检查与写权限校验由 `src/execution/shell_tools/base.py` 统一处理
-  - 命令执行统一经 `execution.run_command`，复用沙盒后端
+### 5.1 Shell 工具
 
-## 4.2 Duel 工具约定（v2）
+- `shell_list_directory`
+- `shell_read_file`
+- `shell_write_file`
+- `shell_environment_info`
 
-- 工具名：`generate_duel_cases` / `run_duel`
-- 注册位置：`src/tool_executor/config/tools.v2.json`
-- 适配入口：`src/tool_executor/adapters.py`
-- 执行实现：`src/execution/duel_case_generator.py`、`src/execution/duel_runner.py`
-- 输出原则：
-  - `run_duel` 仅返回 `top_k` 个失败明细，避免评审上下文膨胀
-  - 失败明细必须包含 `error_type` 与 `message`
+约束：
 
-## 5. 兼容策略
+- 路径越界检查由 `execution.shell_tools.base` 统一处理。
+- `shell_write_file` 属于有副作用工具，通常需要审批。
 
-- `v2` 内允许新增可选字段
-- 删除/重命名现有字段属于不兼容变更，需升级 `v3`
+### 5.2 Duel 工具
+
+- `generate_duel_cases`
+- `generate_duel_dataset`
+- `run_duel`
+
+约束：
+
+- `generate_duel_dataset` 可生成并落盘对拍数据集。
+- `run_duel` 只返回失败摘要，不返回全量评审上下文。
+- 失败摘要必须包含 `error_type` 和 `message`。
+
+### 5.3 LeetCode 工具
+
+- `fetch_leetcode_problem`
+- `prepare_submission`
+- `submit_solution`
+- `check_submission_status`
+
+约束：
+
+- `submit_solution` 会触发真实提交。
+- Web 和 CLI 层都应显式区分“准备提交”和“真实提交”。
+
+## 6. 兼容规则
+
+- 允许新增可选字段。
+- 删除或重命名现有字段属于不兼容变更，需要升级到 `v3`。

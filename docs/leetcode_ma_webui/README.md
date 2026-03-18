@@ -1,25 +1,29 @@
-# LeetCode MA WebUI 文档索引
+# leetcode_ma_webui 文档索引
 
-本目录对应 `src/leetcode_ma_webui/`，记录 Web 前端与 API 协议。
+本目录对应 `src/leetcode_ma_webui/`。
 
-## 目录内容
+## 1. 当前职责
+
+- 提供仓库统一 Web 门户页。
+- 承载 `leetcode_multi_agent` 的 Web 页面和接口。
+- 作为两个 Web 项目的导航入口。
+
+## 2. 页面路径
+
+- `/`
+  - 门户页，可跳转两个项目。
+- `/leetcode-multi-agent/`
+  - `leetcode_multi_agent` Web 页面。
+- `/mini-codex4lc/`
+  - 跳转到 `mini_codex4lc` Web 页面（接口实现在 `mini_codex4lc_webui`）。
+
+## 3. 文档内容
 
 - `WEBUI.md`
-  - WebUI 设计目标
-  - 前端目录结构
-  - 启动方式与调试建议
+  - 页面结构与交互说明。
 - `webui_contract.md`
-  - API 协议（`v2`）
-  - 请求/响应字段
-  - 错误语义与提交接口约束
+  - 门户和 `leetcode_multi_agent` Web 接口协议。
 
-## 相关代码
-
-- `src/leetcode_ma_webui/app.py`
-- `src/leetcode_ma_webui/api.py`
-- `src/leetcode_ma_webui/services.py`
-- `src/leetcode_ma_webui/static/*`
-
-## 测试对应
+## 4. 测试对应
 
 - `tests/webui/`

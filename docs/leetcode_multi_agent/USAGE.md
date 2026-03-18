@@ -228,7 +228,9 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 
 打开浏览器访问：
 
-- `http://127.0.0.1:17890/`
+- `http://127.0.0.1:17890/`：门户页
+- `http://127.0.0.1:17890/leetcode-multi-agent/`：多 Agent 页面
+- `http://127.0.0.1:17890/mini-codex4lc/`：单 Agent 页面
 
 可视化调用以下能力：
 
@@ -238,6 +240,17 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 - `list-runs`
 - `score-trend`
 - `fetch-leetcode`
+
+### 3.11 一次性抓取最近 10 场 regular contest
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/fetch_recent_contests.py --limit 10
+```
+
+输出：
+
+- `data/leetcode_multi_agent/leetcode/contests/raw/<contest_slug>.json`
+- `data/leetcode_multi_agent/leetcode/contests/recent_regular_contests_top10.json`
 - `prepare-submit`
 - `submit-leetcode`
 - `submit-leetcode-auto`
@@ -268,8 +281,8 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 
 LeetCode 缓存目录：
 
-- `data/leetcode/raw/<slug>.raw.json`：原始 GraphQL 响应
-- `data/leetcode/normalized/<slug>.json`：归一化题目对象（可直接作为 `--problem` 输入）
+- `data/leetcode_multi_agent/leetcode/raw/<slug>.raw.json`：原始 GraphQL 响应
+- `data/leetcode_multi_agent/leetcode/normalized/<slug>.json`：归一化题目对象（可直接作为 `--problem` 输入）
 
 ## 5. 常见建议
 

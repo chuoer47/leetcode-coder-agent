@@ -1,78 +1,143 @@
-# Execution Service 协议（v1）
+# Execution Service 协议（v2）
 
-## 1. 目标
+本文档描述 `src/execution/service.py` 对外暴露的稳定接口。
 
-定义 Orchestrator 与执行层的稳定调用边界，保证：
+## 1. 设计目标
 
-- 编排层只依赖接口，不感知 `nsjail/process` 细节。
-- 执行相关代码独立在 `src/execution/` 包。
-- 执行错误具备统一类型，减少字符串判断耦合。
+执行层只负责三件事情：
 
-## 2. 目录与职责
+- 在受控环境中运行代码或脚本。
+- 对运行结果做统一结构化封装。
+- 以稳定错误语义向上层返回失败原因。
 
-- `src/execution/service.py`：`ExecutionService` 协议与默认实现 `SandboxExecutionService`
-- `src/execution/policy.py`：`AgentRuntimeSettings` 与 `SandboxPolicy`
-- `src/execution/sandbox_runner.py`：底层进程/`nsjail` 执行
-- `src/execution/code_runner.py`：题解代码评测执行
-- `src/execution/test_script_runner.py`：测试生成脚本执行
-- `src/execution/duel_case_generator.py`：对拍样例生成
-- `src/execution/duel_runner.py`：对拍执行（candidate vs oracle）
+执行层不负责：
 
-## 3. 接口定义
+- 业务编排
+- Agent 提示词
+- 评分
+- Web 协议
 
-`ExecutionService` 提供四个能力：
+## 2. 主要实现
 
-1. `run_solution(code, function_name, tests, timeout_seconds?) -> RunResult`
-2. `run_test_generator(script_path, timeout_seconds?) -> TestScriptExecutionResult`
-3. `generate_duel_cases(base_inputs, ...) -> DuelCaseGenerationResult`
-4. `run_duel(candidate_code, oracle_code, function_name, cases, ...) -> DuelRunResult`
+- 接口：`ExecutionService`
+- 默认实现：`SandboxExecutionService`
 
-默认实现：`SandboxExecutionService`
+## 3. 当前能力
 
-- 依赖 `SandboxPolicy`
-- 超时默认值取 `AgentRuntimeSettings`
+### 3.1 `run_solution(...) -> RunResult`
 
-## 4. 配置拆分
+用途：执行候选题解，对 `tests` 中的所有样例逐个运行。
 
-执行层只接收两类配置：
+关键输入：
 
-- `AgentRuntimeSettings`
-  - `timeout_seconds`
-  - `max_test_rounds`
-  - `generated_test_max_cases`
-  - `generated_test_seed`
-  - `generated_test_timeout_seconds`
-- `SandboxPolicy`
-  - `backend`
-  - `nsjail_path`
-  - `memory_limit_mb`
-  - `max_cpus`
-  - `max_processes`
-  - `max_open_files`
-  - `disable_network`
-  - `uid/gid`
-  - `rootless_compat`
+- `code`：待执行的 Python 代码。
+- `function_name`：要调用的函数名。
+- `tests`：归一化测试样例列表。
+- `timeout_seconds`：单次执行超时，未传时走默认配置。
 
-## 5. 统一错误类型
+关键输出：
 
-执行错误统一为三类：
+- `passed_count / total_count`：通过数和总样例数。
+- `runtime_error_type`：若整次运行失败，给出统一错误类型。
+- `results[]`：逐样例执行结果。
 
-- `sandbox_config`：配置或环境错误（例如 `nsjail` 不可用）
-- `timeout`：超时
-- `runtime`：运行期失败（非 JSON、脚本异常、执行返回码异常等）
+### 3.2 `run_test_generator(...) -> TestScriptExecutionResult`
 
-落盘/结果体现：
+用途：执行测试生成脚本，让脚本输出附加测试样例。
+
+关键输入：
+
+- `script_path`：测试脚本路径。
+- `timeout_seconds`：脚本运行上限。
+
+关键输出：
+
+- `tests[]`：脚本成功生成的测试样例。
+- `error`：脚本失败时的结构化错误，不抛散乱字符串。
+
+### 3.3 `generate_duel_cases(...) -> DuelCaseGenerationResult`
+
+用途：从基础样例做轻量变异，得到一批对拍输入。
+
+适用场景：
+
+- 已有一些基础输入。
+- 只需要快速扩展相近样例。
+
+### 3.4 `generate_duel_dataset(...) -> DuelCaseGenerationResult`
+
+用途：在 `generate_duel_cases` 的基础上，进一步构造：
+
+- `small_range` 小范围可暴力校验样例
+- `extreme` 极端样例
+- `manual_extra` 人工补充样例
+- 本地落盘产物 `duel_dataset.json`
+
+适用场景：
+
+- `mini_codex4lc` 的 `duel_generate` 状态
+- 对拍前需要更完整的小样本数据集
+
+### 3.5 `run_duel(...) -> DuelRunResult`
+
+用途：让 `candidate_code` 与 `oracle_code` 在同一批输入上逐例对比。
+
+关键输出：
+
+- `total / passed / failed / pass_ratio / elapsed_ms`
+- `mismatch_total`
+- `mismatches[top_k]`
+  - 只保留前 `top_k` 个失败摘要，避免上下文膨胀。
+
+## 4. 配置输入
+
+执行层只依赖两类配置对象：
+
+### 4.1 `AgentRuntimeSettings`
+
+描述运行策略。
+
+常见字段：
+
+- `timeout_seconds`：题解运行默认超时。
+- `generated_test_timeout_seconds`：测试脚本超时。
+- `generated_test_max_cases`：生成样例上限。
+- `generated_test_seed`：随机种子。
+
+### 4.2 `SandboxPolicy`
+
+描述隔离后端。
+
+常见字段：
+
+- `backend`：`auto / process / nsjail`
+- `nsjail_path`：`nsjail` 路径
+- `memory_limit_mb`：内存上限
+- `max_cpus`：CPU 上限
+- `max_processes`：进程数上限
+- `max_open_files`：打开文件数上限
+- `disable_network`：是否禁网
+- `rootless_compat`：是否 rootless 兼容
+
+## 5. 统一错误语义
+
+执行层对外只暴露三类高层错误：
+
+- `sandbox_config`
+  - 沙盒配置错误，例如 `nsjail` 不存在。
+- `timeout`
+  - 运行超时。
+- `runtime`
+  - 脚本异常、编译异常、非预期返回值等。
+
+这些错误会进入：
 
 - `RunResult.runtime_error_type`
 - `TestScriptExecutionResult.error.error_type`
 - `DuelRunResult.runtime_error_type`
 
-## 6. 兼容策略
+## 6. 边界约束
 
-- `run_test_generator_script` 保留旧返回 `(tests, err)` 的兼容包装。
-- 新代码优先使用 `execute_test_generator_script`（结构化错误）。
-
-协议读取策略：
-
-- 写入严格：系统输出与提示词统一写入 `schema_version=v1`。
-- 读取宽松：读取响应时，若缺失 `schema_version` 按 `v1` 兼容；若显式给出不支持版本则报错。
+- 评测结果如何打分，不属于执行层。
+- 对拍失败如何驱动修复，不属于执行层。
+- `run_duel` 可以落盘输入数据集，但不会替业务层做评审总结。

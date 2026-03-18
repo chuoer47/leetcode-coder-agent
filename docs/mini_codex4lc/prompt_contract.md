@@ -4,26 +4,7 @@
 
 默认配置：`src/mini_codex4lc/prompts/config.json`
 
-```json
-{
-  "schema_version": "v2",
-  "default_profile": "default",
-  "profiles": {
-    "default": {
-      "state_analyze_system": "templates/state_analyze_system.md",
-      "state_implement_system": "templates/state_implement_system.md",
-      "state_base_test_system": "templates/state_base_test_system.md",
-      "state_duel_generate_system": "templates/state_duel_generate_system.md",
-      "state_duel_validate_system": "templates/state_duel_validate_system.md",
-      "state_finalize_system": "templates/state_finalize_system.md"
-    }
-  }
-}
-```
-
-## 2. 状态级 Prompt
-
-每个状态单独系统提示词：
+每个 profile 至少要声明 6 个状态级提示词模板：
 
 - `state_analyze_system`
 - `state_implement_system`
@@ -32,62 +13,83 @@
 - `state_duel_validate_system`
 - `state_finalize_system`
 
-## 3. User Prompt 结构
+## 2. Prompt 设计要求
 
-由 `build_state_react_user_prompt(...)` 生成，核心字段：
+每个状态的提示词都要明确：
+
+- 当前状态目标是什么
+- 哪些动作允许做
+- 哪些工具允许用
+- 什么条件下才能结束当前状态
+- 下一步只允许去哪些状态
+
+## 3. `duel_generate` 状态提示词特别约束
+
+`state_duel_generate_system.md` 需要明确要求模型：
+
+- 产出可用的暴力 / 基准程序
+- 关注“小范围可对拍样例”
+- 补充个别极端样例
+- 最终通过 `generate_duel_dataset` 落盘，而不是只给一堆自然语言描述
+
+## 4. User Prompt 核心字段
+
+由运行时拼装，常见字段有：
 
 - `schema_version`
-- `task=state_react_step`
-- `state`（`name/goal/exit_criteria/allowed_tools/transition_options`）
+- `state`
+  - 当前状态名、目标、允许工具、允许迁移
 - `policy`
+  - 最大步数、最大错误数、观察窗口等
 - `problem`
+  - 题目描述、签名、样例、约束
 - `retrieved_memories`
-- `state_metrics`
+  - 命中记忆（若开启）
 - `working_state`
+  - 当前代码、当前摘要、上一轮结果
 - `trace_tail`
+  - 近期轨迹，用于保持上下文连续
 
-## 4. 模型输出协议
+## 5. 模型输出协议
 
-公共必填：
+公共字段：
 
 - `schema_version`
-- `action_type`：`tool_call` / `state_done` / `final_answer`
+- `action_type`
 - `thought`
 
-当 `action_type=tool_call`：
+### 5.1 `tool_call`
 
-- 必填：`tool_name`、`tool_arguments`
+必填：
 
-当 `action_type=state_done`：
+- `tool_name`
+- `tool_arguments`
 
-- 必填：`state_summary`
-- 必填：`next_state`（必须来自 `state.transition_options`）
+### 5.2 `state_done`
 
-当 `action_type=final_answer`：
+必填：
 
-- 必填：`final_code`
-- 仅 `finalize` 状态允许
+- `state_summary`
 
-可选增强字段：
+可选但常见：
 
+- `next_state`
 - `candidate_code`
 - `oracle_code`
 - `approach`
 - `time_complexity`
 - `space_complexity`
 
-## 5. 错误处理
+### 5.3 `final_answer`
 
-- 字段缺失/类型错误：`ProtocolParseError`（若无法推断动作）
-- 不支持 `schema_version`：`ProtocolParseError`
-- `final_answer` 缺 `final_code`：
-  - 有 `candidate_code` 时回退
-  - 否则抛错
+必填：
 
-协议容错：
+- `final_code`
 
-- `action_type` 写成状态名（`analyze/implement/...`）时，自动归一为 `state_done`。
+## 6. 容错策略
+
+- `action_type` 写成状态名时，会被归一为 `state_done`。
 - `action_type` 缺失时：
-  - 存在 `tool_name` -> 推断为 `tool_call`
-  - 存在 `final_code` -> 推断为 `final_answer`
-  - 存在 `state_summary/next_state/candidate_code/oracle_code` -> 推断为 `state_done`
+  - 有 `tool_name` -> 推断为 `tool_call`
+  - 有 `final_code` -> 推断为 `final_answer`
+  - 有 `state_summary / candidate_code / next_state` -> 推断为 `state_done`

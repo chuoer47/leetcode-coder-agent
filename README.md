@@ -2,6 +2,8 @@
 
 一个可运行的 LeetCode 多智能体刷题工程，面向 Agent 协作、测试闭环、评分体系和记忆检索实践。
 
+建议先读 [Intro.md](/home/amax01/lingchen/leetcode_multi_agent/Intro.md) 再进入具体项目文档。
+
 ## 当前能力
 
 - 多角色协作：
@@ -46,6 +48,7 @@
 - `src/leetcode_multi_agent/`：核心业务包（多 Agent 编排、评分、RAG、存储、CLI）。
 - `src/leetcode_ma_webui/`：Web UI 包（Flask API + 原生前端页面）。
 - `src/mini_codex4lc/`：单 Agent MVP 包（6状态机/ReAct/工具路由）。
+- `src/mini_codex4lc_webui/`：单 Agent Web UI 包。
 
 依赖方向：
 
@@ -121,6 +124,12 @@ leetcode-ma-mini --env-file .env.mini_codex4lc run --problem examples/problems/t
 
 ```bash
 leetcode-ma-web --host 127.0.0.1 --port 17890
+```
+
+11. 抓取最近 10 场 regular contest 并归一化 40 道题。
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/fetch_recent_contests.py --limit 10
 ```
 
 ## 本地 Ollama 配置
@@ -259,14 +268,21 @@ leetcode-ma run --problem examples/problems/binary_search.json --backend openai 
 
 LeetCode 缓存目录：
 
-- `data/leetcode/raw/<slug>.raw.json`
-- `data/leetcode/normalized/<slug>.json`
+- `data/leetcode_multi_agent/leetcode/raw/<slug>.raw.json`
+- `data/leetcode_multi_agent/leetcode/normalized/<slug>.json`
+- `data/leetcode_multi_agent/leetcode/contests/raw/<contest_slug>.json`
+- `data/leetcode_multi_agent/leetcode/contests/recent_regular_contests_top10.json`
 
 ## Web 前端
 
 - 技术栈：`Flask + 原生 HTML/CSS/JS`
-- 代码目录：`src/leetcode_ma_webui/`
-- 页面入口：`/`
+- 代码目录：
+  - `src/leetcode_ma_webui/`
+  - `src/mini_codex4lc_webui/`
+- 页面入口：
+  - `/`：门户页
+  - `/leetcode-multi-agent/`
+  - `/mini-codex4lc/`
 - API 入口：
   - `POST /api/run`
   - `POST /api/run-leetcode`
@@ -278,6 +294,13 @@ LeetCode 缓存目录：
   - `POST /api/submit-leetcode`
   - `POST /api/submit-leetcode-auto`
   - `GET /api/submission-status`
+  - `GET /mini-codex4lc/api/health`
+  - `POST /mini-codex4lc/api/run`
+  - `POST /mini-codex4lc/api/fetch-leetcode`
+  - `POST /mini-codex4lc/api/run-leetcode`
+  - `POST /mini-codex4lc/api/prepare-submit`
+  - `POST /mini-codex4lc/api/submit-leetcode-auto`
+  - `GET /mini-codex4lc/api/submission-status`
 
 LeetCode 提交需要在 `.env` 配置：
 
@@ -287,14 +310,16 @@ LeetCode 提交需要在 `.env` 配置：
 
 ## 文档
 
+- `Intro.md`
 - `docs/README.md`
 - `docs/leetcode_multi_agent/ARCHITECTURE.md`
 - `docs/SRC_MAP.md`
 - `docs/leetcode_multi_agent/USAGE.md`
 - `docs/execution/`（执行与沙盒相关文档）
+- `docs/leetcode_core/`（LeetCode 核心文档）
 - `docs/leetcode_ma_webui/`（WebUI 文档）
+- `docs/mini_codex4lc_webui/`（单 Agent WebUI 文档）
 - `docs/leetcode_multi_agent/`（核心业务与接口文档）
-- `docs/shared/`（共享基础设施层文档）
 - `docs/DEVELOPMENT_LOG.md`
 - `docs/RUN_REPORT.md`
 
