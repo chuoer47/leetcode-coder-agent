@@ -62,3 +62,7 @@ class MiniCodexSettings:
     data_dir: Path = Path("data/mini_codex4lc")
     outputs_dir: Path = Path("outputs/mini_codex4lc")
     db_path: Path = Path("data/mini_codex4lc/practice.db")
+
+    leetcode_cookie: str = ""
+    leetcode_csrf_token: str = ""
+    leetcode_submit_timeout_seconds: float = 30.0

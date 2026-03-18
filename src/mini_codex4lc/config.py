@@ -188,6 +188,15 @@ def load_settings(
         data_dir=data_dir,
         outputs_dir=outputs_dir,
         db_path=db_path,
+        leetcode_cookie=_first_env("MC4LC_LEETCODE_COOKIE", "LMA_LEETCODE_COOKIE", "LEETCODE_COOKIE", default="").strip(),
+        leetcode_csrf_token=_first_env("MC4LC_LEETCODE_CSRF_TOKEN", "LMA_LEETCODE_CSRF_TOKEN", "LEETCODE_CSRF_TOKEN", default="").strip(),
+        leetcode_submit_timeout_seconds=float(
+            _first_env(
+                "MC4LC_LEETCODE_SUBMIT_TIMEOUT_SECONDS",
+                "LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS",
+                default="30",
+            )
+        ),
     )
 
     settings.data_dir.mkdir(parents=True, exist_ok=True)

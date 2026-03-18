@@ -4,6 +4,8 @@ from typing import Any
 
 from flask import Flask, jsonify, request
 
+from mini_codex4lc_webui import create_blueprint as create_mini_blueprint
+
 from . import services
 
 
@@ -29,9 +31,15 @@ def _error(exc: Exception, status_code: int = 500):
 def create_app() -> Flask:
     app = Flask(__name__, static_folder="static", static_url_path="/static")
     app.config["JSON_AS_ASCII"] = False
+    app.register_blueprint(create_mini_blueprint())
 
     @app.get("/")
     def index():
+        return app.send_static_file("portal.html")
+
+    @app.get("/leetcode-multi-agent")
+    @app.get("/leetcode-multi-agent/")
+    def lma_index():
         return app.send_static_file("index.html")
 
     @app.get("/api/health")
