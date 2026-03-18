@@ -4,8 +4,8 @@ from typing import Any
 
 from leetcode_multi_agent.llm import BaseLLMBackend
 
-from .model import ActionDecision, PlanResult, ReactTraceEntry, SingleAgentPolicy
-from .prompts import build_react_user_prompt, load_prompt
+from .model import ActionDecision, ReactTraceEntry, SingleAgentPolicy, StateName
+from .prompts import build_state_react_user_prompt, load_prompt
 from .protocol import parse_action_response
 
 
@@ -26,18 +26,23 @@ class ReActAgent:
 
     def decide(
         self,
+        *,
         problem: dict[str, Any],
-        plan: PlanResult,
         retrieved_memories: list[dict[str, Any]],
         trace_tail: list[ReactTraceEntry],
         turn_index: int,
         policy: SingleAgentPolicy,
         available_tools: list[dict[str, Any]],
         working_state: dict[str, Any],
+        state_name: StateName,
+        state_goal: str,
+        state_exit_criteria: str,
+        state_metrics: dict[str, Any],
     ) -> ActionDecision:
         metadata = {
-            "agent": "react",
+            "agent": "state-react",
             "operation": "decide",
+            "state": state_name,
             "turn_index": turn_index,
             "problem_slug": str(problem.get("slug", "")),
         }
@@ -46,19 +51,22 @@ class ReActAgent:
 
         response = self.backend.chat_json(
             system_prompt=load_prompt(
-                "react_system",
+                "state_react_system",
                 profile=self.prompt_profile,
                 config_path=self.prompt_config_path,
             ),
-            user_prompt=build_react_user_prompt(
+            user_prompt=build_state_react_user_prompt(
                 problem=problem,
-                plan=plan,
                 retrieved_memories=retrieved_memories,
                 trace_tail=trace_tail,
                 turn_index=turn_index,
                 policy=policy,
                 available_tools=available_tools,
                 working_state=working_state,
+                state_name=state_name,
+                state_goal=state_goal,
+                state_exit_criteria=state_exit_criteria,
+                state_metrics=state_metrics,
             ),
             temperature=self.temperature,
             metadata=metadata,

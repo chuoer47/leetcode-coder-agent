@@ -17,12 +17,18 @@ class MiniCodexSettings:
 
     mini_codex4lc_prompt_profile: str = "default"
     mini_codex4lc_prompt_config_path: str = ""
-    mini_codex4lc_max_steps: int = 8
-    mini_codex4lc_max_tool_errors: int = 2
+    mini_codex4lc_max_steps: int = 16
+    mini_codex4lc_max_tool_errors: int = 4
     mini_codex4lc_observation_window: int = 8
     mini_codex4lc_observation_preview_chars: int = 260
     mini_codex4lc_enable_memory_retrieval: bool = True
     mini_codex4lc_memory_top_k: int = 3
+    mini_codex4lc_enable_duel: bool = True
+    mini_codex4lc_state_max_turns: int = 3
+    mini_codex4lc_max_base_repair_rounds: int = 2
+    mini_codex4lc_max_duel_repair_rounds: int = 2
+    mini_codex4lc_duel_top_k: int = 5
+    mini_codex4lc_duel_max_cases: int = 128
 
     # 供 execution/tool_executor 读取
     max_test_rounds: int = 2

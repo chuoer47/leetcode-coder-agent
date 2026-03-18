@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from ..constants import SCHEMA_VERSION
-from ..model import PlanResult, ReactTraceEntry, SingleAgentPolicy
+from ..model import ReactTraceEntry, SingleAgentPolicy, StateName
 from .loader import load_prompt, reload_prompts
 
 
@@ -29,48 +29,41 @@ def _with_schema(payload: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def build_planner_user_prompt(
+def build_state_react_user_prompt(
+    *,
     problem: dict[str, Any],
-    retrieved_memories: list[dict[str, Any]],
-    policy: SingleAgentPolicy,
-) -> str:
-    payload = _with_schema(
-        {
-            "task": "build_plan",
-            "problem": _problem_payload(problem),
-            "retrieved_memories": retrieved_memories,
-            "policy": {
-                "max_steps": policy.max_steps,
-                "max_tool_errors": policy.max_tool_errors,
-            },
-        }
-    )
-    return json.dumps(payload, ensure_ascii=False, indent=2)
-
-
-def build_react_user_prompt(
-    problem: dict[str, Any],
-    plan: PlanResult,
     retrieved_memories: list[dict[str, Any]],
     trace_tail: list[ReactTraceEntry],
     turn_index: int,
     policy: SingleAgentPolicy,
     available_tools: list[dict[str, Any]],
     working_state: dict[str, Any],
+    state_name: StateName,
+    state_goal: str,
+    state_exit_criteria: str,
+    state_metrics: dict[str, Any],
 ) -> str:
     payload = _with_schema(
         {
-            "task": "react_step",
+            "task": "state_react_step",
             "turn_index": turn_index,
+            "state": {
+                "name": state_name,
+                "goal": state_goal,
+                "exit_criteria": state_exit_criteria,
+                "allowed_tools": available_tools,
+            },
             "policy": {
                 "max_steps": policy.max_steps,
+                "state_max_turns": policy.state_max_turns,
                 "max_tool_errors": policy.max_tool_errors,
                 "observation_window": policy.observation_window,
+                "duel_top_k": policy.duel_top_k,
+                "duel_max_cases": policy.duel_max_cases,
             },
             "problem": _problem_payload(problem),
-            "plan": plan.to_dict(),
             "retrieved_memories": retrieved_memories,
-            "available_tools": available_tools,
+            "state_metrics": state_metrics,
             "working_state": working_state,
             "trace_tail": [item.to_dict() for item in trace_tail],
         }
@@ -79,8 +72,7 @@ def build_react_user_prompt(
 
 
 __all__ = [
-    "build_planner_user_prompt",
-    "build_react_user_prompt",
+    "build_state_react_user_prompt",
     "load_prompt",
     "reload_prompts",
 ]

@@ -73,3 +73,39 @@ class ToolGateway:
             timeout_seconds=timeout_seconds,
             context=self.runtime_context,
         )
+
+    def generate_duel_cases(
+        self,
+        *,
+        base_tests: list[dict[str, Any]],
+        max_cases: int,
+        mutations_per_case: int,
+        seed: int | None,
+    ) -> dict[str, Any]:
+        return self.tool_service.generate_duel_cases(
+            base_tests=base_tests,
+            max_cases=max_cases,
+            mutations_per_case=mutations_per_case,
+            seed=seed,
+            context=self.runtime_context,
+        )
+
+    def run_duel(
+        self,
+        *,
+        candidate_code: str,
+        oracle_code: str,
+        function_name: str,
+        cases: list[dict[str, Any]],
+        timeout_seconds: float,
+        top_k: int,
+    ) -> dict[str, Any]:
+        return self.tool_service.run_duel(
+            candidate_code=candidate_code,
+            oracle_code=oracle_code,
+            function_name=function_name,
+            cases=cases,
+            timeout_seconds=timeout_seconds,
+            top_k=top_k,
+            context=self.runtime_context,
+        )

@@ -6,7 +6,7 @@ from typing import Any
 
 from .constants import SCHEMA_VERSION
 from .errors import ProtocolParseError
-from .model import ActionDecision, PlanResult, PlanStep
+from .model import ActionDecision
 
 _SUPPORTED_SCHEMA_VERSIONS = {"v1", "v2"}
 
@@ -27,7 +27,6 @@ def _normalize_code_text(raw: Any) -> str:
 
     candidate = text.strip()
 
-    # 模型偶发把代码再包一层字符串字面量，这里先尝试解开。
     if len(candidate) >= 2 and candidate[0] == candidate[-1] and candidate[0] in {'"', "'"}:
         try:
             parsed = json.loads(candidate) if candidate[0] == '"' else ast.literal_eval(candidate)
@@ -36,7 +35,6 @@ def _normalize_code_text(raw: Any) -> str:
         except Exception:
             pass
 
-    # 兜底：当代码被双重转义成单行（例如包含字面量 \\n）时还原真实换行。
     if (
         "\n" not in candidate
         and "\r" not in candidate
@@ -53,48 +51,13 @@ def _normalize_code_text(raw: Any) -> str:
     return candidate
 
 
-def parse_plan_response(payload: dict[str, Any]) -> PlanResult:
-    if not isinstance(payload, dict):
-        raise ProtocolParseError("Planner 返回结果必须是 JSON object")
-    _ = _coerce_schema_version(payload)
-
-    objective = str(payload.get("objective", "")).strip() or "求解题目并通过基础测试"
-    done_definition = str(payload.get("done_definition", "")).strip() or "输出可执行代码并通过测试"
-
-    raw_steps = payload.get("steps", [])
-    if not isinstance(raw_steps, list):
-        raise ProtocolParseError("Planner steps 字段必须是数组")
-
-    steps: list[PlanStep] = []
-    for idx, item in enumerate(raw_steps[:8], start=1):
-        if not isinstance(item, dict):
-            raise ProtocolParseError("Planner steps 的每一项必须是对象")
-        goal = str(item.get("goal", "")).strip()
-        if not goal:
-            continue
-        step_id = str(item.get("step_id", "")).strip() or f"step-{idx}"
-        exit_condition = str(item.get("exit_condition", "")).strip() or "当前步骤目标已达成"
-        steps.append(PlanStep(step_id=step_id, goal=goal, exit_condition=exit_condition))
-
-    if not steps:
-        steps = [
-            PlanStep(
-                step_id="step-1",
-                goal="产出可执行题解代码并验证",
-                exit_condition="run_solution_tests 通过全部样例",
-            )
-        ]
-
-    return PlanResult(objective=objective, done_definition=done_definition, steps=steps)
-
-
 def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
     if not isinstance(payload, dict):
         raise ProtocolParseError("ReAct 返回结果必须是 JSON object")
     _ = _coerce_schema_version(payload)
 
     action_type = str(payload.get("action_type", "")).strip().lower()
-    if action_type not in {"tool_call", "final_answer"}:
+    if action_type not in {"tool_call", "state_done", "final_answer"}:
         raise ProtocolParseError(f"非法 action_type: {action_type!r}")
 
     thought = str(payload.get("thought", "")).strip()
@@ -102,6 +65,7 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
         thought = ""
 
     candidate_code = _normalize_code_text(payload.get("candidate_code", ""))
+    oracle_code = _normalize_code_text(payload.get("oracle_code", ""))
     approach = str(payload.get("approach", "")).strip()
     time_complexity = str(payload.get("time_complexity", "")).strip()
     space_complexity = str(payload.get("space_complexity", "")).strip()
@@ -118,7 +82,27 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
             thought=thought,
             tool_name=tool_name,
             tool_arguments=tool_arguments,
+            state_summary="",
             candidate_code=candidate_code,
+            oracle_code=oracle_code,
+            approach=approach,
+            time_complexity=time_complexity,
+            space_complexity=space_complexity,
+            final_code="",
+        )
+
+    if action_type == "state_done":
+        state_summary = str(payload.get("state_summary", "")).strip()
+        if not state_summary:
+            state_summary = "状态目标已完成。"
+        return ActionDecision(
+            action_type="state_done",
+            thought=thought,
+            tool_name="",
+            tool_arguments={},
+            state_summary=state_summary,
+            candidate_code=candidate_code,
+            oracle_code=oracle_code,
             approach=approach,
             time_complexity=time_complexity,
             space_complexity=space_complexity,
@@ -137,7 +121,9 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
         thought=thought,
         tool_name="",
         tool_arguments={},
+        state_summary=str(payload.get("state_summary", "")).strip(),
         candidate_code=candidate_code,
+        oracle_code=oracle_code,
         approach=approach,
         time_complexity=time_complexity,
         space_complexity=space_complexity,

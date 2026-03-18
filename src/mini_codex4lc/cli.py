@@ -51,7 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="mini_codex4lc 单 Agent 命令行")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run_parser = sub.add_parser("run", help="运行单题（planner + react + tool executor）")
+    run_parser = sub.add_parser("run", help="运行单题（6状态机 + ReAct + tool executor）")
     run_parser.add_argument("--problem", required=True, type=Path)
     run_parser.add_argument("--env-file", type=Path, default=None, help="mini_codex4lc 专用环境文件，默认 .env.mini_codex4lc")
     run_parser.add_argument("--backend", choices=["openai"], default=None)
