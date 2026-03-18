@@ -14,6 +14,7 @@ import io
 import json
 import sys
 import traceback
+import typing
 
 
 def make_json_safe(value):
@@ -40,8 +41,36 @@ def normalize(value):
     return value
 
 
+def seed_namespace():
+    # LeetCode-like typing aliases: allow annotations such as List[int] without explicit imports.
+    namespace = {"__builtins__": __builtins__, "typing": typing}
+    for name in (
+        "Any",
+        "Callable",
+        "Dict",
+        "FrozenSet",
+        "Iterable",
+        "Iterator",
+        "List",
+        "Literal",
+        "Mapping",
+        "MutableMapping",
+        "MutableSequence",
+        "MutableSet",
+        "Optional",
+        "Sequence",
+        "Set",
+        "Tuple",
+        "Union",
+    ):
+        value = getattr(typing, name, None)
+        if value is not None:
+            namespace[name] = value
+    return namespace
+
+
 def compile_function(code, function_name, label):
-    namespace = {}
+    namespace = seed_namespace()
     try:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             exec(code, namespace)

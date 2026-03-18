@@ -38,6 +38,14 @@ def test_code_runner_fail() -> None:
     assert result.runtime_error_type == ""
 
 
+def test_code_runner_supports_typing_list_without_import() -> None:
+    code = "def length(nums: List[int]) -> int:\n    return len(nums)\n"
+    tests = [LTestCase(input={"nums": [1, 2, 3]}, expected=3)]
+    result = run_python_solution(code=code, function_name="length", tests=tests)
+    assert result.runtime_error_type == ""
+    assert result.all_passed
+
+
 def test_code_runner_timeout_error_type() -> None:
     code = (
         "import time\n"

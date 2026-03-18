@@ -47,6 +47,20 @@ def test_run_duel_output_mismatch_with_top_k() -> None:
     assert result.mismatches[0].error_type == "output_mismatch"
 
 
+def test_run_duel_supports_typing_list_without_import() -> None:
+    result = run_duel(
+        candidate_code="def solve(nums: List[int]) -> int:\n    return sum(nums)\n",
+        oracle_code="def solve(nums: List[int]) -> int:\n    return sum(nums)\n",
+        function_name="solve",
+        cases=[{"nums": [1, 2, 3]}, {"nums": [5]}, {"nums": []}],
+        timeout_seconds=2,
+        settings=_ProcessSettings(),
+    )
+    assert result.runtime_error_type == ""
+    assert result.all_passed is True
+    assert result.mismatch_total == 0
+
+
 def test_run_duel_handles_compile_error() -> None:
     result = run_duel(
         candidate_code="def solve(x: int) -> int\n    return x * 2\n",
