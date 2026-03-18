@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from activity_log import EventLogger, NOOP_EVENT_LOGGER
 from leetcode_multi_agent.model import RunResult, TestCase
 from .code_runner import run_python_solution
-from .model import AgentRuntimeSettings, SandboxPolicy, TestScriptExecutionResult
+from .duel_case_generator import generate_duel_cases
+from .duel_runner import run_duel
+from .model import AgentRuntimeSettings, DuelCaseGenerationResult, DuelRunResult, SandboxPolicy, TestScriptExecutionResult
 from .test_script_runner import execute_test_generator_script
 
 
@@ -25,6 +27,32 @@ class ExecutionService(Protocol):
         script_path: Path,
         timeout_seconds: float | None = None,
     ) -> TestScriptExecutionResult:
+        ...
+
+    def generate_duel_cases(
+        self,
+        base_inputs: list[dict[str, Any]],
+        *,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+    ) -> DuelCaseGenerationResult:
+        ...
+
+    def run_duel(
+        self,
+        *,
+        candidate_code: str,
+        oracle_code: str,
+        function_name: str,
+        cases: list[dict[str, Any]],
+        oracle_function_name: str | None = None,
+        timeout_seconds: float | None = None,
+        top_k: int = 5,
+    ) -> DuelRunResult:
         ...
 
 
@@ -106,5 +134,90 @@ class SandboxExecutionService:
             tests_count=len(result.tests),
             error_type=result.error.error_type if result.error else None,
             error_msg=result.error.message if result.error else None,
+        )
+        return result
+
+    def generate_duel_cases(
+        self,
+        base_inputs: list[dict[str, Any]],
+        *,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+    ) -> DuelCaseGenerationResult:
+        self.event_logger.event(
+            "execution.generate_duel_cases.start",
+            status="start",
+            source_count=len(base_inputs),
+            max_cases=max_cases,
+            mutations_per_case=mutations_per_case,
+            include_original=include_original,
+        )
+        result = generate_duel_cases(
+            base_inputs=base_inputs,
+            max_cases=max_cases,
+            mutations_per_case=mutations_per_case,
+            seed=seed,
+            include_original=include_original,
+            deduplicate=deduplicate,
+            extra_inputs=extra_inputs,
+        )
+        self.event_logger.event(
+            "execution.generate_duel_cases.end",
+            status="ok",
+            source_count=result.source_count,
+            generated_count=result.generated_count,
+            truncated=result.truncated,
+            seed=result.seed,
+        )
+        return result
+
+    def run_duel(
+        self,
+        *,
+        candidate_code: str,
+        oracle_code: str,
+        function_name: str,
+        cases: list[dict[str, Any]],
+        oracle_function_name: str | None = None,
+        timeout_seconds: float | None = None,
+        top_k: int = 5,
+    ) -> DuelRunResult:
+        self.event_logger.event(
+            "execution.run_duel.start",
+            status="start",
+            function_name=function_name,
+            cases_count=len(cases),
+            top_k=top_k,
+        )
+        timeout = (
+            float(timeout_seconds)
+            if timeout_seconds is not None
+            else float(self.agent_settings.timeout_seconds)
+        )
+        result = run_duel(
+            candidate_code=candidate_code,
+            oracle_code=oracle_code,
+            function_name=function_name,
+            cases=cases,
+            oracle_function_name=oracle_function_name,
+            timeout_seconds=timeout,
+            top_k=top_k,
+            policy=self.sandbox_policy,
+        )
+        self.event_logger.event(
+            "execution.run_duel.end",
+            status="ok" if not result.runtime_error_type else "error",
+            function_name=function_name,
+            cases_count=len(cases),
+            passed=result.passed,
+            total=result.total,
+            mismatch_total=result.mismatch_total,
+            duration_ms=round(result.elapsed_ms, 2),
+            runtime_error_type=result.runtime_error_type or None,
+            runtime_error=result.runtime_error or None,
         )
         return result
