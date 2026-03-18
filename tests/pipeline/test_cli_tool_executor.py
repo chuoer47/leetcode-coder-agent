@@ -170,3 +170,19 @@ def test_cli_submit_leetcode_auto(monkeypatch, capsys) -> None:
     assert code == 0
     assert "[SUBMIT] slug=two-sum" in output
     assert "[STATUS] poll=1/1 state=SUCCESS" in output
+
+
+def test_cli_env_file_forwarded(monkeypatch) -> None:
+    captured = {}
+
+    def _fake_load_settings(*args, **kwargs):
+        captured["kwargs"] = dict(kwargs)
+        return _settings()
+
+    fake = _FakeToolService()
+    monkeypatch.setattr(cli, "load_settings", _fake_load_settings)
+    monkeypatch.setattr(cli.ToolExecutionService, "from_config", lambda *args, **kwargs: fake)
+
+    code = cli.list_runs(limit=2, env_file=Path(".env.leetcode_multi_agent"))
+    assert code == 0
+    assert captured["kwargs"]["env_file"] == Path(".env.leetcode_multi_agent")

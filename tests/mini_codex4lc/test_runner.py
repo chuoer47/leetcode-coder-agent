@@ -6,11 +6,10 @@ from typing import Any
 from leetcode_multi_agent.model import (
     Problem,
     RunResult,
-    Settings,
     TestCase as Case,
     TestCaseResult as CaseResult,
 )
-from mini_codex4lc.model import SingleAgentPolicy
+from mini_codex4lc.model import MiniCodexSettings, SingleAgentPolicy
 from mini_codex4lc.runner import MiniCodexRunner
 from tool_executor.model import ToolCallResult, ToolError
 
@@ -118,14 +117,14 @@ class _FakeGateway:
         )
 
 
-def _settings(tmp_path: Path) -> Settings:
-    return Settings(
+def _settings(tmp_path: Path) -> MiniCodexSettings:
+    return MiniCodexSettings(
         backend="openai",
         model="qwen-local",
         api_key="ollama",
         base_url="http://localhost:11434/v1",
         data_dir=tmp_path / "data",
-        outputs_dir=tmp_path / "outputs",
+        outputs_dir=tmp_path / "outputs" / "mini_codex4lc",
         db_path=tmp_path / "data" / "practice.db",
         log_dir=tmp_path / "data" / "logs",
         log_db_path=tmp_path / "data" / "logs" / "events.db",

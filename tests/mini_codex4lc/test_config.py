@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from mini_codex4lc.config import load_settings
+
+
+def _clear_env(monkeypatch) -> None:
+    keys = [
+        "MC4LC_ENV_FILE",
+        "MC4LC_MODEL",
+        "MC4LC_API_KEY",
+        "MC4LC_BASE_URL",
+        "MC4LC_DATA_DIR",
+        "MC4LC_OUTPUTS_DIR",
+        "MC4LC_DB_PATH",
+        "MC4LC_LOG_DIR",
+        "MC4LC_LOG_DB_PATH",
+        "MC4LC_MAX_STEPS",
+        "MC4LC_MEMORY_TOP_K",
+        "LMA_MINI_CODEX4LC_MAX_STEPS",
+        "LMA_MINI_CODEX4LC_MEMORY_TOP_K",
+        "LLM_MODEL_ID",
+        "LLM_API_KEY",
+        "LLM_BASE_URL",
+    ]
+    for key in keys:
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_load_settings_prefers_mc4lc_namespace(monkeypatch, tmp_path: Path) -> None:
+    _clear_env(monkeypatch)
+
+    env_file = tmp_path / ".env.mini_codex4lc"
+    env_file.write_text(
+        "\n".join(
+            [
+                "MC4LC_MODEL=mc4lc-model",
+                "MC4LC_API_KEY=mc4lc-key",
+                "MC4LC_BASE_URL=http://localhost:11434/v1",
+                f"MC4LC_DATA_DIR={tmp_path / 'data_mc4lc'}",
+                f"MC4LC_OUTPUTS_DIR={tmp_path / 'outputs_mc4lc'}",
+                "MC4LC_MAX_STEPS=11",
+                "MC4LC_MEMORY_TOP_K=5",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    settings = load_settings(env_file=env_file)
+    assert settings.model == "mc4lc-model"
+    assert settings.api_key == "mc4lc-key"
+    assert settings.data_dir == tmp_path / "data_mc4lc"
+    assert settings.outputs_dir == tmp_path / "outputs_mc4lc"
+    assert settings.mini_codex4lc_max_steps == 11
+    assert settings.mini_codex4lc_memory_top_k == 5
+
+
+def test_load_settings_supports_lma_fallback_for_compat(monkeypatch, tmp_path: Path) -> None:
+    _clear_env(monkeypatch)
+
+    env_file = tmp_path / ".env.compat"
+    env_file.write_text(
+        "\n".join(
+            [
+                "LLM_MODEL_ID=qwen-old",
+                "LLM_API_KEY=ollama",
+                "LLM_BASE_URL=http://localhost:11434/v1",
+                "LMA_MINI_CODEX4LC_MAX_STEPS=9",
+                "LMA_MINI_CODEX4LC_MEMORY_TOP_K=4",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    settings = load_settings(env_file=env_file)
+    assert settings.model == "qwen-old"
+    assert settings.api_key == "ollama"
+    assert settings.mini_codex4lc_max_steps == 9
+    assert settings.mini_codex4lc_memory_top_k == 4

@@ -3,12 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import mini_codex4lc.cli as cli
-from leetcode_multi_agent.model import Settings
-from mini_codex4lc.model import SingleRunSummary
+from mini_codex4lc.model import MiniCodexSettings, SingleRunSummary
 
 
 class _FakeRunner:
-    def __init__(self, settings: Settings, policy):
+    def __init__(self, settings: MiniCodexSettings, policy):
         self.settings = settings
         self.policy = policy
 
@@ -31,8 +30,8 @@ class _FakeRunner:
         )
 
 
-def _settings() -> Settings:
-    return Settings(
+def _settings() -> MiniCodexSettings:
+    return MiniCodexSettings(
         backend="openai",
         model="qwen-local",
         api_key="ollama",
@@ -41,11 +40,18 @@ def _settings() -> Settings:
 
 
 def test_cli_run_one(monkeypatch, capsys) -> None:
-    monkeypatch.setattr(cli, "load_settings", lambda *args, **kwargs: _settings())
+    captured = {}
+
+    def _fake_load_settings(*args, **kwargs):
+        captured["kwargs"] = dict(kwargs)
+        return _settings()
+
+    monkeypatch.setattr(cli, "load_settings", _fake_load_settings)
     monkeypatch.setattr(cli, "MiniCodexRunner", _FakeRunner)
 
     code = cli.run_one(
         problem=Path("examples/problems/two_sum.json"),
+        env_file=Path(".env.mini_codex4lc"),
         backend="openai",
         model="qwen-local",
         max_steps=4,
@@ -60,6 +66,7 @@ def test_cli_run_one(monkeypatch, capsys) -> None:
     out = capsys.readouterr().out
     assert code == 0
     assert "[RUN] slug=two-sum" in out
+    assert captured["kwargs"]["env_file"] == Path(".env.mini_codex4lc")
 
 
 def test_apply_settings_overrides_debug_enables_verbose_llm_logs() -> None:
