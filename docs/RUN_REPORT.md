@@ -59,18 +59,16 @@
 
 结论：
 
-- `mini_codex4lc` 已从旧的 `template_*` 探索链路切换为受限 `shell_*`。
+- `mini_codex4lc` 已统一收敛到受限 `shell_*` 模板探索链路。
 - 当前提示词与运行时约束能够稳定触发“先读 README，再搜索，再精读模板”的行为。
 - 模板探索、基础测试、对拍与最终收敛链路在真实题目上已跑通。
 
-## 0) 2026-03-19（v2）模板探索工具 + mini implement 状态实跑
+## 0) 2026-03-19（v2）模板探索链路收敛与清理
 
 执行：
 
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
-  tests/execution/test_template_tools.py \
-  tests/execution/test_shell_tools.py \
   tests/tool_executor/test_loader.py \
   tests/tool_executor/test_service.py \
   tests/tool_executor/test_builtin_adapters.py \
@@ -80,7 +78,7 @@
 
 结果：
 
-- `38 passed in 1.01s`
+- `30 passed in 0.98s`
 
 实题运行：
 
@@ -93,19 +91,18 @@
 
 结果：
 
-- `run_id=20260319_205000_152053_maximum-points-activated-with-one-addition`
+- `run_id=20260319_220743_261702_maximum-points-activated-with-one-addition`
 - `pass=3/3`
-- `steps=12`
-- `tool_calls=6`
 - `tool_errors=0`
 - 输出目录：
-  - `outputs/mini_codex4lc/maximum-points-activated-with-one-addition/20260319_205000_152053_maximum-points-activated-with-one-addition`
+  - `outputs/mini_codex4lc/maximum-points-activated-with-one-addition/20260319_220743_261702_maximum-points-activated-with-one-addition`
 
 模板探索验证：
 
 - `implement` 状态真实调用了：
-  - `template_search_text`
-  - `template_read_file`
+  - `shell_read_file README.md`
+  - `shell_search_text`
+  - `shell_read_file data_structures/union_find.py`
 - 后续继续完成：
   - `run_solution_tests`
   - `generate_duel_dataset`
@@ -113,7 +110,7 @@
 
 结论：
 
-- 模板探索工具不仅已接入，而且在真实 Ollama 运行中被模型主动使用。
+- 模板探索链路不仅已接入，而且在真实 Ollama 运行中被模型主动使用。
 - 本轮无需继续强化提示词，当前提示词已经能触发模板搜索与模板阅读。
 
 ## 验证环境

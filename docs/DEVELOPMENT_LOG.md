@@ -120,27 +120,27 @@
   - 注意事项
   - 最小可复用代码骨架
 
-2. execution 模板工具
-- 新增 `src/execution/template_tools/`
-- 新增只读工具：
-  - `template_list_directory`
-  - `template_search_text`
-  - `template_read_file`
+2. execution 模板探索能力
+- 采用 `src/execution/shell_tools/` 提供模板探索能力。
+- 暴露只读工具：
+  - `shell_list_directory`
+  - `shell_search_text`
+  - `shell_read_file`
 - 安全边界：
   - 固定只读仓库根目录 `templates/`
   - 路径越界直接拒绝
   - 不提供写能力
 
 3. Tool Executor 接入
-- `src/tool_executor/config/tools.v2.json` 增加模板工具注册。
-- `src/tool_executor/adapters.py` 增加模板工具适配。
-- `src/tool_executor/service.py` 增加模板工具轻量封装。
+- `src/tool_executor/config/tools.v2.json` 接入受限 `shell_*` 工具。
+- `src/tool_executor/adapters.py` 增加 shell 工具适配。
+- `src/tool_executor/service.py` 增加 shell 工具轻量封装。
 
 4. mini_codex4lc 接入
 - `implement` 状态工具白名单更新为：
-  - `template_list_directory`
-  - `template_search_text`
-  - `template_read_file`
+  - `shell_list_directory`
+  - `shell_search_text`
+  - `shell_read_file`
 - 运行时增强：
   - 模板搜索和读文件结果会进入 trace/working_state
   - 后续轮次可基于模板摘要继续推理
@@ -151,14 +151,13 @@
 ### 验证结果
 
 1. 定向测试
-- `tests/execution/test_template_tools.py`
 - `tests/execution/test_shell_tools.py`
 - `tests/tool_executor/test_loader.py`
 - `tests/tool_executor/test_service.py`
 - `tests/tool_executor/test_builtin_adapters.py`
 - `tests/mini_codex4lc/test_runner.py`
 - `tests/mini_codex4lc/test_prompts_loader.py`
-- 结果：`38 passed`
+- 结果：`30 passed`
 
 2. 实题运行
 - 题目：
@@ -166,9 +165,9 @@
 - 命令：
   - `python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --debug`
 - 关键现象：
-  - `implement` 状态真实调用了 `template_search_text`
-  - 随后继续调用了 `template_read_file`
-  - 说明模板探索链路已经从“可用”变成“会被模型实际使用”
+  - `implement` 状态真实调用了 `shell_search_text`
+  - 随后继续调用了 `shell_read_file`
+- 说明模板探索链路已经从“可用”变成“会被模型实际使用”
 
 ## 2026-03-19（v2：竞赛抓取脚本收尾 + 文档边界清理）
 

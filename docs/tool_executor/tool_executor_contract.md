@@ -153,17 +153,15 @@
 - `run_duel` 只返回失败摘要，不返回全量评审上下文。
 - 失败摘要必须包含 `error_type` 和 `message`。
 
-### 5.3 模板探索工具
+### 5.3 模板探索约定
 
-- `template_list_directory`
-- `template_read_file`
-- `template_search_text`
+模板探索不再使用独立 `template_*` 工具，而是通过受限 `shell_*` 工具实现。
 
 约束：
 
 - 只允许访问仓库根目录 `templates/`。
-- 这些工具是只读的，不提供写入能力。
-- 推荐渐进式使用：先列目录，再搜索，最后读文件。
+- 只开放只读 shell 能力：`shell_list_directory`、`shell_read_file`、`shell_search_text`。
+- 推荐渐进式使用：先读 `README.md`，再列目录或搜索关键词，最后精读具体模板文件。
 
 ### 5.4 LeetCode 工具
 

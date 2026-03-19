@@ -49,10 +49,6 @@
   - `shell_search_text`
   - `shell_write_file`
   - `shell_environment_info`
-- 模板探索：
-  - `template_list_directory`
-  - `template_read_file`
-  - `template_search_text`
 
 ## 4. 当前接入范围
 
@@ -61,6 +57,7 @@
 - `mini_codex4lc`
   - 状态机中的工具调用统一走 `ToolExecutionService`。
   - `implement` 当前使用受限 `shell_*` 探索 `templates/`，而不是直接暴露任意工作区读权限。
+  - 旧的 `template_*` 兼容链路已移除，不再保留双套工具名。
 - `leetcode_ma_webui` / `mini_codex4lc_webui`
   - Web 侧的拉题、提交、查询链路统一走 `ToolExecutionService`。
 
@@ -69,5 +66,4 @@
 - 协议细节：`docs/tool_executor/tool_executor_contract.md`
 - 相关安全边界：
   - `docs/execution/shell_tools_contract.md`
-  - `docs/execution/template_tools_contract.md`
   - `docs/execution/duel_tools_contract.md`
