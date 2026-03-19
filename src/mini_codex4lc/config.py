@@ -34,11 +34,15 @@ def _first_env(*keys: str, default: str = "") -> str:
 
 def _resolve_env_file(env_file: str | Path | None) -> Path | None:
     if env_file:
-        return Path(env_file).expanduser()
+        explicit = Path(env_file).expanduser()
+        if explicit.exists():
+            return explicit
 
     from_env = os.getenv("MC4LC_ENV_FILE", "").strip()
     if from_env:
-        return Path(from_env).expanduser()
+        explicit_env = Path(from_env).expanduser()
+        if explicit_env.exists():
+            return explicit_env
 
     local_mc4lc = Path(".env.mini_codex4lc")
     if local_mc4lc.exists():

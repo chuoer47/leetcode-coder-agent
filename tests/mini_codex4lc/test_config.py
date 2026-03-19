@@ -113,3 +113,23 @@ def test_load_settings_supports_lma_fallback_for_compat(monkeypatch, tmp_path: P
     assert settings.mini_codex4lc_max_duel_repair_rounds == 1
     assert settings.mini_codex4lc_duel_top_k == 3
     assert settings.mini_codex4lc_duel_max_cases == 64
+
+
+def test_load_settings_falls_back_to_local_dotenv_when_explicit_file_missing(monkeypatch, tmp_path: Path) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    (tmp_path / ".env").write_text(
+        "\n".join(
+            [
+                "LMA_LEETCODE_COOKIE=csrftoken=demo; session=abc",
+                "LLM_MODEL_ID=qwen-local",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    settings = load_settings(env_file=tmp_path / ".env.mini_codex4lc")
+
+    assert settings.model == "qwen-local"
+    assert settings.leetcode_cookie.startswith("csrftoken=demo")
