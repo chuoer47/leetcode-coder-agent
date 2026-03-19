@@ -36,6 +36,16 @@ def test_shell_list_and_read_file(tmp_path: Path) -> None:
     )
     assert read["content"].strip() == "line2\nline3"
 
+    searched = service.search_text(
+        {
+            "path": ".",
+            "query": "line2",
+            "glob": "*.txt",
+        }
+    )
+    assert searched["match_count"] == 1
+    assert searched["matches"][0]["path"] == "demo.txt"
+
 
 def test_shell_write_file_requires_mutation_permission(tmp_path: Path) -> None:
     service = _service(tmp_path)

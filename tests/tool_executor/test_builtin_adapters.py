@@ -293,6 +293,15 @@ def test_shell_adapters(tmp_path: Path) -> None:
         },
         context,
     )
+    searched = adapters.shell_search_text(
+        {
+            "workspace_root": str(workspace),
+            "path": ".",
+            "query": "world",
+            "glob": "*.txt",
+        },
+        context,
+    )
     written = adapters.shell_write_file(
         {
             "workspace_root": str(workspace),
@@ -311,6 +320,7 @@ def test_shell_adapters(tmp_path: Path) -> None:
 
     assert listed["entries_count"] >= 1
     assert read["content"].strip() == "hello"
+    assert searched["match_count"] == 1
     assert written["bytes_written"] == 4
     assert "python_version" in env_info["outputs"]
 

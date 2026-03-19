@@ -22,9 +22,9 @@
 - `analyze`
   - `retrieve_memories`
 - `implement`
-  - `template_list_directory`
-  - `template_search_text`
-  - `template_read_file`
+  - `shell_read_file`
+  - `shell_list_directory`
+  - `shell_search_text`
 - `base_test`
   - `run_solution_tests`
 - `duel_generate`
@@ -49,11 +49,13 @@
 ## 4. 本地模板探索
 
 - 仓库根目录提供 `templates/` 模板库。
-- `implement` 状态允许只读探索模板库：
-  - 先列目录
-  - 再搜索关键词
-  - 最后读具体模板文件
-- 模板工具不能读取项目其他文件。
+- `implement` 状态通过受限 `shell_*` 做只读探索，运行时把 `workspace_root` 锁到 `templates/`。
+- 标准顺序：
+  - 先读根目录 `README.md`
+  - 再搜索关键词或查看分类目录
+  - 最后读 1~2 个最相关模板文件
+- 所有路径都相对于 `templates/` 根目录，不写 `templates/` 前缀。
+- 当状态轮次上限到达但还没有产出 `candidate_code` 时，运行时不会强制跳出 `implement`，而是留在当前状态继续。
 
 ## 5. Debug 能力
 

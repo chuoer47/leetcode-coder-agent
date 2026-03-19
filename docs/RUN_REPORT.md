@@ -5,6 +5,64 @@
 - 历史记录中若出现 `data/leetcode/...`、旧接口名或旧目录结构，属于历史运行上下文。
 - 当前仓库真实结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 0) 2026-03-19（v2）受限 shell 模板探索 + README 首读回归
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution/test_shell_tools.py \
+  tests/tool_executor/test_loader.py \
+  tests/tool_executor/test_service.py \
+  tests/tool_executor/test_builtin_adapters.py \
+  tests/mini_codex4lc/test_runner.py \
+  tests/mini_codex4lc/test_prompts_loader.py
+```
+
+结果：
+
+- `36 passed in 0.86s`
+
+实题运行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run \
+  --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json \
+  --backend openai \
+  --debug
+```
+
+结果：
+
+- `run_id=20260319_220743_261702_maximum-points-activated-with-one-addition`
+- `pass=3/3`
+- `steps=14`
+- `tool_calls=7`
+- `tool_errors=0`
+- `stop=final_answer`
+- 输出目录：
+  - `outputs/mini_codex4lc/maximum-points-activated-with-one-addition/20260319_220743_261702_maximum-points-activated-with-one-addition`
+
+模板探索验证：
+
+- `implement` 状态工具序列：
+  - `shell_read_file`
+  - `shell_search_text`
+  - `shell_read_file`
+- 关键证据：
+  - 第一个 `implement` 工具调用读取的是 `README.md`
+  - 第二个 `implement` 工具调用按关键词搜索 `class UnionFind`
+  - 第三个 `implement` 工具调用读取 `data_structures/union_find.py`
+- 运行时状态守卫生效：
+  - `react_trace.jsonl` 中出现 `state_forced_retry`
+  - 说明达到 `state_max_turns` 但尚未产出 `candidate_code` 时，没有被错误强迁移
+
+结论：
+
+- `mini_codex4lc` 已从旧的 `template_*` 探索链路切换为受限 `shell_*`。
+- 当前提示词与运行时约束能够稳定触发“先读 README，再搜索，再精读模板”的行为。
+- 模板探索、基础测试、对拍与最终收敛链路在真实题目上已跑通。
+
 ## 0) 2026-03-19（v2）模板探索工具 + mini implement 状态实跑
 
 执行：

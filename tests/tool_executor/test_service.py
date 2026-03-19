@@ -170,6 +170,7 @@ def test_service_shell_wrappers(tmp_path: Path) -> None:
 
     listed = service.shell_list_directory(path=".", workspace_root=workspace)
     read = service.shell_read_file(path="hello.txt", workspace_root=workspace)
+    searched = service.shell_search_text(query="hello", glob="*.txt", workspace_root=workspace)
     written = service.shell_write_file(
         path="out.txt",
         content="done",
@@ -180,6 +181,7 @@ def test_service_shell_wrappers(tmp_path: Path) -> None:
 
     assert listed["entries_count"] >= 1
     assert "hello" in read["content"]
+    assert searched["match_count"] == 1
     assert written["bytes_written"] == 4
     assert "python_version" in env_info["outputs"]
 

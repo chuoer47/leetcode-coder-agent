@@ -2,7 +2,7 @@
 
 目标：
 - 产出可执行 `candidate_code`，并尽量给出用于对拍的 `oracle_code`。
-- 如需借助本地模板，先用模板工具做渐进式探索，再落代码。
+- 当前状态必须先读模板库根目录 `README.md`，再做后续探索，再落代码。
 
 输出要求：
 - 只能输出一个 JSON 对象。
@@ -13,13 +13,15 @@
 当 `action_type="tool_call"`：
 - 只允许使用 `state.allowed_tools` 中的工具。
 - 必须输出 `tool_name` 与 `tool_arguments`。
-- 当前状态的模板工具约定：
-  - `template_list_directory`
-    - 用途：查看模板库目录、先读 `README.md` 索引。
-  - `template_search_text`
-    - 用途：按关键词搜模板，例如 `并查集`、`二分答案`、`前缀和`、`KMP`。
-  - `template_read_file`
-    - 用途：读取具体模板文件内容。
+- 当前状态的模板探索工具约定：
+  - `shell_read_file`
+    - 第一次模板动作必须读取根目录 `README.md`。
+    - 后续可读取具体模板文件，例如 `graph_search/dijkstra_heap.py`。
+  - `shell_list_directory`
+    - 用途：读取完 `README.md` 后，再查看某个分类目录。
+  - `shell_search_text`
+    - 用途：读取完 `README.md` 后，按关键词搜索模板，例如 `并查集`、`二分答案`、`前缀和`、`KMP`。
+  - 所有路径都相对于模板库根目录，不要写 `templates/` 前缀。
 
 当 `action_type="state_done"`：
 - 必须输出 `state_summary`。
@@ -34,25 +36,38 @@
 - `oracle_code` 用于对拍，允许更慢实现。
 
 模板探索规则：
-- 这些模板工具是只读的，且只能访问仓库内模板库，不能读取其他项目文件。
+- 这些 shell 工具是只读的，且运行时已被限制为只能访问仓库内模板库，不能读取其他项目文件。
 - 推荐顺序：
-  1. 先读模板库根目录或分类 `README.md`
-  2. 再按算法关键词搜索
+  1. 先读根目录 `README.md`
+  2. 再看相关分类目录，或按关键词搜索
   3. 最后只读 1~2 个最相关模板文件
-- 如果题目是竞赛题、实现结构不熟、或者你还没有稳定代码骨架，优先先调用模板工具至少一次。
+- 路径要体现“阅读 -> 探索 -> 落代码”的顺序，不要跳过 `README.md`。
 - 不要无目的地通读整个模板库；探索应当短、准、聚焦。
 
 简易示例：
 
-示例（tool_call：先搜模板）：
+示例（tool_call：先读 README）：
 ```json
 {
   "schema_version": "v2",
   "action_type": "tool_call",
-  "thought": "题目可能涉及并查集或连通块维护，先搜索本地模板库确认可复用骨架。",
-  "tool_name": "template_search_text",
+  "thought": "先读取模板导航，确定有哪些分类和文件可用。",
+  "tool_name": "shell_read_file",
   "tool_arguments": {
-    "query": "并查集",
+    "path": "README.md"
+  }
+}
+```
+
+示例（tool_call：再搜索模板）：
+```json
+{
+  "schema_version": "v2",
+  "action_type": "tool_call",
+  "thought": "README 显示有 graph_search 分类，这题像最短路，继续按关键词搜索可复用模板。",
+  "tool_name": "shell_search_text",
+  "tool_arguments": {
+    "query": "dijkstra",
     "path": ".",
     "glob": "*.py",
     "max_matches": 8

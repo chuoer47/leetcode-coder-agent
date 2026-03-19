@@ -10,6 +10,7 @@
 
 - `shell_list_directory`
 - `shell_read_file`
+- `shell_search_text`
 - `shell_write_file`
 - `shell_environment_info`
 
@@ -132,7 +133,38 @@
 - `elapsed_ms`
   - 写入耗时。
 
-### 4.4 `shell_environment_info`
+### 4.4 `shell_search_text`
+
+输入字段：
+
+- `query`
+  - 搜索关键词。
+- `path`
+  - 搜索起点目录。
+- `glob`
+  - 文件过滤模式，例如 `*.py`。
+- `max_matches`
+  - 最多返回多少条匹配。
+- `case_sensitive`
+  - 是否大小写敏感。
+- `timeout_seconds`
+  - 本次搜索超时。
+
+输出核心字段：
+
+- `matches[]`
+  - 匹配结果列表。
+  - 每项包含 `path`、`line`、`preview`。
+- `match_count`
+  - 返回的匹配条数。
+- `truncated`
+  - 是否被 `max_matches` 截断。
+- `backend`
+  - 实际执行后端。
+- `elapsed_ms`
+  - 搜索耗时。
+
+### 4.5 `shell_environment_info`
 
 输入字段：
 
@@ -156,6 +188,7 @@
 
 - 看目录结构：先用 `shell_list_directory`
 - 看局部文件内容：用 `shell_read_file`
+- 按关键词找模板或代码片段：用 `shell_search_text`
 - 生成小文件或临时脚本：用 `shell_write_file`
 - 询问当前环境：用 `shell_environment_info`
 

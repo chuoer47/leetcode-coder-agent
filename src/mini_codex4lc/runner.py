@@ -32,6 +32,9 @@ _ALLOWED_TOOL_NAMES = {
     "generate_duel_cases",
     "generate_duel_dataset",
     "run_duel",
+    "shell_list_directory",
+    "shell_read_file",
+    "shell_search_text",
     "template_list_directory",
     "template_read_file",
     "template_search_text",
@@ -101,6 +104,41 @@ class MiniCodexRunner:
                 "\n".join(problem.constraints),
             ]
         )
+
+    @staticmethod
+    def _template_library_root() -> Path:
+        return Path(__file__).resolve().parents[2] / "templates"
+
+    @classmethod
+    def _normalize_template_relative_path(cls, raw_path: str, *, default_path: str = ".") -> str:
+        text = str(raw_path or "").strip()
+        if not text:
+            text = default_path
+        normalized = text.replace("\\", "/")
+        while normalized.startswith("./"):
+            normalized = normalized[2:]
+        if normalized == "templates":
+            return "."
+        if normalized.startswith("templates/"):
+            normalized = normalized[len("templates/") :]
+        return normalized or "."
+
+    @classmethod
+    def _relative_to_template_root(cls, raw_path: str) -> str:
+        path = Path(str(raw_path or "")).expanduser()
+        try:
+            return str(path.resolve().relative_to(cls._template_library_root().resolve()))
+        except Exception:
+            return str(raw_path or "")
+
+    @classmethod
+    def _is_template_root_readme_path(cls, raw_path: str) -> bool:
+        path = Path(str(raw_path or "")).expanduser()
+        try:
+            resolved = path.resolve()
+            return resolved == (cls._template_library_root() / "README.md").resolve()
+        except Exception:
+            return False
 
     def _allowed_tool_catalog(self, state: StateName) -> list[dict[str, Any]]:
         allowed = set(STATE_SPECS[state].allowed_tools)
@@ -186,6 +224,44 @@ class MiniCodexRunner:
             payload.setdefault("timeout_seconds", float(self.settings.generated_test_timeout_seconds))
             return payload
 
+        if base_name == "shell_list_directory":
+            if not bool(working_state.get("template_root_readme_read", False)):
+                raise MiniCodexError("implement 状态首次模板探索必须先用 shell_read_file 读取 README.md")
+            payload["path"] = self._normalize_template_relative_path(str(payload.get("path", ".")), default_path=".")
+            payload["workspace_root"] = str(self._template_library_root())
+            payload.setdefault("recursive", False)
+            payload.setdefault("include_hidden", False)
+            payload.setdefault("max_entries", 120)
+            payload.setdefault("max_depth", 3)
+            return payload
+
+        if base_name == "shell_read_file":
+            path = self._normalize_template_relative_path(str(payload.get("path", "")), default_path="")
+            if not path or path == ".":
+                raise MiniCodexError("shell_read_file 缺少 path")
+            if not bool(working_state.get("template_root_readme_read", False)) and path != "README.md":
+                raise MiniCodexError("implement 状态首次模板探索必须先读取 README.md")
+            payload["path"] = path
+            payload["workspace_root"] = str(self._template_library_root())
+            payload.setdefault("start_line", 1)
+            payload.setdefault("end_line", 0)
+            payload.setdefault("max_chars", 12_000)
+            return payload
+
+        if base_name == "shell_search_text":
+            if not bool(working_state.get("template_root_readme_read", False)):
+                raise MiniCodexError("implement 状态首次模板探索必须先用 shell_read_file 读取 README.md")
+            query = str(payload.get("query", payload.get("pattern", ""))).strip()
+            if not query:
+                raise MiniCodexError("shell_search_text 缺少 query")
+            payload["query"] = query
+            payload["path"] = self._normalize_template_relative_path(str(payload.get("path", ".")), default_path=".")
+            payload["workspace_root"] = str(self._template_library_root())
+            payload.setdefault("glob", "*.py")
+            payload.setdefault("max_matches", 20)
+            payload.setdefault("case_sensitive", False)
+            return payload
+
         if base_name == "template_list_directory":
             payload.setdefault("path", ".")
             payload.setdefault("recursive", False)
@@ -257,6 +333,33 @@ class MiniCodexRunner:
                 "runtime_error_type": output.get("runtime_error_type"),
                 "runtime_error": output.get("runtime_error"),
                 "mismatches": output.get("mismatches", [])[:2],
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "shell_list_directory" and isinstance(output, dict):
+            summary = {
+                "path": self._relative_to_template_root(str(output.get("path", "."))),
+                "entries_count": output.get("entries_count", 0),
+                "entries_preview": output.get("entries", [])[:12],
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "shell_search_text" and isinstance(output, dict):
+            summary = {
+                "query": output.get("query", ""),
+                "path": output.get("path", "."),
+                "match_count": output.get("match_count", 0),
+                "matches": output.get("matches", [])[:8],
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "shell_read_file" and isinstance(output, dict):
+            summary = {
+                "path": self._relative_to_template_root(str(output.get("path", ""))),
+                "line_start": output.get("line_start"),
+                "line_end": output.get("line_end"),
+                "content": output.get("content", ""),
+                "truncated": output.get("truncated", False),
             }
             return self._preview(summary, max_chars=max_chars)
 
@@ -356,6 +459,7 @@ class MiniCodexRunner:
                 "duel_repairs_used": int(working_state.get("duel_repairs_used", 0)),
             },
             "template_exploration": {
+                "root_readme_read": bool(working_state.get("template_root_readme_read", False)),
                 "last_list": working_state.get("template_last_list", {}),
                 "last_search": working_state.get("template_last_search", {}),
                 "last_read": working_state.get("template_last_read", {}),
@@ -433,6 +537,36 @@ class MiniCodexRunner:
             working_state["duel_run_summary"] = self._compact_duel_result(output)
             return
 
+        if base_name == "shell_list_directory":
+            working_state["template_last_list"] = {
+                "path": self._relative_to_template_root(str(output.get("path", "."))),
+                "entries_count": output.get("entries_count", 0),
+                "entries_preview": output.get("entries", [])[:12],
+            }
+            return
+
+        if base_name == "shell_search_text":
+            working_state["template_last_search"] = {
+                "query": output.get("query", ""),
+                "path": output.get("path", "."),
+                "match_count": output.get("match_count", 0),
+                "matches": output.get("matches", [])[:8],
+            }
+            return
+
+        if base_name == "shell_read_file":
+            raw_path = str(output.get("path", ""))
+            working_state["template_last_read"] = {
+                "path": self._relative_to_template_root(raw_path),
+                "line_start": output.get("line_start"),
+                "line_end": output.get("line_end"),
+                "content_preview": str(output.get("content", ""))[: min(4000, self.policy.observation_preview_chars)],
+                "truncated": output.get("truncated", False),
+            }
+            if self._is_template_root_readme_path(raw_path):
+                working_state["template_root_readme_read"] = True
+            return
+
         if base_name == "template_list_directory":
             working_state["template_last_list"] = {
                 "path": output.get("path", "."),
@@ -462,6 +596,24 @@ class MiniCodexRunner:
     @staticmethod
     def _duel_enabled(policy: SingleAgentPolicy) -> bool:
         return bool(policy.enable_duel)
+
+    @staticmethod
+    def _state_has_minimum_artifacts(state: StateName, working_state: dict[str, Any]) -> bool:
+        if state == IMPLEMENT:
+            return bool(str(working_state.get("candidate_code", "")).strip())
+
+        if state == BASE_TEST:
+            tested_revision = int(working_state.get("base_run_candidate_revision", -1))
+            candidate_revision = int(working_state.get("candidate_revision", 0))
+            return bool(working_state.get("base_run_summary")) and tested_revision == candidate_revision
+
+        if state == DUEL_GENERATE:
+            return bool(working_state.get("duel_cases"))
+
+        if state == DUEL_VALIDATE:
+            return bool(working_state.get("duel_run_summary"))
+
+        return True
 
     def _move_state(self, current_state: StateName, next_state: StateName, working_state: dict[str, Any]) -> StateName:
         working_state["state_history"].append({"from": current_state, "to": next_state})
@@ -668,6 +820,7 @@ class MiniCodexRunner:
                 "output_dir": str(output_dir),
                 "duel_cases": [],
                 "duel_cases_count": 0,
+                "template_root_readme_read": False,
                 "base_run_summary": {},
                 "base_run_candidate_revision": -1,
                 "duel_case_summary": {},
@@ -690,6 +843,20 @@ class MiniCodexRunner:
                 transition_opts = self._transition_options(current_state, working_state)
 
                 if state_turn >= self.policy.state_max_turns:
+                    if not self._state_has_minimum_artifacts(current_state, working_state):
+                        trace.append(
+                            ReactTraceEntry(
+                                turn_index=turn_index,
+                                action_type="state_forced_retry",
+                                tool_name="",
+                                thought=f"状态 {current_state} 达到轮次上限，但尚未形成最小产物，留在当前状态继续。",
+                                observation_summary="missing_minimum_state_artifacts",
+                                status="ok",
+                                metadata={"state": current_state},
+                            )
+                        )
+                        state_turn = 0
+                        continue
                     if current_state == FINALIZE:
                         stopped_reason = "finalize_state_turn_limit"
                         break
@@ -864,6 +1031,23 @@ class MiniCodexRunner:
                                 observation_summary="implement 状态结束前必须提供 candidate_code。",
                                 status="error",
                                 metadata={"state": current_state, "error_type": "MissingCandidateCode"},
+                            )
+                        )
+                        if tool_errors > self.policy.max_tool_errors:
+                            stopped_reason = "max_tool_errors_exceeded"
+                            break
+                        continue
+                    if current_state == IMPLEMENT and not bool(working_state.get("template_root_readme_read", False)):
+                        tool_errors += 1
+                        trace.append(
+                            ReactTraceEntry(
+                                turn_index=turn_index,
+                                action_type="state_done",
+                                tool_name="",
+                                thought=decision.thought,
+                                observation_summary="implement 状态结束前必须先读取 templates 根目录 README.md。",
+                                status="error",
+                                metadata={"state": current_state, "error_type": "MissingTemplateReadme"},
                             )
                         )
                         if tool_errors > self.policy.max_tool_errors:

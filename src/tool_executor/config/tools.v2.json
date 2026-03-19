@@ -126,6 +126,15 @@
       "description": "读取文件内容（支持行范围与截断）"
     },
     {
+      "name": "shell_search_text",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:shell_search_text",
+      "readonly": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "按关键词搜索工作区文本内容"
+    },
+    {
       "name": "shell_write_file",
       "source": "builtin",
       "handler": "tool_executor.adapters:shell_write_file",

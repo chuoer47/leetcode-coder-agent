@@ -440,6 +440,11 @@ def shell_read_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> d
     return service.read_file(arguments)
 
 
+def shell_search_text(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_shell_tool_service(arguments, context)
+    return service.search_text(arguments)
+
+
 def shell_write_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     service = _resolve_shell_tool_service(arguments, context)
     # 可写工具默认仍由 tool_executor 的审批与只读策略控制，这里仅执行写入。

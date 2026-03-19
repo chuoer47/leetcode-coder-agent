@@ -63,16 +63,17 @@ class _FakeGateway:
         return [
             {"name": "run_solution_tests", "description": "run tests", "readonly": False},
             {"name": "retrieve_memories", "description": "memory", "readonly": True},
-            {"name": "template_list_directory", "description": "template dir", "readonly": True},
-            {"name": "template_search_text", "description": "template search", "readonly": True},
-            {"name": "template_read_file", "description": "template read", "readonly": True},
+            {"name": "shell_list_directory", "description": "template dir", "readonly": True},
+            {"name": "shell_search_text", "description": "template search", "readonly": True},
+            {"name": "shell_read_file", "description": "template read", "readonly": True},
             {"name": "generate_duel_dataset", "description": "duel dataset", "readonly": False},
             {"name": "run_duel", "description": "duel run", "readonly": False},
             {"name": "submit_solution", "description": "not allowed", "readonly": False},
         ]
 
     def call(self, tool_name: str, arguments: dict[str, Any] | None = None, call_id: str = "") -> ToolCallResult:
-        _ = arguments, call_id
+        arguments = arguments or {}
+        _ = call_id
         self.called_tools.append(tool_name)
 
         if tool_name == "run_solution_tests":
@@ -106,7 +107,23 @@ class _FakeGateway:
                 sandbox="process",
             )
 
-        if tool_name == "template_search_text":
+        if tool_name == "shell_list_directory":
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id="react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "path": str(MiniCodexRunner._template_library_root()),
+                    "entries_count": 3,
+                    "entries": ["README.md", "arrays", "graph_search"],
+                    "truncated": False,
+                },
+                routed_source="builtin",
+                sandbox="process",
+            )
+
+        if tool_name == "shell_search_text":
             return ToolCallResult(
                 tool_name=tool_name,
                 call_id="react-1",
@@ -123,18 +140,23 @@ class _FakeGateway:
                 sandbox="process",
             )
 
-        if tool_name == "template_read_file":
+        if tool_name == "shell_read_file":
+            path = str(arguments.get("path", ""))
+            if path == "README.md":
+                content = "# 本地算法模板导航\n- arrays/\n- graph_search/\n"
+            else:
+                content = "def build_prefix_sum(nums):\n    prefix = [0]\n"
             return ToolCallResult(
                 tool_name=tool_name,
                 call_id="react-1",
                 success=True,
                 attempts=1,
                 output={
-                    "path": "arrays/prefix_sum_1d.py",
+                    "path": str(MiniCodexRunner._template_library_root() / path),
                     "line_start": 1,
                     "line_end": None,
                     "total_lines": 10,
-                    "content": "def build_prefix_sum(nums):\n    prefix = [0]\n",
+                    "content": content,
                     "truncated": False,
                 },
                 routed_source="builtin",
@@ -280,6 +302,13 @@ def _happy_responses() -> list[dict[str, Any]]:
         },
         {
             "schema_version": "v2",
+            "action_type": "tool_call",
+            "thought": "先读模板导航。",
+            "tool_name": "shell_read_file",
+            "tool_arguments": {"path": "README.md"},
+        },
+        {
+            "schema_version": "v2",
             "action_type": "state_done",
             "thought": "实现完成",
             "state_summary": "代码可执行",
@@ -368,7 +397,7 @@ def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
     assert not (output_dir / "plan.json").exists()
 
 
-def test_runner_can_use_template_tools_during_implement(tmp_path: Path) -> None:
+def test_runner_can_use_shell_tools_during_implement(tmp_path: Path) -> None:
     backend = _FakeBackend(
         responses=[
             {
@@ -381,15 +410,22 @@ def test_runner_can_use_template_tools_during_implement(tmp_path: Path) -> None:
             {
                 "schema_version": "v2",
                 "action_type": "tool_call",
+                "thought": "先读模板导航。",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
                 "thought": "这题需要先确认可复用模板。",
-                "tool_name": "template_search_text",
+                "tool_name": "shell_search_text",
                 "tool_arguments": {"query": "prefix"},
             },
             {
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "继续读具体模板文件。",
-                "tool_name": "template_read_file",
+                "tool_name": "shell_read_file",
                 "tool_arguments": {"path": "arrays/prefix_sum_1d.py"},
             },
             {
@@ -428,14 +464,16 @@ def test_runner_can_use_template_tools_during_implement(tmp_path: Path) -> None:
         settings=_settings(tmp_path),
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=10, max_tool_errors=2, state_max_turns=4, enable_duel=False),
+        policy=SingleAgentPolicy(max_steps=10, max_tool_errors=2, state_max_turns=3, enable_duel=False),
     )
 
     summary = runner.run_problem(Path("dummy.json"))
 
     assert summary.final_passed is True
-    assert "template_search_text" in gateway.called_tools
-    assert "template_read_file" in gateway.called_tools
+    assert gateway.called_tools[:2] == ["shell_read_file", "shell_search_text"]
+    assert "shell_read_file" in gateway.called_tools
+    trace = json.loads((Path(summary.output_dir) / "react_trace.json").read_text(encoding="utf-8"))
+    assert any(item.get("action_type") == "state_forced_retry" for item in trace)
 
 
 def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> None:
@@ -447,6 +485,13 @@ def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> 
                 "thought": "分析完成",
                 "state_summary": "进入实现",
                 "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先读模板导航",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
             },
             {
                 "schema_version": "v2",
@@ -472,12 +517,12 @@ def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> 
         settings=_settings(tmp_path),
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=3, max_tool_errors=5, state_max_turns=2),
+        policy=SingleAgentPolicy(max_steps=4, max_tool_errors=5, state_max_turns=2),
     )
     summary = runner.run_problem(Path("dummy.json"))
 
     assert summary.stopped_reason == "fallback_candidate_code"
-    assert summary.tool_calls == 0
+    assert summary.tool_calls == 1
 
 
 def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path) -> None:
@@ -489,6 +534,13 @@ def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path
                 "thought": "分析完成",
                 "state_summary": "进入实现",
                 "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先读模板导航",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
             },
             {
                 "schema_version": "v2",
@@ -528,7 +580,7 @@ def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path
         settings=_settings(tmp_path),
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=6, max_tool_errors=1, state_max_turns=2, enable_duel=False),
+        policy=SingleAgentPolicy(max_steps=7, max_tool_errors=1, state_max_turns=3, enable_duel=False),
     )
     summary = runner.run_problem(Path("dummy.json"))
     content = (Path(summary.output_dir) / "solution.py").read_text(encoding="utf-8")
@@ -549,11 +601,25 @@ def test_runner_debug_metadata_tagged_for_llm_calls(tmp_path: Path) -> None:
             },
             {
                 "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先读模板导航",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
+            },
+            {
+                "schema_version": "v2",
                 "action_type": "state_done",
                 "thought": "实现完成",
                 "state_summary": "进入基础测试",
                 "next_state": "base_test",
                 "candidate_code": "def two_sum(nums, target):\n    return []\n",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "执行基础测试",
+                "tool_name": "run_solution_tests",
+                "tool_arguments": {},
             },
             {
                 "schema_version": "v2",
@@ -580,7 +646,7 @@ def test_runner_debug_metadata_tagged_for_llm_calls(tmp_path: Path) -> None:
         settings=settings,
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=4, max_tool_errors=1, state_max_turns=2, enable_duel=False),
+        policy=SingleAgentPolicy(max_steps=6, max_tool_errors=1, state_max_turns=3, enable_duel=False),
     )
     _ = runner.run_problem(Path("dummy.json"))
 
@@ -598,6 +664,13 @@ def test_runner_state_transition_is_constrained_and_falls_back(tmp_path: Path) -
                 "thought": "分析完成",
                 "state_summary": "进入实现",
                 "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先读模板导航",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
             },
             {
                 "schema_version": "v2",
@@ -628,7 +701,7 @@ def test_runner_state_transition_is_constrained_and_falls_back(tmp_path: Path) -
         settings=_settings(tmp_path),
         backend=backend,
         tool_gateway=gateway,
-        policy=SingleAgentPolicy(max_steps=4, max_tool_errors=2, state_max_turns=2, enable_duel=False),
+        policy=SingleAgentPolicy(max_steps=5, max_tool_errors=2, state_max_turns=3, enable_duel=False),
     )
     summary = runner.run_problem(Path("dummy.json"))
     assert summary.stopped_reason == "fallback_candidate_code"
@@ -653,6 +726,13 @@ def test_runner_handles_state_name_action_type_and_continues(tmp_path: Path) -> 
                 "thought": "分析完成",
                 "state_summary": "进入实现",
                 "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先读模板导航",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
             },
             {
                 "schema_version": "v2",
@@ -708,6 +788,13 @@ def test_runner_requires_candidate_code_when_implement_done(tmp_path: Path) -> N
                 "thought": "分析完成",
                 "state_summary": "进入实现",
                 "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先读模板导航",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
             },
             {
                 "schema_version": "v2",
@@ -768,6 +855,13 @@ def test_runner_requires_fresh_base_test_before_base_state_done(tmp_path: Path) 
                 "thought": "分析完成",
                 "state_summary": "进入实现",
                 "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先读模板导航",
+                "tool_name": "shell_read_file",
+                "tool_arguments": {"path": "README.md"},
             },
             {
                 "schema_version": "v2",

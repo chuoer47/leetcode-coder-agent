@@ -36,13 +36,15 @@
 
 `state_implement_system.md` 需要明确要求模型：
 
-- 当实现结构不稳定、题目属于竞赛题或需要熟悉模板时，优先使用模板探索工具至少一次
+- 进入 `implement` 后先读模板库根目录 `README.md`
+- 当实现结构不稳定、题目属于竞赛题或需要熟悉模板时，优先使用模板探索工具
 - 推荐顺序：
-  - `template_list_directory`
-  - `template_search_text`
-  - `template_read_file`
-- 不允许把模板工具当成普通项目文件浏览器
-- 模板工具只能访问仓库根目录 `templates/`
+  - `shell_read_file(path='README.md')`
+  - `shell_list_directory(...)` 或 `shell_search_text(...)`
+  - `shell_read_file(path='<category>/<file>.py')`
+- 不允许把这些 shell 工具当成普通项目文件浏览器
+- 运行时会把 `workspace_root` 固定到仓库根目录 `templates/`
+- 模型看到的路径是相对 `templates/` 的相对路径，不写 `templates/` 前缀
 
 ## 5. User Prompt 核心字段
 

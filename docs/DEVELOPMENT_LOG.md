@@ -5,6 +5,96 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-19（v2：模板库扩充 + implement 受限 shell 探索）
+
+### 本次目标
+
+- 完整梳理用户提供的 `常见模板/` 目录，重建更适合 LeetCode 的本地模板库。
+- 把 `mini_codex4lc` 的 `implement` 状态从 `template_*` 切到受限 `shell_*`。
+- 强化“先读 `README.md`，再搜索/浏览，再读模板文件”的探索路径。
+- 修复真实运行中暴露的“implement 达到轮次上限后被强制迁移”的问题。
+
+### 本次完成
+
+1. 模板库扩充
+- 重新整理仓库根目录 `templates/`
+- 当前分类：
+  - `arrays/`
+  - `binary_search/`
+  - `data_structures/`
+  - `dynamic_programming/`
+  - `graph_search/`
+  - `math/`
+  - `strings/`
+  - `trees/`
+- 从用户 `常见模板/` 中提炼出高频、通用、适合 LLM 复用的骨架，并补充：
+  - 二维前缀和
+  - 树状数组
+  - 线段树
+  - 数位 DP
+  - LIS
+  - Dijkstra
+  - 拓扑排序
+  - 快速幂 / 矩阵快速幂
+  - 质数筛
+  - 异或线性基
+  - LCA 倍增
+- 根目录 `templates/README.md` 现在只保留模板库导航信息，便于模型快速建立全局视图。
+
+2. execution / tool_executor 改造
+- `src/execution/shell_tools/commands/` 新增：
+  - `search_text.py`
+- `ShellToolService` 新增：
+  - `shell_search_text`
+- `tool_executor` 同步完成：
+  - `tools.v2.json` 注册
+  - `adapters.py` 适配
+  - `service.py` 封装
+
+3. mini_codex4lc 行为切换
+- `implement` 状态白名单改为：
+  - `shell_read_file`
+  - `shell_list_directory`
+  - `shell_search_text`
+- 运行时限制：
+  - `workspace_root` 固定到仓库根目录 `templates/`
+  - 模型路径使用相对 `templates/` 的相对路径
+  - 第一次模板动作必须是读取 `README.md`
+- working_state 新增模板探索状态：
+  - `root_readme_read`
+  - 最近一次搜索 / 读文件摘要
+
+4. 状态机健壮性修复
+- 新增“最小产物守卫”：
+  - `implement` 没有 `candidate_code` 时，到达 `state_max_turns` 不再强制迁移
+  - `base_test` 没有当前版本测试结果时，也不会被轮次上限强行推走
+- 真实收益：
+  - `README -> 搜索 -> 读模板` 这类三步探索不会再把 `implement` 提前推到 `base_test`
+
+### 验证结果
+
+1. 定向测试
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution/test_shell_tools.py tests/tool_executor/test_loader.py tests/tool_executor/test_service.py tests/tool_executor/test_builtin_adapters.py tests/mini_codex4lc/test_runner.py tests/mini_codex4lc/test_prompts_loader.py`
+- 结果：
+  - `36 passed in 0.86s`
+
+2. 实题运行
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --debug`
+- 最新结果：
+  - `run_id=20260319_220743_261702_maximum-points-activated-with-one-addition`
+  - `pass=3/3`
+  - `steps=14`
+  - `tool_calls=7`
+  - `tool_errors=0`
+  - `stop=final_answer`
+- 模板探索轨迹确认：
+  - 第 1 个 `implement` 工具调用：`shell_read_file(path='README.md')`
+  - 第 2 个 `implement` 工具调用：`shell_search_text(query='class UnionFind')`
+  - 第 3 个 `implement` 工具调用：`shell_read_file(path='data_structures/union_find.py')`
+  - 第 6 步出现 `state_forced_retry`，说明“轮次上限但最小产物未完成时留在原状态”已生效
+
 ## 2026-03-19（v2：本地模板库 + implement 状态模板探索）
 
 ### 本次目标

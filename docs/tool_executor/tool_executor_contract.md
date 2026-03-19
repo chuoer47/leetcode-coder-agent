@@ -131,12 +131,14 @@
 
 - `shell_list_directory`
 - `shell_read_file`
+- `shell_search_text`
 - `shell_write_file`
 - `shell_environment_info`
 
 约束：
 
 - 路径越界检查由 `execution.shell_tools.base` 统一处理。
+- `shell_search_text` 适合做“先导航、再关键词定位、最后精读文件”的渐进式探索。
 - `shell_write_file` 属于有副作用工具，通常需要审批。
 
 ### 5.2 Duel 工具

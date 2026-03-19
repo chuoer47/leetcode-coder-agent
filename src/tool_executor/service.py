@@ -471,6 +471,37 @@ class ToolExecutionService:
             raise ToolInvocationError("shell_read_file 返回结果格式异常")
         return payload
 
+    def shell_search_text(
+        self,
+        query: str,
+        path: str = ".",
+        glob: str = "*",
+        max_matches: int = 20,
+        case_sensitive: bool = False,
+        timeout_seconds: float | None = None,
+        workspace_root: Path | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "query": query,
+            "path": path,
+            "glob": glob,
+            "max_matches": int(max_matches),
+            "case_sensitive": bool(case_sensitive),
+        }
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+        if workspace_root is not None:
+            arguments["workspace_root"] = str(workspace_root)
+        payload = self.invoke_or_raise(
+            tool_name="shell_search_text",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("shell_search_text 返回结果格式异常")
+        return payload
+
     def shell_write_file(
         self,
         path: str,

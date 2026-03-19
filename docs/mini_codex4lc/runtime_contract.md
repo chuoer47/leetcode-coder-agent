@@ -44,9 +44,9 @@ leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <
 - `analyze`
   - 可用：`retrieve_memories`
 - `implement`
-  - 可用：`template_list_directory`
-  - 可用：`template_search_text`
-  - 可用：`template_read_file`
+  - 可用：`shell_read_file`
+  - 可用：`shell_list_directory`
+  - 可用：`shell_search_text`
 - `base_test`
   - 可用：`run_solution_tests`
 - `duel_generate`
@@ -60,11 +60,14 @@ leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <
 
 - `implement -> state_done`
   - 必须带 `candidate_code`。
-  - 若实现结构不清晰，可先通过模板工具探索本地模板库。
+  - 必须先读取 `templates/README.md`，再做模板探索。
+  - 模板探索走受限 `shell_*`，路径相对于 `templates/` 根目录。
 - `base_test -> state_done`
   - 必须先对当前候选代码执行过 `run_solution_tests`。
 - `finalize -> final_answer`
   - 必须带 `final_code`，否则回退到当前候选代码或占位实现。
+- 轮次上限守卫
+  - 若 `implement` / `base_test` / `duel_generate` / `duel_validate` 尚未形成该状态的最小产物，达到 `state_max_turns` 时不会被强制迁移，而是留在原状态继续。
 
 ## 7. 对拍约束
 
