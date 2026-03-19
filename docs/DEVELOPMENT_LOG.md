@@ -1683,3 +1683,24 @@
 - `tests/leetcode_benchmark`
 - `tests/leetcode_core/test_submit.py`
 - 结果：`19 passed`
+
+## 2026-03-20（v2：仓库文件整理与忽略规则补充）
+
+### 背景
+
+- benchmark 运行后会在 `data/leetcode_benchmark/` 下产生报告、日志和数据库文件。
+- 这些文件属于本地运行产物，不应持续出现在工作区未跟踪列表中。
+- 同时，本地环境文件也需要与 `.example` 模板区分开，避免误提交。
+
+### 本次完成
+
+1. 补充 `.gitignore`
+- 忽略 `data/leetcode_benchmark/`
+- 忽略 `.env.*` 本地环境文件，同时保留 `.env.example` 与 `*.example`
+- 忽略 SQLite 伴生文件：`*.db-shm`、`*.db-wal`、`*.db-journal`
+
+2. 当前效果
+- 清理后，运行产物不再以未跟踪文件形式持续污染工作区。
+- 后续开发默认遵守：
+  - 题目样本、文档、源码是否入库要显式判断
+  - 日志、报告、数据库、临时环境文件默认不入库

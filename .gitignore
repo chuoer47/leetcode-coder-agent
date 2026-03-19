@@ -5,11 +5,19 @@ __pycache__/
 .venv/
 .venv_stage2/
 .env
+.env.*
+!.env.example
+!.env.*.example
+*.db-shm
+*.db-wal
+*.db-journal
 
 data/*.db
 data/logs/
 data/leetcode/
+data/leetcode_benchmark/
 data/leetcode_multi_agent/
 data/mini_codex4lc/
+data/test/
 outputs/*
 !outputs/.gitkeep
