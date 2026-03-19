@@ -1572,3 +1572,32 @@
 - `tests/activity_log/test_logger.py`
 - `tests/leetcode_benchmark`
 - 结果：`32 passed`
+
+## 2026-03-19（v2：LeetCode 提交函数名映射修复）
+
+### 背景
+
+- `baseline probe-submit` 本地样例可通过，但线上提交返回 `Runtime Error`。
+- 复盘后确认：本地题目文件里的 `function_name` 可能是蛇形命名，而 LeetCode 实际判题入口使用官网方法名（如 `twoSum`）。
+
+### 本次完成
+
+1. 修复 `leetcode_core.submit`
+- 提交前先抓取 LeetCode 官方题目元数据。
+- 优先使用官方方法名作为提交入口。
+- 兼容本地函数名别名，自动补 `Solution` 包装。
+
+2. 增强兼容场景
+- 顶层函数名与官方方法名不一致时，自动桥接。
+- `class Solution` 中旧方法名与官方方法名不一致时，自动补别名方法。
+
+3. 补充回归测试
+- 顶层函数别名封装。
+- `Solution` 方法别名封装。
+- `prepare_submission_from_output` 优先使用官方方法名。
+
+### 测试
+
+- `tests/leetcode_core/test_submit.py`
+- `tests/leetcode_benchmark/test_submission.py`
+- 结果：`9 passed`

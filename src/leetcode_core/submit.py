@@ -30,37 +30,65 @@ def build_confirm_token(slug: str, question_id: str, typed_code: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def build_leetcode_submission_code(code: str, function_name: str) -> str:
+def build_leetcode_submission_code(
+    code: str,
+    function_name: str,
+    *,
+    source_function_names: list[str] | None = None,
+) -> str:
     raw = (code or "").strip()
     if not raw:
         raise ValueError("solution.py 为空，无法提交")
 
     module = ast.parse(raw)
+    candidates = _ordered_function_names(function_name, source_function_names)
 
     if _has_solution_method(module, function_name):
         return raw
 
-    target = _find_top_level_function(module, function_name)
-    if target is None:
-        raise ValueError(f"未找到函数 `{function_name}`，无法自动封装为 LeetCode Solution 方法")
+    target = _find_top_level_function(module, candidates)
+    if target is not None:
+        params = [arg.arg for arg in target.args.args]
+        signature = "self"
+        if params:
+            signature += ", " + ", ".join(params)
 
-    params = [arg.arg for arg in target.args.args]
-    signature = "self"
-    if params:
-        signature += ", " + ", ".join(params)
+        call_expr = f"{target.name}({', '.join(params)})" if params else f"{target.name}()"
+        wrapper = "\n".join(
+            [
+                "",
+                "",
+                "class Solution:",
+                f"    def {function_name}({signature}):",
+                f"        return {call_expr}",
+                "",
+            ]
+        )
+        return raw + wrapper
 
-    call_expr = f"{function_name}({', '.join(params)})" if params else f"{function_name}()"
-    wrapper = "\n".join(
-        [
-            "",
-            "",
-            "class Solution:",
-            f"    def {function_name}({signature}):",
-            f"        return {call_expr}",
-            "",
-        ]
-    )
-    return raw + wrapper
+    method = _find_solution_method(module, candidates)
+    if method is not None:
+        params = [arg.arg for arg in method.args.args[1:]]
+        signature = "self"
+        if params:
+            signature += ", " + ", ".join(params)
+
+        call_expr = f"super().{method.name}({', '.join(params)})" if params else f"super().{method.name}()"
+        alias = "\n".join(
+            [
+                "",
+                "",
+                "_LeetCodeSolutionOriginal = Solution",
+                "class Solution(_LeetCodeSolutionOriginal):",
+                f"    def {function_name}({signature}):",
+                f"        return {call_expr}",
+                "",
+            ]
+        )
+        return raw + alias
+
+    joined_candidates = ", ".join(f"`{item}`" for item in candidates)
+    raise ValueError(f"未找到可提交入口函数/方法（候选: {joined_candidates}），无法自动封装为 LeetCode Solution 方法")
 
 
 def prepare_submission_from_output(
@@ -93,12 +121,11 @@ def prepare_submission_from_output(
         slug=slug,
         output_dir=str(output_dir),
     )
-    function_name = str(problem.get("function_name", "")).strip()
-    if not function_name:
+    local_function_name = str(problem.get("function_name", "")).strip()
+    if not local_function_name:
         raise ValueError("run_summary.json 中缺少 problem.function_name，无法构建提交代码")
 
     solution_code = solution_path.read_text(encoding="utf-8")
-    typed_code = build_leetcode_submission_code(solution_code, function_name=function_name)
 
     question = fetch_leetcode_cn_question(
         slug=slug,
@@ -109,6 +136,13 @@ def prepare_submission_from_output(
     title = str(question.get("translatedTitle") or question.get("title") or slug)
     if not question_id:
         raise RuntimeError(f"无法获取 question_id: {slug}")
+
+    canonical_function_name = _extract_submission_function_name(question) or local_function_name
+    typed_code = build_leetcode_submission_code(
+        solution_code,
+        function_name=canonical_function_name,
+        source_function_names=[local_function_name],
+    )
 
     preview_lines = typed_code.splitlines()[:120]
     preview = "\n".join(preview_lines)
@@ -121,7 +155,7 @@ def prepare_submission_from_output(
         slug=slug,
         title=title,
         question_id=question_id,
-        function_name=function_name,
+        function_name=canonical_function_name,
         lang=lang or "python3",
         output_dir=str(output_dir),
         source_solution_path=str(solution_path),
@@ -254,9 +288,9 @@ def check_leetcode_cn_submission(
     return result
 
 
-def _find_top_level_function(module: ast.Module, function_name: str) -> ast.FunctionDef | None:
+def _find_top_level_function(module: ast.Module, function_names: list[str]) -> ast.FunctionDef | None:
     for node in module.body:
-        if isinstance(node, ast.FunctionDef) and node.name == function_name:
+        if isinstance(node, ast.FunctionDef) and node.name in function_names:
             return node
     return None
 
@@ -275,6 +309,57 @@ def _has_solution_method(module: ast.Module, function_name: str) -> bool:
             if child.args.args[0].arg == "self":
                 return True
     return False
+
+
+def _find_solution_method(module: ast.Module, function_names: list[str]) -> ast.FunctionDef | None:
+    for node in module.body:
+        if not isinstance(node, ast.ClassDef) or node.name != "Solution":
+            continue
+        for child in node.body:
+            if not isinstance(child, ast.FunctionDef):
+                continue
+            if child.name not in function_names:
+                continue
+            if not child.args.args:
+                continue
+            if child.args.args[0].arg == "self":
+                return child
+    return None
+
+
+def _ordered_function_names(primary: str, aliases: list[str] | None) -> list[str]:
+    ordered: list[str] = []
+    for name in [primary, *(aliases or [])]:
+        value = str(name or "").strip()
+        if value and value not in ordered:
+            ordered.append(value)
+    return ordered
+
+
+def _extract_submission_function_name(question: dict[str, Any]) -> str:
+    meta = question.get("metaData")
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except Exception:
+            meta = {}
+    if isinstance(meta, dict):
+        value = str(meta.get("name", "")).strip()
+        if value:
+            return value
+
+    snippets = question.get("codeSnippets")
+    if isinstance(snippets, list):
+        for item in snippets:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("langSlug", "")).strip() != "python3":
+                continue
+            code = str(item.get("code", ""))
+            match = re.search(r"def\s+([A-Za-z_]\w*)\s*\(", code)
+            if match:
+                return match.group(1)
+    return ""
 
 
 def _request_json(
