@@ -1,7 +1,5 @@
 # arrays
 
-适用关键词：前缀和、区间和、子数组、滑动窗口、双指针。
-
-文件：
-- `prefix_sum_1d.py`：一维前缀和，适合快速求闭区间和。
-- `sliding_window.py`：滑动窗口骨架，适合维护满足条件的最短/最长区间。
+- `prefix_sum_1d.py`: 一维前缀和
+- `prefix_sum_2d.py`: 二维前缀和
+- `sliding_window.py`: 滑动窗口骨架
