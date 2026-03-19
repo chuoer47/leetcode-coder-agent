@@ -6,6 +6,12 @@
 leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <id>] [--env-file <path>]
 ```
 
+在线提交入口：
+
+```bash
+leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--model <id>] [--env-file <path>]
+```
+
 `problem` 结构沿用统一题目 JSON，不要求一定来自 `examples/problems/`。
 
 ## 2. 状态机流程

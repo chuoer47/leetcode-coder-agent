@@ -1514,3 +1514,61 @@
   - `python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json --backend openai`
 - 结果 A（可完成）：运行结束并落盘，`pass=0/4`（模型候选代码错误）
 - 结果 B（再次重跑）：出现 `APITimeoutError`（Ollama 响应超时）
+
+## 2026-03-19（v2：baseline/agent 实验层 + 自动提交管线）
+
+### 本次目标
+
+- 给 `mini_codex4lc` 增加单题 `run-online` 自动提交命令。
+- 搭建独立 `leetcode_benchmark` 项目，用于 baseline / agent 统一实验。
+- 统一记录本地评测、在线提交、LLM 开销与 agent 过程指标。
+
+### 本次完成
+
+1. 新增实验项目 `src/leetcode_benchmark/`
+- 统一管理：
+  - baseline one-shot 运行
+  - 自动提交流水线
+  - 提交节流与轮询
+  - 逐题实验记录
+  - 对比报告输出
+
+2. 新增 `leetcode-ma-mini run-online`
+- 先运行 `mini_codex4lc`
+- 再自动提交 LeetCode
+- 再轮询最终状态
+- 结果写入对应输出目录下的 `online_submission.json`
+
+3. 新增独立实验 CLI：`leetcode-ma-bench`
+- `probe-submit`
+- `run-baseline`
+- `run-agent`
+- `run-suite`
+
+4. 指标体系落地
+- 共用指标：
+  - 本地通过率
+  - 在线 AC
+  - 提交状态
+  - LLM 调用次数
+  - LLM 耗时
+  - token 统计（若后端提供）
+- agent 专属：
+  - steps
+  - tool_calls
+  - tool_errors
+  - repair 轮数
+  - duel 规模
+  - 模板探索次数
+
+5. 提交节流规则
+- 默认两次真实提交之间：
+  - 固定 `30s`
+  - 随机抖动 `0~30s`
+
+### 测试
+
+- `tests/mini_codex4lc`
+- `tests/activity_log/test_logger.py`
+- `tests/leetcode_benchmark`
+- 结果：`32 passed`

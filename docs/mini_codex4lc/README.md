@@ -64,9 +64,26 @@
 - 把日志级别切到 `DEBUG`
 - 打印并落盘模型输入/输出预览，便于回溯
 
-## 6. 相关文档
+## 6. 在线提交命令
+
+- 新增 `run-online`
+  - 先跑完整单题流程。
+  - 再自动提交 LeetCode。
+  - 再轮询状态并写入 `online_submission.json`。
+
+示例：
+
+```bash
+leetcode-ma-mini run-online \
+  --env-file .env.mini_codex4lc \
+  --problem data/test/maximum-points-activated-with-one-addition.json \
+  --backend openai
+```
+
+## 7. 相关文档
 
 - 运行契约：`docs/mini_codex4lc/runtime_contract.md`
 - Prompt 契约：`docs/mini_codex4lc/prompt_contract.md`
 - 环境变量：`docs/mini_codex4lc/ENV.md`
 - Web 页面：`docs/mini_codex4lc_webui/`
+- 实验与报告：`docs/leetcode_benchmark/`

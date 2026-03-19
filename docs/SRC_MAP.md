@@ -141,3 +141,22 @@
   - `docs/mini_codex4lc_webui/webui_contract.md`
 - 对应测试：
   - `tests/mini_codex4lc_webui/`
+
+## 9. `src/leetcode_benchmark/`
+
+- 职责：baseline / agent 实验、自动提交、指标汇总、报告生成。
+- 关键代码：
+  - `config.py`
+  - `baseline_runner.py`
+  - `submission.py`
+  - `metrics.py`
+  - `report.py`
+  - `suite.py`
+  - `cli.py`
+  - `model/`
+- 对应文档：
+  - `docs/leetcode_benchmark/README.md`
+  - `docs/leetcode_benchmark/CLI.md`
+  - `docs/leetcode_benchmark/METRICS.md`
+- 对应测试：
+  - `tests/leetcode_benchmark/`

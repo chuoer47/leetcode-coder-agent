@@ -23,6 +23,9 @@
 - `docs/mini_codex4lc/`
   - 对应 `src/mini_codex4lc/`
   - 单 Agent 状态机运行时。
+- `docs/leetcode_benchmark/`
+  - 对应 `src/leetcode_benchmark/`
+  - baseline / agent 统一实验流水线、指标与报告。
 - `docs/mini_codex4lc_webui/`
   - 对应 `src/mini_codex4lc_webui/`
   - 单 Agent Web 页面与接口。
