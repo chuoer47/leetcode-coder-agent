@@ -323,26 +323,3 @@ def test_shell_adapters(tmp_path: Path) -> None:
     assert searched["match_count"] == 1
     assert written["bytes_written"] == 4
     assert "python_version" in env_info["outputs"]
-
-
-def test_template_adapters(tmp_path: Path) -> None:
-    settings = _settings(tmp_path)
-    template_root = tmp_path / "templates"
-    (template_root / "graph_search").mkdir(parents=True, exist_ok=True)
-    (template_root / "README.md").write_text("# 模板总览\n", encoding="utf-8")
-    (template_root / "graph_search" / "bidirectional_bfs.py").write_text(
-        "def bidirectional_bfs(start, target):\n    return 0\n",
-        encoding="utf-8",
-    )
-    context = ToolRuntimeContext(
-        settings=settings,
-        metadata={"template_library_root": str(template_root)},
-    )
-
-    listed = adapters.template_list_directory({"path": ".", "recursive": True}, context)
-    searched = adapters.template_search_text({"query": "bidirectional_bfs", "glob": "*.py"}, context)
-    read = adapters.template_read_file({"path": "graph_search/bidirectional_bfs.py"}, context)
-
-    assert listed["entries_count"] >= 2
-    assert searched["match_count"] >= 1
-    assert "bidirectional_bfs" in read["content"]

@@ -152,33 +152,6 @@
       "sandbox": "process",
       "timeout_seconds": 10,
       "description": "查询运行环境信息（python/系统/用户）"
-    },
-    {
-      "name": "template_list_directory",
-      "source": "builtin",
-      "handler": "tool_executor.adapters:template_list_directory",
-      "readonly": true,
-      "sandbox": "process",
-      "timeout_seconds": 10,
-      "description": "只读列出本地算法模板库目录内容"
-    },
-    {
-      "name": "template_read_file",
-      "source": "builtin",
-      "handler": "tool_executor.adapters:template_read_file",
-      "readonly": true,
-      "sandbox": "process",
-      "timeout_seconds": 10,
-      "description": "只读读取本地算法模板文件"
-    },
-    {
-      "name": "template_search_text",
-      "source": "builtin",
-      "handler": "tool_executor.adapters:template_search_text",
-      "readonly": true,
-      "sandbox": "process",
-      "timeout_seconds": 10,
-      "description": "只读按关键词搜索本地算法模板库"
     }
   ]
 }

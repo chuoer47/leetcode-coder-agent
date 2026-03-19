@@ -3,7 +3,6 @@ from .duel_case_generator import generate_duel_cases
 from .duel_dataset_builder import build_duel_dataset
 from .duel_runner import run_duel
 from .shell_tools import ShellToolService
-from .template_tools import TemplateToolService
 from .model import (
     AgentRuntimeSettings,
     DuelCaseGenerationResult,
@@ -46,5 +45,4 @@ __all__ = [
     "execute_test_generator_script",
     "run_test_generator_script",
     "ShellToolService",
-    "TemplateToolService",
 ]

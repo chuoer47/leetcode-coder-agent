@@ -35,9 +35,6 @@ _ALLOWED_TOOL_NAMES = {
     "shell_list_directory",
     "shell_read_file",
     "shell_search_text",
-    "template_list_directory",
-    "template_read_file",
-    "template_search_text",
 }
 
 
@@ -262,34 +259,6 @@ class MiniCodexRunner:
             payload.setdefault("case_sensitive", False)
             return payload
 
-        if base_name == "template_list_directory":
-            payload.setdefault("path", ".")
-            payload.setdefault("recursive", False)
-            payload.setdefault("include_hidden", False)
-            payload.setdefault("max_entries", 120)
-            payload.setdefault("max_depth", 3)
-            return payload
-
-        if base_name == "template_read_file":
-            path = str(payload.get("path", "")).strip()
-            if not path:
-                raise MiniCodexError("template_read_file 缺少 path")
-            payload.setdefault("start_line", 1)
-            payload.setdefault("end_line", 0)
-            payload.setdefault("max_chars", 12_000)
-            return payload
-
-        if base_name == "template_search_text":
-            query = str(payload.get("query", payload.get("pattern", ""))).strip()
-            if not query:
-                raise MiniCodexError("template_search_text 缺少 query")
-            payload["query"] = query
-            payload.setdefault("path", ".")
-            payload.setdefault("glob", "*.py")
-            payload.setdefault("max_matches", 20)
-            payload.setdefault("case_sensitive", False)
-            return payload
-
         if state == FINALIZE:
             return payload
         raise MiniCodexError(f"当前状态不支持工具: {base_name}")
@@ -356,33 +325,6 @@ class MiniCodexRunner:
         if base_name == "shell_read_file" and isinstance(output, dict):
             summary = {
                 "path": self._relative_to_template_root(str(output.get("path", ""))),
-                "line_start": output.get("line_start"),
-                "line_end": output.get("line_end"),
-                "content": output.get("content", ""),
-                "truncated": output.get("truncated", False),
-            }
-            return self._preview(summary, max_chars=max_chars)
-
-        if base_name == "template_list_directory" and isinstance(output, dict):
-            summary = {
-                "path": output.get("path", "."),
-                "entries_count": output.get("entries_count", 0),
-                "entries_preview": output.get("entries", [])[:12],
-            }
-            return self._preview(summary, max_chars=max_chars)
-
-        if base_name == "template_search_text" and isinstance(output, dict):
-            summary = {
-                "query": output.get("query", ""),
-                "path": output.get("path", "."),
-                "match_count": output.get("match_count", 0),
-                "matches": output.get("matches", [])[:8],
-            }
-            return self._preview(summary, max_chars=max_chars)
-
-        if base_name == "template_read_file" and isinstance(output, dict):
-            summary = {
-                "path": output.get("path", ""),
                 "line_start": output.get("line_start"),
                 "line_end": output.get("line_end"),
                 "content": output.get("content", ""),
@@ -566,32 +508,6 @@ class MiniCodexRunner:
             if self._is_template_root_readme_path(raw_path):
                 working_state["template_root_readme_read"] = True
             return
-
-        if base_name == "template_list_directory":
-            working_state["template_last_list"] = {
-                "path": output.get("path", "."),
-                "entries_count": output.get("entries_count", 0),
-                "entries_preview": output.get("entries", [])[:12],
-            }
-            return
-
-        if base_name == "template_search_text":
-            working_state["template_last_search"] = {
-                "query": output.get("query", ""),
-                "path": output.get("path", "."),
-                "match_count": output.get("match_count", 0),
-                "matches": output.get("matches", [])[:8],
-            }
-            return
-
-        if base_name == "template_read_file":
-            working_state["template_last_read"] = {
-                "path": output.get("path", ""),
-                "line_start": output.get("line_start"),
-                "line_end": output.get("line_end"),
-                "content_preview": str(output.get("content", ""))[: min(4000, self.policy.observation_preview_chars)],
-                "truncated": output.get("truncated", False),
-            }
 
     @staticmethod
     def _duel_enabled(policy: SingleAgentPolicy) -> bool:
