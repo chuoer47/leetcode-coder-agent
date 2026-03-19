@@ -1660,3 +1660,26 @@
 - `tests/leetcode_benchmark/test_submission.py`
 - `tests/leetcode_benchmark/test_report.py`
 - 结果：`15 passed`
+
+## 2026-03-20（v2：baseline 直出代码输出额度修复）
+
+### 背景
+
+- `baseline_direct` 虽然本质上也是代码生成，但之前没有走代码态输出额度。
+- 在本地 `qwen3:1.7b + Ollama` 下，模型多次出现“只返回半截代码，随后触发 placeholder 回退”的现象。
+
+### 本次完成
+
+1. 调整 LLM 输出额度路由
+- 将 `baseline_direct` 也纳入代码生成状态。
+- 对本地 `qwen3` 模型，baseline 直出代码时使用更高的 `max_tokens` 上限，而不是普通文本上限。
+
+2. 补充回归测试
+- 新增 `baseline_direct` 状态下的输出额度测试。
+
+### 测试
+
+- `tests/leetcode_multi_agent/test_llm.py`
+- `tests/leetcode_benchmark`
+- `tests/leetcode_core/test_submit.py`
+- 结果：`19 passed`

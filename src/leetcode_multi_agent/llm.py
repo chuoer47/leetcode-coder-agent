@@ -405,6 +405,6 @@ class OpenAICompatibleBackend(BaseLLMBackend):
 
     def _resolve_request_max_output_tokens(self, context: dict[str, Any]) -> int | None:
         state = str(context.get("state", "")).strip().lower()
-        if state in {"implement", "finalize"} and self.code_state_max_output_tokens is not None:
+        if state in {"implement", "finalize", "baseline_direct"} and self.code_state_max_output_tokens is not None:
             return int(self.code_state_max_output_tokens)
         return self.max_output_tokens
