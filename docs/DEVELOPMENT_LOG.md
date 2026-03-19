@@ -10,7 +10,7 @@
 ### 本次目标
 
 - 完整梳理用户提供的 `常见模板/` 目录，重建更适合 LeetCode 的本地模板库。
-- 把 `mini_codex4lc` 的 `implement` 状态从 `template_*` 切到受限 `shell_*`。
+- 把 `mini_codex4lc` 的 `implement` 状态从旧模板工具链切到受限 `shell_*`。
 - 强化“先读 `README.md`，再搜索/浏览，再读模板文件”的探索路径。
 - 修复真实运行中暴露的“implement 达到轮次上限后被强制迁移”的问题。
 
