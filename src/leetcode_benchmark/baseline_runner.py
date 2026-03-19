@@ -92,7 +92,7 @@ class DirectBaselineRunner:
             write_json(model_payload_path, payload)
             raw_response = backend.chat_text(
                 system_prompt=self._system_prompt(),
-                user_prompt=self._user_prompt(problem=problem),
+                user_prompt=self._user_prompt(problem=problem, raw_problem=raw_problem),
                 temperature=self.runtime_settings.temperature,
                 metadata={"mode": "baseline", "state": "baseline_direct"},
             )
@@ -200,28 +200,51 @@ class DirectBaselineRunner:
     def _system_prompt() -> str:
         return "\n".join(
             [
-                "你是一个直接解 LeetCode 的 Python 选手。",
-                "这是 one-shot baseline，不允许自我反思、多轮修复、工具调用或额外解释。",
-                "只输出可执行 Python 代码，不要输出 Markdown 代码块，不要输出自然语言解释。",
-                "必须实现题目要求的顶层函数，函数名必须严格匹配 signature。",
-                "可以定义辅助函数、辅助类、导入标准库。",
-                "不要包装成 class Solution，除非你确实同时保留了顶层函数。",
+                "你正在执行 LeetCode one-shot baseline 实验。",
+                "你的唯一任务是：根据给定题面，一次性产出可以直接运行、可以直接提交的 Python 解法。",
+                "你不能调用工具，不能多轮修复，不能输出解释，不能输出思维过程。",
+                "你需要在内部自行完成算法推理，但最终只输出答案代码。",
+                "输出必须满足以下规范：",
+                "1. 只输出完整 Python 代码，禁止 Markdown 代码块，禁止自然语言说明。",
+                "2. 必须实现题目要求的顶层函数，函数名与签名必须严格匹配题目给定 signature。",
+                "3. 可以定义辅助函数、辅助类、常量、导入标准库；若使用 typing/collections 等内容，必须显式导入。",
+                "4. 禁止输出占位实现，例如 pass、TODO、NotImplementedError、伪代码、仅样例特判。",
+                "5. 禁止读写标准输入输出，禁止 print 调试，禁止依赖外部文件、网络、第三方包。",
+                "6. 需要认真处理边界条件，并根据约束选择合理复杂度；当数据范围较大时，不要输出明显会超时的暴力解。",
+                "7. 除非你同时保留顶层函数，否则不要只输出 class Solution 版本。",
             ]
         )
 
     @staticmethod
-    def _user_prompt(*, problem) -> str:
+    def _user_prompt(*, problem, raw_problem: dict[str, object]) -> str:
         test_lines = []
-        for index, case in enumerate(problem.tests[:3], start=1):
+        for index, case in enumerate(problem.tests[:5], start=1):
             test_lines.append(f"样例{index}: input={case.input} expected={case.expected}")
+        difficulty = str(raw_problem.get("metadata", {}).get("difficulty", "") or "").strip() if isinstance(raw_problem.get("metadata"), dict) else ""
+        topic_tags = []
+        if isinstance(raw_problem.get("metadata"), dict):
+            raw_tags = raw_problem.get("metadata", {}).get("topic_tags", [])
+            if isinstance(raw_tags, list):
+                topic_tags = [str(item).strip() for item in raw_tags if str(item).strip()]
         return "\n\n".join(
             [
+                "任务说明:",
+                "你需要解这道 LeetCode 题，并输出一份可直接提交的 Python 代码文件。",
+                "默认存在隐藏测试，不能只满足题面样例。",
+                "请优先保证算法正确性，再结合约束控制时间复杂度和空间复杂度。",
                 f"题目: {problem.title} ({problem.slug})",
+                f"难度: {difficulty or '未知'}",
+                "标签: " + (", ".join(topic_tags) if topic_tags else "未知"),
                 f"函数签名:\n{problem.signature}",
                 "题目描述:\n" + problem.description,
                 "约束:\n" + ("\n".join(problem.constraints) if problem.constraints else "无"),
                 "题面样例:\n" + ("\n".join(test_lines) if test_lines else "无"),
-                "请直接输出完整 Python 代码。",
+                "输出要求:",
+                "1. 只输出 Python 代码。",
+                "2. 顶层函数名必须严格匹配 signature。",
+                "3. 不要输出解释、注释性总结、Markdown 包裹。",
+                "4. 如果使用了 List、Optional、deque、defaultdict、heapq、bisect、lru_cache 等，请自行正确导入。",
+                "5. 代码应尽量覆盖空数组、单元素、重复值、极值边界等情况。",
             ]
         )
 

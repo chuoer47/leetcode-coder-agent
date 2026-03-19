@@ -1601,3 +1601,33 @@
 - `tests/leetcode_core/test_submit.py`
 - `tests/leetcode_benchmark/test_submission.py`
 - 结果：`9 passed`
+
+## 2026-03-20（v2：benchmark baseline 提示词增强）
+
+### 背景
+
+- 原始 baseline 提示词过于简短，更像“直接把题目丢给模型”。
+- 为了和 agent 做更公平的对比，baseline 也需要明确任务边界、输出规范和复杂度要求，但仍保持 one-shot 单轮生成。
+
+### 本次完成
+
+1. 重写 baseline system prompt
+- 明确这是 `one-shot baseline` 实验。
+- 强化“只输出代码、禁止解释、禁止占位实现、禁止外部依赖、必须保留顶层函数”等规范。
+- 补充“根据约束选择复杂度，避免明显暴力解”的要求。
+
+2. 重写 baseline user prompt
+- 增加任务说明，明确目标是“生成可直接提交的 Python 代码文件”。
+- 补充难度、标签、更多题面样例、隐藏测试提醒。
+- 明确导入要求和边界条件要求。
+
+3. 增加 prompt 合同测试
+- 校验 system prompt 是否包含任务说明与输出规范。
+- 校验 user prompt 是否包含难度、标签、样例与输出要求。
+
+### 测试
+
+- `tests/leetcode_benchmark/test_baseline_runner.py`
+- `tests/leetcode_benchmark/test_submission.py`
+- `tests/leetcode_benchmark/test_report.py`
+- 结果：`6 passed`
