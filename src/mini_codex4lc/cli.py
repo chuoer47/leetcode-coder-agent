@@ -4,6 +4,9 @@ import argparse
 from dataclasses import replace
 from pathlib import Path
 
+from leetcode_benchmark.config import load_settings as load_benchmark_settings
+from leetcode_benchmark.suite import BenchmarkSuiteRunner
+
 from .config import load_settings
 from .model import SingleAgentPolicy
 from .model import MiniCodexSettings
@@ -64,6 +67,19 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--disable-memory", action="store_true")
     run_parser.add_argument("--debug", action="store_true")
 
+    online_parser = sub.add_parser("run-online", help="运行单题并自动提交 LeetCode")
+    online_parser.add_argument("--problem", required=True, type=Path)
+    online_parser.add_argument("--env-file", type=Path, default=None, help="mini_codex4lc 专用环境文件，默认 .env.mini_codex4lc")
+    online_parser.add_argument("--backend", choices=["openai"], default=None)
+    online_parser.add_argument("--model", default=None)
+    online_parser.add_argument("--max-steps", type=int, default=None)
+    online_parser.add_argument("--max-tool-errors", type=int, default=None)
+    online_parser.add_argument("--observation-window", type=int, default=None)
+    online_parser.add_argument("--observation-preview-chars", type=int, default=None)
+    online_parser.add_argument("--memory-top-k", type=int, default=None)
+    online_parser.add_argument("--disable-memory", action="store_true")
+    online_parser.add_argument("--debug", action="store_true")
+
     return parser
 
 
@@ -109,6 +125,48 @@ def run_one(
     return 0 if summary.final_passed else 1
 
 
+def run_online(
+    problem: Path,
+    env_file: Path | None,
+    backend: str | None,
+    model: str | None,
+    max_steps: int | None,
+    max_tool_errors: int | None,
+    observation_window: int | None,
+    observation_preview_chars: int | None,
+    memory_top_k: int | None,
+    disable_memory: bool,
+    debug: bool,
+) -> int:
+    bench_settings = load_benchmark_settings(
+        env_file=env_file,
+        backend_override=backend,
+        model_override=model,
+    )
+    runtime_settings = _apply_settings_overrides(bench_settings.runtime_settings, debug=debug)
+
+    policy = _apply_policy_overrides(
+        SingleAgentPolicy.from_settings(runtime_settings),
+        max_steps=max_steps,
+        max_tool_errors=max_tool_errors,
+        observation_window=observation_window,
+        observation_preview_chars=observation_preview_chars,
+        disable_memory=disable_memory,
+        memory_top_k=memory_top_k,
+    )
+
+    runner = BenchmarkSuiteRunner(settings=bench_settings, policy=policy)
+    record = runner.run_agent_single(problem_path=problem, experiment_id=f"single_online_{problem.stem}")
+    print(
+        f"[RUN-ONLINE] slug={record.slug} backend={record.backend}/{record.model} "
+        f"local={record.local_eval.passed_tests}/{record.local_eval.total_tests} "
+        f"online={'AC' if record.online_submission.accepted else record.online_submission.status_msg or 'FAIL'} "
+        f"submission_id={record.online_submission.submission_id or '-'} "
+        f"output={record.output_dir}"
+    )
+    return 0 if record.online_submission.accepted else 1
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -116,6 +174,23 @@ def main() -> None:
     if args.command == "run":
         raise SystemExit(
             run_one(
+                problem=args.problem,
+                env_file=args.env_file,
+                backend=args.backend,
+                model=args.model,
+                max_steps=args.max_steps,
+                max_tool_errors=args.max_tool_errors,
+                observation_window=args.observation_window,
+                observation_preview_chars=args.observation_preview_chars,
+                memory_top_k=args.memory_top_k,
+                disable_memory=args.disable_memory,
+                debug=args.debug,
+            )
+        )
+
+    if args.command == "run-online":
+        raise SystemExit(
+            run_online(
                 problem=args.problem,
                 env_file=args.env_file,
                 backend=args.backend,

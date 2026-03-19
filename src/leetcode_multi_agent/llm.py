@@ -35,6 +35,15 @@ class BaseLLMBackend:
     ) -> dict:
         raise NotImplementedError
 
+    def chat_text(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.2,
+        metadata: dict[str, Any] | None = None,
+    ) -> str:
+        raise NotImplementedError
+
 
 def parse_json_text(text: str) -> dict:
     candidate = text.strip()
@@ -107,39 +116,24 @@ class OpenAICompatibleBackend(BaseLLMBackend):
         started = time.perf_counter()
         context = metadata or {}
         request_max_output_tokens = self._resolve_request_max_output_tokens(context)
-        self._emit_event(
-            "llm.request",
-            level="DEBUG",
+        self._emit_request_event(
             call_id=call_id,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
             temperature=temperature,
-            disable_think=self.disable_think,
-            max_output_tokens=request_max_output_tokens,
-            prompt_system=sanitize_text_snapshot(
-                system_prompt,
-                mode=self.prompt_log_mode,
-                preview_chars=self.log_preview_chars,
-            ),
-            prompt_user=sanitize_text_snapshot(
-                user_prompt,
-                mode=self.prompt_log_mode,
-                preview_chars=self.log_preview_chars,
-            ),
-            llm_metadata=context,
+            request_max_output_tokens=request_max_output_tokens,
+            context=context,
         )
 
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
-        request_kwargs: dict[str, Any] = {
-            "model": self.model,
-            "messages": messages,
-            "temperature": temperature,
-        }
-        if self.disable_think:
-            request_kwargs["extra_body"] = {"think": False}
-        if request_max_output_tokens is not None:
-            request_kwargs["max_tokens"] = int(request_max_output_tokens)
+        request_kwargs = self._build_request_kwargs(
+            messages=messages,
+            temperature=temperature,
+            request_max_output_tokens=request_max_output_tokens,
+        )
 
         try:
             try:
@@ -174,18 +168,13 @@ class OpenAICompatibleBackend(BaseLLMBackend):
 
         content = resp.choices[0].message.content or "{}"
         duration_ms = round((time.perf_counter() - started) * 1000, 2)
-        self._emit_event(
-            "llm.response",
-            level="INFO",
+        self._emit_response_event(
             call_id=call_id,
+            content=content,
             duration_ms=duration_ms,
             response_format_mode=format_mode,
-            response=sanitize_text_snapshot(
-                content,
-                mode=self.code_log_mode,
-                preview_chars=self.log_preview_chars,
-            ),
-            llm_metadata=context,
+            resp=resp,
+            context=context,
         )
 
         try:
@@ -205,6 +194,169 @@ class OpenAICompatibleBackend(BaseLLMBackend):
                 llm_metadata=context,
             )
             raise LLMError(f"Failed to parse model JSON output: {content}") from exc
+
+    def chat_text(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.2,
+        metadata: dict[str, Any] | None = None,
+    ) -> str:
+        call_id = uuid.uuid4().hex[:12]
+        started = time.perf_counter()
+        context = metadata or {}
+        request_max_output_tokens = self._resolve_request_max_output_tokens(context)
+        self._emit_request_event(
+            call_id=call_id,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            temperature=temperature,
+            request_max_output_tokens=request_max_output_tokens,
+            context=context,
+        )
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        request_kwargs = self._build_request_kwargs(
+            messages=messages,
+            temperature=temperature,
+            request_max_output_tokens=request_max_output_tokens,
+        )
+
+        try:
+            resp = self.client.chat.completions.create(**request_kwargs)
+        except Exception as exc:
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            self._emit_event(
+                "llm.error",
+                level="ERROR",
+                call_id=call_id,
+                duration_ms=duration_ms,
+                error_type=type(exc).__name__,
+                error_msg=str(exc),
+                llm_metadata=context,
+            )
+            raise
+
+        content = resp.choices[0].message.content or ""
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        self._emit_response_event(
+            call_id=call_id,
+            content=content,
+            duration_ms=duration_ms,
+            response_format_mode="text",
+            resp=resp,
+            context=context,
+        )
+        return content
+
+    def _emit_request_event(
+        self,
+        *,
+        call_id: str,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float,
+        request_max_output_tokens: int | None,
+        context: dict[str, Any],
+    ) -> None:
+        self._emit_event(
+            "llm.request",
+            level="DEBUG",
+            call_id=call_id,
+            temperature=temperature,
+            disable_think=self.disable_think,
+            max_output_tokens=request_max_output_tokens,
+            prompt_system=sanitize_text_snapshot(
+                system_prompt,
+                mode=self.prompt_log_mode,
+                preview_chars=self.log_preview_chars,
+            ),
+            prompt_user=sanitize_text_snapshot(
+                user_prompt,
+                mode=self.prompt_log_mode,
+                preview_chars=self.log_preview_chars,
+            ),
+            llm_metadata=context,
+        )
+
+    def _emit_response_event(
+        self,
+        *,
+        call_id: str,
+        content: str,
+        duration_ms: float,
+        response_format_mode: str,
+        resp: Any,
+        context: dict[str, Any],
+    ) -> None:
+        usage = self._extract_usage(resp)
+        self._emit_event(
+            "llm.response",
+            level="INFO",
+            call_id=call_id,
+            duration_ms=duration_ms,
+            response_format_mode=response_format_mode,
+            prompt_tokens=usage.get("prompt_tokens"),
+            completion_tokens=usage.get("completion_tokens"),
+            total_tokens=usage.get("total_tokens"),
+            response=sanitize_text_snapshot(
+                content,
+                mode=self.code_log_mode,
+                preview_chars=self.log_preview_chars,
+            ),
+            llm_metadata=context,
+        )
+
+    def _build_request_kwargs(
+        self,
+        *,
+        messages: list[dict[str, str]],
+        temperature: float,
+        request_max_output_tokens: int | None,
+    ) -> dict[str, Any]:
+        request_kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+        }
+        if self.disable_think:
+            request_kwargs["extra_body"] = {"think": False}
+        if request_max_output_tokens is not None:
+            request_kwargs["max_tokens"] = int(request_max_output_tokens)
+        return request_kwargs
+
+    @staticmethod
+    def _extract_usage(resp: Any) -> dict[str, int | None]:
+        usage = getattr(resp, "usage", None)
+        if usage is None:
+            return {
+                "prompt_tokens": None,
+                "completion_tokens": None,
+                "total_tokens": None,
+            }
+
+        if isinstance(usage, dict):
+            prompt_tokens = usage.get("prompt_tokens")
+            completion_tokens = usage.get("completion_tokens")
+            total_tokens = usage.get("total_tokens")
+        else:
+            prompt_tokens = getattr(usage, "prompt_tokens", None)
+            completion_tokens = getattr(usage, "completion_tokens", None)
+            total_tokens = getattr(usage, "total_tokens", None)
+
+        prompt_value = int(prompt_tokens) if prompt_tokens is not None else None
+        completion_value = int(completion_tokens) if completion_tokens is not None else None
+        total_value = int(total_tokens) if total_tokens is not None else None
+        if total_value is None and prompt_value is not None and completion_value is not None:
+            total_value = prompt_value + completion_value
+        return {
+            "prompt_tokens": prompt_value,
+            "completion_tokens": completion_value,
+            "total_tokens": total_value,
+        }
 
     @staticmethod
     def _should_retry_without_response_format(exc: Exception) -> bool:
