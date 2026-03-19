@@ -32,6 +32,9 @@ _ALLOWED_TOOL_NAMES = {
     "generate_duel_cases",
     "generate_duel_dataset",
     "run_duel",
+    "template_list_directory",
+    "template_read_file",
+    "template_search_text",
 }
 
 
@@ -183,6 +186,34 @@ class MiniCodexRunner:
             payload.setdefault("timeout_seconds", float(self.settings.generated_test_timeout_seconds))
             return payload
 
+        if base_name == "template_list_directory":
+            payload.setdefault("path", ".")
+            payload.setdefault("recursive", False)
+            payload.setdefault("include_hidden", False)
+            payload.setdefault("max_entries", 120)
+            payload.setdefault("max_depth", 3)
+            return payload
+
+        if base_name == "template_read_file":
+            path = str(payload.get("path", "")).strip()
+            if not path:
+                raise MiniCodexError("template_read_file 缺少 path")
+            payload.setdefault("start_line", 1)
+            payload.setdefault("end_line", 0)
+            payload.setdefault("max_chars", 12_000)
+            return payload
+
+        if base_name == "template_search_text":
+            query = str(payload.get("query", payload.get("pattern", ""))).strip()
+            if not query:
+                raise MiniCodexError("template_search_text 缺少 query")
+            payload["query"] = query
+            payload.setdefault("path", ".")
+            payload.setdefault("glob", "*.py")
+            payload.setdefault("max_matches", 20)
+            payload.setdefault("case_sensitive", False)
+            return payload
+
         if state == FINALIZE:
             return payload
         raise MiniCodexError(f"当前状态不支持工具: {base_name}")
@@ -226,6 +257,33 @@ class MiniCodexRunner:
                 "runtime_error_type": output.get("runtime_error_type"),
                 "runtime_error": output.get("runtime_error"),
                 "mismatches": output.get("mismatches", [])[:2],
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "template_list_directory" and isinstance(output, dict):
+            summary = {
+                "path": output.get("path", "."),
+                "entries_count": output.get("entries_count", 0),
+                "entries_preview": output.get("entries", [])[:12],
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "template_search_text" and isinstance(output, dict):
+            summary = {
+                "query": output.get("query", ""),
+                "path": output.get("path", "."),
+                "match_count": output.get("match_count", 0),
+                "matches": output.get("matches", [])[:8],
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "template_read_file" and isinstance(output, dict):
+            summary = {
+                "path": output.get("path", ""),
+                "line_start": output.get("line_start"),
+                "line_end": output.get("line_end"),
+                "content": output.get("content", ""),
+                "truncated": output.get("truncated", False),
             }
             return self._preview(summary, max_chars=max_chars)
 
@@ -296,6 +354,11 @@ class MiniCodexRunner:
             "repair_counters": {
                 "base_repairs_used": int(working_state.get("base_repairs_used", 0)),
                 "duel_repairs_used": int(working_state.get("duel_repairs_used", 0)),
+            },
+            "template_exploration": {
+                "last_list": working_state.get("template_last_list", {}),
+                "last_search": working_state.get("template_last_search", {}),
+                "last_read": working_state.get("template_last_read", {}),
             },
         }
 
@@ -368,6 +431,33 @@ class MiniCodexRunner:
         if base_name == "run_duel":
             working_state["duel_run"] = output
             working_state["duel_run_summary"] = self._compact_duel_result(output)
+            return
+
+        if base_name == "template_list_directory":
+            working_state["template_last_list"] = {
+                "path": output.get("path", "."),
+                "entries_count": output.get("entries_count", 0),
+                "entries_preview": output.get("entries", [])[:12],
+            }
+            return
+
+        if base_name == "template_search_text":
+            working_state["template_last_search"] = {
+                "query": output.get("query", ""),
+                "path": output.get("path", "."),
+                "match_count": output.get("match_count", 0),
+                "matches": output.get("matches", [])[:8],
+            }
+            return
+
+        if base_name == "template_read_file":
+            working_state["template_last_read"] = {
+                "path": output.get("path", ""),
+                "line_start": output.get("line_start"),
+                "line_end": output.get("line_end"),
+                "content_preview": str(output.get("content", ""))[: min(4000, self.policy.observation_preview_chars)],
+                "truncated": output.get("truncated", False),
+            }
 
     @staticmethod
     def _duel_enabled(policy: SingleAgentPolicy) -> bool:

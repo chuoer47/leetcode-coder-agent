@@ -63,6 +63,9 @@ class _FakeGateway:
         return [
             {"name": "run_solution_tests", "description": "run tests", "readonly": False},
             {"name": "retrieve_memories", "description": "memory", "readonly": True},
+            {"name": "template_list_directory", "description": "template dir", "readonly": True},
+            {"name": "template_search_text", "description": "template search", "readonly": True},
+            {"name": "template_read_file", "description": "template read", "readonly": True},
             {"name": "generate_duel_dataset", "description": "duel dataset", "readonly": False},
             {"name": "run_duel", "description": "duel run", "readonly": False},
             {"name": "submit_solution", "description": "not allowed", "readonly": False},
@@ -98,6 +101,41 @@ class _FakeGateway:
                     "runtime_error": "",
                     "results": [{"index": 0, "passed": True}],
                     "all_passed": True,
+                },
+                routed_source="builtin",
+                sandbox="process",
+            )
+
+        if tool_name == "template_search_text":
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id="react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "query": "hash",
+                    "path": ".",
+                    "match_count": 1,
+                    "matches": [{"path": "arrays/prefix_sum_1d.py", "line": 1, "preview": "prefix sum"}],
+                    "truncated": False,
+                },
+                routed_source="builtin",
+                sandbox="process",
+            )
+
+        if tool_name == "template_read_file":
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id="react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "path": "arrays/prefix_sum_1d.py",
+                    "line_start": 1,
+                    "line_end": None,
+                    "total_lines": 10,
+                    "content": "def build_prefix_sum(nums):\n    prefix = [0]\n",
+                    "truncated": False,
                 },
                 routed_source="builtin",
                 sandbox="process",
@@ -328,6 +366,76 @@ def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
     assert (output_dir / "react_trace.jsonl").exists()
     assert (output_dir / "run_summary.json").exists()
     assert not (output_dir / "plan.json").exists()
+
+
+def test_runner_can_use_template_tools_during_implement(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "先完成分析",
+                "state_summary": "进入实现",
+                "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "这题需要先确认可复用模板。",
+                "tool_name": "template_search_text",
+                "tool_arguments": {"query": "prefix"},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "继续读具体模板文件。",
+                "tool_name": "template_read_file",
+                "tool_arguments": {"path": "arrays/prefix_sum_1d.py"},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "模板已读，可以进入基础测试。",
+                "state_summary": "代码骨架已明确。",
+                "next_state": "base_test",
+                "candidate_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+                "oracle_code": "def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n    return []\n",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "执行基础测试",
+                "tool_name": "run_solution_tests",
+                "tool_arguments": {},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "基础测试通过",
+                "state_summary": "进入 finalize",
+                "next_state": "finalize",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "结束",
+                "final_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=10, max_tool_errors=2, state_max_turns=4, enable_duel=False),
+    )
+
+    summary = runner.run_problem(Path("dummy.json"))
+
+    assert summary.final_passed is True
+    assert "template_search_text" in gateway.called_tools
+    assert "template_read_file" in gateway.called_tools
 
 
 def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> None:

@@ -182,3 +182,25 @@ def test_service_shell_wrappers(tmp_path: Path) -> None:
     assert "hello" in read["content"]
     assert written["bytes_written"] == 4
     assert "python_version" in env_info["outputs"]
+
+
+def test_service_template_wrappers(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    service = ToolExecutionService.from_config(settings=settings)
+
+    template_root = tmp_path / "templates"
+    (template_root / "strings").mkdir(parents=True, exist_ok=True)
+    (template_root / "README.md").write_text("# 模板索引\n", encoding="utf-8")
+    (template_root / "strings" / "kmp_prefix_function.py").write_text(
+        "def prefix_function(pattern: str) -> list[int]:\n    return [0] * len(pattern)\n",
+        encoding="utf-8",
+    )
+    context = ToolRuntimeContext(settings=settings, metadata={"template_library_root": str(template_root)})
+
+    listed = service.template_list_directory(path=".", recursive=True, context=context)
+    searched = service.template_search_text(query="prefix_function", context=context)
+    read = service.template_read_file(path="strings/kmp_prefix_function.py", context=context)
+
+    assert listed["entries_count"] >= 2
+    assert searched["match_count"] >= 1
+    assert "prefix_function" in read["content"]

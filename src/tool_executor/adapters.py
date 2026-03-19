@@ -6,7 +6,13 @@ from pathlib import Path
 from typing import Any
 
 from activity_log import create_component_event_logger, setup_application_logger
-from execution import AgentRuntimeSettings, SandboxExecutionService, ShellToolService, sandbox_policy_from_settings
+from execution import (
+    AgentRuntimeSettings,
+    SandboxExecutionService,
+    ShellToolService,
+    TemplateToolService,
+    sandbox_policy_from_settings,
+)
 from leetcode_core.submit import (
     check_leetcode_cn_submission,
     extract_csrf_from_cookie,
@@ -64,6 +70,29 @@ def _resolve_shell_tool_service(arguments: dict[str, Any], context: ToolRuntimeC
     return ShellToolService(
         sandbox_policy=policy,
         workspace_root=workspace_root,
+        default_timeout_seconds=timeout_seconds,
+    )
+
+
+def _default_template_library_root() -> Path:
+    return Path(__file__).resolve().parents[2] / "templates"
+
+
+def _resolve_template_tool_service(arguments: dict[str, Any], context: ToolRuntimeContext) -> TemplateToolService:
+    settings = _resolve_settings(context)
+    sandbox_name = str(arguments.get("__sandbox__", "")).strip().lower()
+    if sandbox_name in {"process", "nsjail"} and getattr(settings, "sandbox_backend", "auto") != sandbox_name:
+        settings = replace(settings, sandbox_backend=sandbox_name)
+    policy = sandbox_policy_from_settings(settings)
+    timeout_seconds = float(arguments.get("timeout_seconds", 5.0))
+    if timeout_seconds <= 0:
+        timeout_seconds = 5.0
+
+    template_root_raw = context.metadata.get("template_library_root")
+    template_root = Path(str(template_root_raw)).expanduser() if template_root_raw else _default_template_library_root()
+    return TemplateToolService(
+        sandbox_policy=policy,
+        template_root=template_root,
         default_timeout_seconds=timeout_seconds,
     )
 
@@ -420,6 +449,21 @@ def shell_write_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> 
 def shell_environment_info(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     service = _resolve_shell_tool_service(arguments, context)
     return service.environment_info(arguments)
+
+
+def template_list_directory(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_template_tool_service(arguments, context)
+    return service.list_directory(arguments)
+
+
+def template_read_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_template_tool_service(arguments, context)
+    return service.read_file(arguments)
+
+
+def template_search_text(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_template_tool_service(arguments, context)
+    return service.search_text(arguments)
 
 
 def dump_json(arguments: dict[str, Any], _context: ToolRuntimeContext) -> str:

@@ -43,7 +43,7 @@ STATE_SPECS: dict[StateName, StateSpec] = {
         name=IMPLEMENT,
         goal="产出 candidate_code 与 oracle_code，并完成复杂度说明。",
         exit_criteria="候选代码可执行，oracle 可用于对拍正确性参考。",
-        allowed_tools=(),
+        allowed_tools=("template_list_directory", "template_search_text", "template_read_file"),
         default_next_state=BASE_TEST,
     ),
     BASE_TEST: StateSpec(
