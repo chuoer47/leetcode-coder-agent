@@ -1631,3 +1631,32 @@
 - `tests/leetcode_benchmark/test_submission.py`
 - `tests/leetcode_benchmark/test_report.py`
 - 结果：`6 passed`
+
+## 2026-03-20（v2：benchmark 回退链路签名修复）
+
+### 背景
+
+- 当 baseline 没有生成有效代码时，会回退到 placeholder 实现。
+- 旧实现中，placeholder 使用 `*args, **kwargs`，而提交包装器没有完整保留变长参数，可能在线上额外触发 `TypeError`，掩盖真实失败原因。
+
+### 本次完成
+
+1. 修复 `leetcode_core.submit` 的包装器参数保留逻辑
+- 顶层函数封装为 `Solution` 方法时，保留位置参数、`*args`、关键字专用参数、`**kwargs`。
+- `Solution` 方法别名桥接时，同样保留完整调用参数。
+
+2. 修复 baseline placeholder 签名
+- 若题目已有标准 `signature`，placeholder 优先复用该签名。
+- 这样本地评测和线上提交会暴露真实的占位错误，而不是包装器签名错误。
+
+3. 补充回归测试
+- 提交包装器保留变长参数。
+- baseline placeholder 保留题目签名。
+
+### 测试
+
+- `tests/leetcode_core/test_submit.py`
+- `tests/leetcode_benchmark/test_baseline_runner.py`
+- `tests/leetcode_benchmark/test_submission.py`
+- `tests/leetcode_benchmark/test_report.py`
+- 结果：`15 passed`

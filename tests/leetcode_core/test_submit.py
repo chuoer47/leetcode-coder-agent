@@ -43,6 +43,17 @@ def test_build_submission_code_wraps_alias_top_level_function() -> None:
     assert "return two_sum(nums, target)" in wrapped
 
 
+def test_build_submission_code_preserves_varargs_wrapper() -> None:
+    code = "def two_sum(*args, **kwargs):\n    return args or kwargs\n"
+    wrapped = build_leetcode_submission_code(
+        code,
+        function_name="twoSum",
+        source_function_names=["two_sum"],
+    )
+    assert "def twoSum(self, *args, **kwargs):" in wrapped
+    assert "return two_sum(*args, **kwargs)" in wrapped
+
+
 def test_build_submission_code_wraps_alias_solution_method() -> None:
     code = "class Solution:\n    def two_sum(self, nums, target):\n        return [0, 1]\n"
     wrapped = build_leetcode_submission_code(

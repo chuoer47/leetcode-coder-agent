@@ -48,12 +48,8 @@ def build_leetcode_submission_code(
 
     target = _find_top_level_function(module, candidates)
     if target is not None:
-        params = [arg.arg for arg in target.args.args]
-        signature = "self"
-        if params:
-            signature += ", " + ", ".join(params)
-
-        call_expr = f"{target.name}({', '.join(params)})" if params else f"{target.name}()"
+        signature = _build_method_signature(target.args)
+        call_expr = f"{target.name}({_build_call_arguments(target.args)})"
         wrapper = "\n".join(
             [
                 "",
@@ -68,12 +64,9 @@ def build_leetcode_submission_code(
 
     method = _find_solution_method(module, candidates)
     if method is not None:
-        params = [arg.arg for arg in method.args.args[1:]]
-        signature = "self"
-        if params:
-            signature += ", " + ", ".join(params)
-
-        call_expr = f"super().{method.name}({', '.join(params)})" if params else f"super().{method.name}()"
+        method_args = _drop_self_argument(method.args)
+        signature = _build_method_signature(method_args)
+        call_expr = f"super().{method.name}({_build_call_arguments(method_args)})"
         alias = "\n".join(
             [
                 "",
@@ -360,6 +353,63 @@ def _extract_submission_function_name(question: dict[str, Any]) -> str:
             if match:
                 return match.group(1)
     return ""
+
+
+def _build_method_signature(args: ast.arguments) -> str:
+    parts = ["self", *_argument_signature_parts(args)]
+    return ", ".join(part for part in parts if part)
+
+
+def _build_call_arguments(args: ast.arguments) -> str:
+    parts = _argument_call_parts(args)
+    return ", ".join(part for part in parts)
+
+
+def _argument_signature_parts(args: ast.arguments) -> list[str]:
+    parts: list[str] = []
+    posonlyargs = list(getattr(args, "posonlyargs", []))
+    for item in posonlyargs:
+        parts.append(item.arg)
+    if posonlyargs:
+        parts.append("/")
+    for item in args.args:
+        parts.append(item.arg)
+    if args.vararg is not None:
+        parts.append(f"*{args.vararg.arg}")
+    elif args.kwonlyargs:
+        parts.append("*")
+    for item in args.kwonlyargs:
+        parts.append(item.arg)
+    if args.kwarg is not None:
+        parts.append(f"**{args.kwarg.arg}")
+    return parts
+
+
+def _argument_call_parts(args: ast.arguments) -> list[str]:
+    parts: list[str] = []
+    for item in getattr(args, "posonlyargs", []):
+        parts.append(item.arg)
+    for item in args.args:
+        parts.append(item.arg)
+    if args.vararg is not None:
+        parts.append(f"*{args.vararg.arg}")
+    for item in args.kwonlyargs:
+        parts.append(f"{item.arg}={item.arg}")
+    if args.kwarg is not None:
+        parts.append(f"**{args.kwarg.arg}")
+    return parts
+
+
+def _drop_self_argument(args: ast.arguments) -> ast.arguments:
+    return ast.arguments(
+        posonlyargs=list(getattr(args, "posonlyargs", [])),
+        args=list(args.args[1:]),
+        vararg=args.vararg,
+        kwonlyargs=list(args.kwonlyargs),
+        kw_defaults=list(args.kw_defaults),
+        kwarg=args.kwarg,
+        defaults=list(args.defaults),
+    )
 
 
 def _request_json(

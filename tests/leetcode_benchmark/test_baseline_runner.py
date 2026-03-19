@@ -57,3 +57,13 @@ def test_baseline_user_prompt_contains_task_context_and_rules() -> None:
     assert "标签: 数组, 哈希表" in prompt
     assert "样例1: input=" in prompt
     assert "输出要求:" in prompt
+
+
+def test_baseline_placeholder_keeps_problem_signature() -> None:
+    code = DirectBaselineRunner._placeholder_code(
+        function_name="two_sum",
+        signature="def two_sum(nums: list[int], target: int) -> list[int]:",
+    )
+
+    assert "def two_sum(nums: list[int], target: int) -> list[int]:" in code
+    assert "raise NotImplementedError('baseline 未产出有效可提交代码')" in code

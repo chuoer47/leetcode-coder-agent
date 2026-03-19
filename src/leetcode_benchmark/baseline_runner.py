@@ -105,6 +105,7 @@ class DirectBaselineRunner:
         final_code, used_placeholder = self._finalize_code(
             raw_response=raw_response,
             function_name=problem.function_name,
+            signature=problem.signature,
         )
         solution_path.write_text(final_code, encoding="utf-8")
 
@@ -248,17 +249,17 @@ class DirectBaselineRunner:
             ]
         )
 
-    def _finalize_code(self, *, raw_response: str, function_name: str) -> tuple[str, bool]:
+    def _finalize_code(self, *, raw_response: str, function_name: str, signature: str) -> tuple[str, bool]:
         normalized = normalize_code_text(raw_response)
         used_placeholder = False
         if not normalized:
-            return self._placeholder_code(function_name), True
+            return self._placeholder_code(function_name=function_name, signature=signature), True
 
         normalized = ensure_callable_entrypoint(normalized, function_name)
         if self._has_runnable_entrypoint(normalized, function_name):
             return normalized, False
 
-        placeholder = self._placeholder_code(function_name)
+        placeholder = self._placeholder_code(function_name=function_name, signature=signature)
         merged = normalized.rstrip() + "\n\n" + placeholder
         used_placeholder = True
         return merged, used_placeholder
@@ -279,7 +280,10 @@ class DirectBaselineRunner:
         return False
 
     @staticmethod
-    def _placeholder_code(function_name: str) -> str:
+    def _placeholder_code(*, function_name: str, signature: str) -> str:
+        signature_line = str(signature or "").strip()
+        if signature_line.startswith("def ") and signature_line.endswith(":"):
+            return signature_line + "\n    raise NotImplementedError('baseline 未产出有效可提交代码')\n"
         name = str(function_name or "solve").strip() or "solve"
         return (
             f"def {name}(*args, **kwargs):\n"
