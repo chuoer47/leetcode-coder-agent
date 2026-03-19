@@ -10,6 +10,7 @@
 - `docs/execution/`
   - 对应 `src/execution/`
   - 沙盒、代码执行、对拍、shell 工具。
+  - 也包含模板探索工具协议。
 - `docs/leetcode_core/`
   - 对应 `src/leetcode_core/`
   - 拉题、归一化、竞赛抓取、提交。

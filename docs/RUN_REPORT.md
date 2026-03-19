@@ -5,6 +5,59 @@
 - 历史记录中若出现 `data/leetcode/...`、旧接口名或旧目录结构，属于历史运行上下文。
 - 当前仓库真实结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 0) 2026-03-19（v2）模板探索工具 + mini implement 状态实跑
+
+执行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+  tests/execution/test_template_tools.py \
+  tests/execution/test_shell_tools.py \
+  tests/tool_executor/test_loader.py \
+  tests/tool_executor/test_service.py \
+  tests/tool_executor/test_builtin_adapters.py \
+  tests/mini_codex4lc/test_runner.py \
+  tests/mini_codex4lc/test_prompts_loader.py
+```
+
+结果：
+
+- `38 passed in 1.01s`
+
+实题运行：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run \
+  --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json \
+  --backend openai \
+  --debug
+```
+
+结果：
+
+- `run_id=20260319_205000_152053_maximum-points-activated-with-one-addition`
+- `pass=3/3`
+- `steps=12`
+- `tool_calls=6`
+- `tool_errors=0`
+- 输出目录：
+  - `outputs/mini_codex4lc/maximum-points-activated-with-one-addition/20260319_205000_152053_maximum-points-activated-with-one-addition`
+
+模板探索验证：
+
+- `implement` 状态真实调用了：
+  - `template_search_text`
+  - `template_read_file`
+- 后续继续完成：
+  - `run_solution_tests`
+  - `generate_duel_dataset`
+  - `run_duel`
+
+结论：
+
+- 模板探索工具不仅已接入，而且在真实 Ollama 运行中被模型主动使用。
+- 本轮无需继续强化提示词，当前提示词已经能触发模板搜索与模板阅读。
+
 ## 验证环境
 
 - 日期：2026-03-19

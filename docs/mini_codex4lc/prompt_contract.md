@@ -32,7 +32,19 @@
 - 补充个别极端样例
 - 最终通过 `generate_duel_dataset` 落盘，而不是只给一堆自然语言描述
 
-## 4. User Prompt 核心字段
+## 4. `implement` 状态提示词特别约束
+
+`state_implement_system.md` 需要明确要求模型：
+
+- 当实现结构不稳定、题目属于竞赛题或需要熟悉模板时，优先使用模板探索工具至少一次
+- 推荐顺序：
+  - `template_list_directory`
+  - `template_search_text`
+  - `template_read_file`
+- 不允许把模板工具当成普通项目文件浏览器
+- 模板工具只能访问仓库根目录 `templates/`
+
+## 5. User Prompt 核心字段
 
 由运行时拼装，常见字段有：
 
@@ -47,10 +59,11 @@
   - 命中记忆（若开启）
 - `working_state`
   - 当前代码、当前摘要、上一轮结果
+  - 若做过模板探索，还会包含最近一次模板列目录 / 搜索 / 读文件摘要
 - `trace_tail`
   - 近期轨迹，用于保持上下文连续
 
-## 5. 模型输出协议
+## 6. 模型输出协议
 
 公共字段：
 
@@ -58,14 +71,14 @@
 - `action_type`
 - `thought`
 
-### 5.1 `tool_call`
+### 6.1 `tool_call`
 
 必填：
 
 - `tool_name`
 - `tool_arguments`
 
-### 5.2 `state_done`
+### 6.2 `state_done`
 
 必填：
 
@@ -80,13 +93,13 @@
 - `time_complexity`
 - `space_complexity`
 
-### 5.3 `final_answer`
+### 6.3 `final_answer`
 
 必填：
 
 - `final_code`
 
-## 6. 容错策略
+## 7. 容错策略
 
 - `action_type` 写成状态名时，会被归一为 `state_done`。
 - `action_type` 缺失时：

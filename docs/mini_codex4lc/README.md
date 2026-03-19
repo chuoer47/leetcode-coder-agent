@@ -21,6 +21,10 @@
 
 - `analyze`
   - `retrieve_memories`
+- `implement`
+  - `template_list_directory`
+  - `template_search_text`
+  - `template_read_file`
 - `base_test`
   - `run_solution_tests`
 - `duel_generate`
@@ -42,14 +46,23 @@
 - `logs/run.jsonl`
 - `duel/duel_dataset.json`
 
-## 4. Debug 能力
+## 4. 本地模板探索
+
+- 仓库根目录提供 `templates/` 模板库。
+- `implement` 状态允许只读探索模板库：
+  - 先列目录
+  - 再搜索关键词
+  - 最后读具体模板文件
+- 模板工具不能读取项目其他文件。
+
+## 5. Debug 能力
 
 `--debug` 会同时做两件事：
 
 - 把日志级别切到 `DEBUG`
 - 打印并落盘模型输入/输出预览，便于回溯
 
-## 5. 相关文档
+## 6. 相关文档
 
 - 运行契约：`docs/mini_codex4lc/runtime_contract.md`
 - Prompt 契约：`docs/mini_codex4lc/prompt_contract.md`

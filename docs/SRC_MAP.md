@@ -25,6 +25,7 @@
   - `duel_dataset_builder.py`
   - `duel_runner.py`
   - `shell_tools/`
+  - `template_tools/`
   - `model/`
 - 对应文档：
   - `docs/execution/README.md`
@@ -33,6 +34,7 @@
   - `docs/execution/sandbox_contract.md`
   - `docs/execution/duel_tools_contract.md`
   - `docs/execution/shell_tools_contract.md`
+  - `docs/execution/template_tools_contract.md`
 - 对应测试：
   - `tests/execution/`
 

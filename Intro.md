@@ -38,6 +38,12 @@
 - `src/mini_codex4lc_webui/`
   - `mini_codex4lc` 独立 Web。
 
+### 2.3 仓库级资源
+
+- `templates/`
+  - 仓库内算法模板库。
+  - 当前主要供 `mini_codex4lc` 的 `implement` 状态做只读模板探索。
+
 ## 3. 环境边界
 
 ### 3.1 `leetcode_multi_agent`
@@ -99,6 +105,7 @@
 - 所有代码执行、对拍、shell 工具统一放 `src/execution/`。
 - 所有 Agent 工具调用统一走 `src/tool_executor/`。
 - 不允许业务层直接散落 `subprocess` 调用替代既有工具。
+- 仓库级 `templates/` 只允许通过模板探索工具只读访问，不要在业务层手写自由文件读取逻辑。
 
 ## 5. 文档规范
 

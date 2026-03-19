@@ -44,7 +44,9 @@ leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <
 - `analyze`
   - 可用：`retrieve_memories`
 - `implement`
-  - 不调工具，主要产出 `candidate_code`
+  - 可用：`template_list_directory`
+  - 可用：`template_search_text`
+  - 可用：`template_read_file`
 - `base_test`
   - 可用：`run_solution_tests`
 - `duel_generate`
@@ -58,6 +60,7 @@ leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <
 
 - `implement -> state_done`
   - 必须带 `candidate_code`。
+  - 若实现结构不清晰，可先通过模板工具探索本地模板库。
 - `base_test -> state_done`
   - 必须先对当前候选代码执行过 `run_solution_tests`。
 - `finalize -> final_answer`

@@ -48,6 +48,10 @@
   - `shell_read_file`
   - `shell_write_file`
   - `shell_environment_info`
+- 模板探索：
+  - `template_list_directory`
+  - `template_read_file`
+  - `template_search_text`
 
 ## 4. 当前接入范围
 
@@ -63,4 +67,5 @@
 - 协议细节：`docs/tool_executor/tool_executor_contract.md`
 - 相关安全边界：
   - `docs/execution/shell_tools_contract.md`
+  - `docs/execution/template_tools_contract.md`
   - `docs/execution/duel_tools_contract.md`

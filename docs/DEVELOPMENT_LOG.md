@@ -5,6 +5,81 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-19（v2：本地模板库 + implement 状态模板探索）
+
+### 本次目标
+
+- 在仓库内整理一套高质量算法模板，供 Agent 后续复用。
+- 给 `mini_codex4lc` 的 `implement` 状态增加“只读模板探索”能力。
+- 保证模型只能读模板库，不能借 shell 工具越权读取项目其他文件。
+
+### 本次完成
+
+1. 模板库整理
+- 新增仓库级目录：`templates/`
+- 当前分类：
+  - `arrays/`
+  - `binary_search/`
+  - `graph_search/`
+  - `data_structures/`
+  - `dynamic_programming/`
+  - `strings/`
+- 每个模板文件统一采用：
+  - 适用场景
+  - 复杂度
+  - 注意事项
+  - 最小可复用代码骨架
+
+2. execution 模板工具
+- 新增 `src/execution/template_tools/`
+- 新增只读工具：
+  - `template_list_directory`
+  - `template_search_text`
+  - `template_read_file`
+- 安全边界：
+  - 固定只读仓库根目录 `templates/`
+  - 路径越界直接拒绝
+  - 不提供写能力
+
+3. Tool Executor 接入
+- `src/tool_executor/config/tools.v2.json` 增加模板工具注册。
+- `src/tool_executor/adapters.py` 增加模板工具适配。
+- `src/tool_executor/service.py` 增加模板工具轻量封装。
+
+4. mini_codex4lc 接入
+- `implement` 状态工具白名单更新为：
+  - `template_list_directory`
+  - `template_search_text`
+  - `template_read_file`
+- 运行时增强：
+  - 模板搜索和读文件结果会进入 trace/working_state
+  - 后续轮次可基于模板摘要继续推理
+- 提示词增强：
+  - 明确要求实现阶段按“列目录 -> 搜关键词 -> 读模板”渐进探索
+  - 竞赛题 / 结构不清晰时优先调用模板工具至少一次
+
+### 验证结果
+
+1. 定向测试
+- `tests/execution/test_template_tools.py`
+- `tests/execution/test_shell_tools.py`
+- `tests/tool_executor/test_loader.py`
+- `tests/tool_executor/test_service.py`
+- `tests/tool_executor/test_builtin_adapters.py`
+- `tests/mini_codex4lc/test_runner.py`
+- `tests/mini_codex4lc/test_prompts_loader.py`
+- 结果：`38 passed`
+
+2. 实题运行
+- 题目：
+  - `data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json`
+- 命令：
+  - `python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --debug`
+- 关键现象：
+  - `implement` 状态真实调用了 `template_search_text`
+  - 随后继续调用了 `template_read_file`
+  - 说明模板探索链路已经从“可用”变成“会被模型实际使用”
+
 ## 2026-03-19（v2：竞赛抓取脚本收尾 + 文档边界清理）
 
 ### 本次目标

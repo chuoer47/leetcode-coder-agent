@@ -39,6 +39,7 @@
 - 单 Agent MVP：
   - 新增 `mini_codex4lc`（`6状态机 + ReAct + Tool Executor`）。
   - 用于验证类 Codex 的单 Agent 工具调用闭环。
+  - `implement` 状态已支持只读模板探索工具，可渐进式查看本地算法模板库。
 
 ## `src` 项目结构
 
@@ -49,6 +50,7 @@
 - `src/leetcode_ma_webui/`：Web UI 包（Flask API + 原生前端页面）。
 - `src/mini_codex4lc/`：单 Agent MVP 包（6状态机/ReAct/工具路由）。
 - `src/mini_codex4lc_webui/`：单 Agent Web UI 包。
+- `templates/`：仓库级算法模板库，供 `mini_codex4lc` 在实现阶段只读探索。
 
 依赖方向：
 
