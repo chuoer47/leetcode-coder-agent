@@ -36,15 +36,13 @@
 
 `state_implement_system.md` 需要明确要求模型：
 
-- 进入 `implement` 后先读模板库根目录 `README.md`
-- 当实现结构不稳定、题目属于竞赛题或需要熟悉模板时，优先使用模板探索工具
-- 推荐顺序：
-  - `shell_read_file(path='README.md')`
-  - `shell_list_directory(...)` 或 `shell_search_text(...)`
-  - `shell_read_file(path='<category>/<file>.py')`
-- 不允许把这些 shell 工具当成普通项目文件浏览器
-- 运行时会把 `workspace_root` 固定到仓库根目录 `templates/`
-- 模型看到的路径是相对 `templates/` 的相对路径，不写 `templates/` 前缀
+- 当需要模板时，只调用 `template_retrieve`
+- `template_retrieve` 入参只允许 `query`
+- `template_retrieve` 返回：
+  - `templates`（代码字符串数组）
+  - `message`（模板类型简述）
+- 若返回空模板，模型不得阻塞状态，应继续落地 `candidate_code`
+- 主代理不再直接调用模板目录的 `shell_*` 工具
 
 ## 5. User Prompt 核心字段
 
@@ -61,7 +59,7 @@
   - 命中记忆（若开启）
 - `working_state`
   - 当前代码、当前摘要、上一轮结果
-  - 若做过模板探索，还会包含最近一次模板列目录 / 搜索 / 读文件摘要
+  - 若做过模板检索，还会包含 `template_retrieval`（`message/count/templates`）
 - `trace_tail`
   - 近期轨迹，用于保持上下文连续
 

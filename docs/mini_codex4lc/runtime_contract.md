@@ -50,9 +50,7 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 - `analyze`
   - 可用：`retrieve_memories`
 - `implement`
-  - 可用：`shell_read_file`
-  - 可用：`shell_list_directory`
-  - 可用：`shell_search_text`
+  - 可用：`template_retrieve`
 - `base_test`
   - 可用：`run_solution_tests`
 - `duel_generate`
@@ -66,8 +64,7 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 
 - `implement -> state_done`
   - 必须带 `candidate_code`。
-  - 必须先读取 `templates/README.md`，再做模板探索。
-  - 模板探索走受限 `shell_*`，路径相对于 `templates/` 根目录。
+  - 需要模板时通过 `template_retrieve(query)` 获取模板代码；若返回空，继续实现，不做模板兜底探索。
 - `base_test -> state_done`
   - 必须先对当前候选代码执行过 `run_solution_tests`。
 - `finalize -> final_answer`
@@ -88,6 +85,7 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 ## 8. 协议容错
 
 - `action_type` 缺失时，运行时会根据 `tool_name / final_code / state_summary` 做轻量推断。
+- 若模型返回了不可解析 JSON（例如截断字符串），会按 `protocol_error` 记一次错误并继续当前状态重试，而不是直接终止整次运行。
 - 非法 `next_state` 会被运行时拒绝，并保留在当前状态或走默认兜底。
 - 若整次运行最终没有可用代码，会写入占位实现，避免流程直接崩溃。
 

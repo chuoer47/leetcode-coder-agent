@@ -22,9 +22,7 @@
 - `analyze`
   - `retrieve_memories`
 - `implement`
-  - `shell_read_file`
-  - `shell_list_directory`
-  - `shell_search_text`
+  - `template_retrieve`
 - `base_test`
   - `run_solution_tests`
 - `duel_generate`
@@ -46,15 +44,18 @@
 - `logs/run.jsonl`
 - `duel/duel_dataset.json`
 
-## 4. 本地模板探索
+## 4. 模板检索子代理（`template_retrieve`）
 
-- 仓库根目录提供 `templates/` 模板库。
-- `implement` 状态通过受限 `shell_*` 做只读探索，运行时把 `workspace_root` 锁到 `templates/`。
-- 标准顺序：
-  - 先读根目录 `README.md`
-  - 再搜索关键词或查看分类目录
-  - 最后读 1~2 个最相关模板文件
-- 所有路径都相对于 `templates/` 根目录，不写 `templates/` 前缀。
+- `implement` 状态不再直接暴露模板 shell 工具给主代理。
+- 主代理只调用 `template_retrieve(query)`。
+- 子代理在 `tool_executor` 内部执行，且仅可调用只读工具：
+  - `shell_list_directory`
+  - `shell_search_text`
+  - `shell_read_file`
+- 子代理输出固定为：
+  - `templates`: 模板代码字符串数组
+  - `message`: 模板类型简述
+- 若子代理报错或未找到模板：返回空结果 `{"templates":[],"message":""}`，主代理继续实现，不做兜底模板探索。
 - 当状态轮次上限到达但还没有产出 `candidate_code` 时，运行时不会强制跳出 `implement`，而是留在当前状态继续。
 
 ## 5. Debug 能力

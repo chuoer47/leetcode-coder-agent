@@ -153,15 +153,33 @@
 - `run_duel` 只返回失败摘要，不返回全量评审上下文。
 - 失败摘要必须包含 `error_type` 和 `message`。
 
-### 5.3 模板探索约定
+### 5.3 模板检索约定（`template_retrieve`）
 
-模板探索不再使用独立的旧模板工具，而是通过受限 `shell_*` 工具实现。
+主调侧（如 `mini_codex4lc`）只应调用 `template_retrieve`，不应直接调用模板 shell 工具。
 
-约束：
+入参约束：
+
+- `query`
+  - 字符串，必填。
+  - 空字符串时直接返回空结果。
+
+出参约束：
+
+- `templates`
+  - 字符串数组，仅包含模板代码正文。
+- `message`
+  - 模板类型简述（例如：`并查集` / `前缀和`）。
+
+失败策略：
+
+- 子代理异常或未找到模板时，返回空结果：
+  - `{"templates": [], "message": ""}`
+
+内部执行边界（tool_executor 内部）：
 
 - 只允许访问仓库根目录 `templates/`。
-- 只开放只读 shell 能力：`shell_list_directory`、`shell_read_file`、`shell_search_text`。
-- 推荐渐进式使用：先读 `README.md`，再列目录或搜索关键词，最后精读具体模板文件。
+- 只允许只读工具：`shell_list_directory`、`shell_read_file`、`shell_search_text`。
+- 主调侧不感知内部 shell 调用细节。
 
 ### 5.4 LeetCode 工具
 

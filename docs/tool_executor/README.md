@@ -49,6 +49,8 @@
   - `shell_search_text`
   - `shell_write_file`
   - `shell_environment_info`
+- 模板：
+  - `template_retrieve`
 
 ## 4. 当前接入范围
 
@@ -56,7 +58,8 @@
   - 编排层与 CLI 统一走 `ToolExecutionService`。
 - `mini_codex4lc`
   - 状态机中的工具调用统一走 `ToolExecutionService`。
-  - `implement` 当前使用受限 `shell_*` 探索 `templates/`，而不是直接暴露任意工作区读权限。
+  - `implement` 仅调用 `template_retrieve`，不直接暴露模板 shell 工具。
+  - `template_retrieve` 在 `tool_executor` 内部通过受限只读 shell 工具探索 `templates/`。
   - 旧的独立模板工具兼容链路已移除，不再保留双套工具名。
 - `leetcode_ma_webui` / `mini_codex4lc_webui`
   - Web 侧的拉题、提交、查询链路统一走 `ToolExecutionService`。

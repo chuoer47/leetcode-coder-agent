@@ -5,6 +5,79 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-22（v2：implement 切换 template_retrieve 子代理）
+
+### 本次目标
+
+- 按新设计将 `mini_codex4lc` 的 `implement` 状态改为仅调用 `template_retrieve`。
+- 子代理内部负责模板检索与只读工具调用，主代理不再直接访问模板 shell 工具。
+- 保持失败兜底行为：检索失败返回空，不阻塞主流程。
+
+### 本次完成
+
+1. Tool Executor 新增模板检索子代理
+- 新增：`src/tool_executor/template_scout.py`
+- 作用：
+  - 输入仅 `query`
+  - 内部仅允许 `shell_list_directory / shell_search_text / shell_read_file`
+  - 输出固定 `{"templates": [...], "message": "..."}`
+  - 异常或未命中返回空 `{"templates":[],"message":""}`
+- 兼容增强：
+  - 子代理允许把 `action_type` 写成工具名（如 `shell_read_file`），运行时会自动归一为 `tool_call`。
+
+2. 工具注册与适配
+- `src/tool_executor/config/tools.v2.json` 新增 `template_retrieve`。
+- `src/tool_executor/adapters.py` 新增 `template_retrieve(...)` 适配函数。
+
+3. mini_codex4lc 切换
+- `src/mini_codex4lc/state_machine.py`
+  - `implement.allowed_tools` 改为仅 `template_retrieve`。
+- `src/mini_codex4lc/runner.py`
+  - 删除 implement 状态下对模板 shell 工具的参数归一化与工作态摘要逻辑。
+  - 新增 `template_retrieve` 参数归一化、结果摘要与 working_state 注入。
+  - 主流程不再要求 README 先读守卫。
+- `src/mini_codex4lc/prompts/templates/state_implement_system.md`
+  - 改为模板子代理调用协议与示例。
+
+4. 测试补齐
+- 新增：`tests/tool_executor/test_template_scout.py`
+- 更新：
+  - `tests/tool_executor/test_builtin_adapters.py`
+  - `tests/tool_executor/test_loader.py`
+  - `tests/mini_codex4lc/test_runner.py`
+
+5. 运行时健壮性修复（LLM JSON 截断）
+- `src/mini_codex4lc/react_agent.py`
+  - 将 `Failed to parse model JSON output` 映射为 `ProtocolParseError`。
+  - 让运行时按协议错误重试，而不是直接终止整次 run。
+- `tests/mini_codex4lc/test_runner.py`
+  - 新增 “LLM JSON 解析失败后继续运行” 回归测试。
+
+### 验证结果
+
+1. 定向测试
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_loader.py tests/mini_codex4lc/test_runner.py`
+- 结果：
+  - `28 passed in 0.64s`
+
+2. 完整例题运行（Ollama）
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --model qwen3-coder-next:latest --debug`
+- 结果：
+  - 流程可完整结束，不再因 JSON 截断直接崩溃。
+  - 一次回归结果：`pass=0/3`，`steps=16`，`stop=fallback_candidate_code`（模型策略质量问题，不是流程异常）。
+
+3. 稳定样例回归（Ollama）
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run --problem examples/problems/two_sum.json --backend openai --model qwen3-coder-next:latest --debug`
+- 结果：
+  - `pass=4/4`
+  - `steps=9`
+  - `tool_calls=3`
+  - `tool_errors=0`
+  - `stop=final_answer`
+
 ## 2026-03-19（v2：模板库扩充 + implement 受限 shell 探索）
 
 ### 本次目标
