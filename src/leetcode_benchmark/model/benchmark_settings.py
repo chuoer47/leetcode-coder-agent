@@ -12,9 +12,11 @@ class BenchmarkSettings:
     data_dir: Path = Path("data/leetcode_benchmark")
     outputs_dir: Path = Path("outputs/leetcode_benchmark")
     reports_dir: Path = Path("data/leetcode_benchmark/reports")
-    baseline_api_timeout_seconds: float = 180.0
-    baseline_max_output_tokens: int = 2400
-    baseline_code_state_max_output_tokens: int = 8192
+    # 说明：这些是 direct baseline 的默认强化配置（仅作用于 leetcode_benchmark）。
+    # 在本地 Ollama 重模型场景下，较小的超时/token 容易导致“输出截断/超时”，从而污染对比实验的严谨性。
+    baseline_api_timeout_seconds: float = 1800.0
+    baseline_max_output_tokens: int = 8192
+    baseline_code_state_max_output_tokens: int = 32768
     submit_delay_seconds: float = 30.0
     submit_jitter_seconds: float = 30.0
     submit_poll_interval_seconds: float = 2.0

@@ -13,6 +13,8 @@
 - `METRICS.md`
   - 全量指标字段说明。
   - baseline / agent 共用指标与 agent 专属指标的口径。
+- `RERUN_TRUNCATED_BASELINE.md`
+  - baseline 输出截断时的“一次性重跑”指南与脚本说明。
 
 ## 2. 关键代码
 
@@ -59,12 +61,12 @@
 
 - `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS`
   - baseline 单次 LLM 请求超时。
-  - 默认：`180`
+  - 默认：`1800`
 - `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS`
   - baseline 普通文本态输出上限。
-  - 默认：`2400`
+  - 默认：`8192`
 - `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS`
   - baseline 代码生成态输出上限。
-  - 默认：`8192`
+  - 默认：`32768`
 
 这些参数只影响 `leetcode_benchmark` 的 direct baseline，不改变 `mini_codex4lc` agent 的默认运行参数。

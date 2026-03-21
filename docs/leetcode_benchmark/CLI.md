@@ -115,11 +115,11 @@ leetcode-ma-bench --env-file .env.mini_codex4lc run-suite \
 当 direct baseline 使用本地 `Ollama` 重模型时，建议关注以下参数：
 
 - `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS`
-  - baseline 单次 LLM 请求超时，默认 `180`
+  - baseline 单次 LLM 请求超时，默认 `1800`
 - `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS`
-  - baseline 普通文本态 token 上限，默认 `2400`
+  - baseline 普通文本态 token 上限，默认 `8192`
 - `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS`
-  - baseline 代码态 token 上限，默认 `8192`
+  - baseline 代码态 token 上限，默认 `32768`
 
 示例：
 
