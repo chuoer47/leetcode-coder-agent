@@ -1749,3 +1749,47 @@
 
 3. 小规模 benchmark
 - 2 题 smoke suite 可完整结束并生成对比报告
+
+## 2026-03-21（v2：baseline 截断题目重跑验证）
+
+### 背景
+
+- 在全量 benchmark 中，direct baseline 对部分题目出现“输出被截断”的现象。
+- 为保证对比实验严谨性，需要：
+  - 清理这些题目的旧 baseline 输出目录
+  - 以更高的 token 上限与更长的 API timeout 重跑 baseline
+
+### 本次执行
+
+1. 清理旧 baseline 输出
+- 将以下 7 题的旧目录从 `outputs/leetcode_benchmark/baseline/<slug>/` 移出，归档到：
+  - `/tmp/leetcode_ma_archive_truncated_baseline_20260321_181342/`
+- 题目列表：
+  - `count-fancy-numbers-in-a-range`
+  - `count-subarrays-with-k-distinct-integers`
+  - `final-element-after-subarray-deletions`
+  - `longest-arithmetic-sequence-after-changing-at-most-one-element`
+  - `maximum-points-activated-with-one-addition`
+  - `minimum-bitwise-or-from-grid`
+  - `minimum-operations-to-sort-a-string`
+
+2. baseline 强化配置拉满 + 一次性脚本重跑
+- 使用脚本：
+  - `scripts/rerun_truncated_baseline.py`
+- 本次重跑强制覆盖 baseline 配置：
+  - `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS=1800`
+  - `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS=8192`
+  - `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS=32768`
+- 实验 ID：
+  - `baseline_rerun_truncated_20260321_224124`
+
+### 结果
+
+- 7/7 题均成功获得 baseline 代码输出（`used_placeholder=false`），`solution.py` 可通过 AST 解析，未再出现“半截代码导致语法不完整”的截断问题。
+- 在线提交结果（Accepted 计数仅用于 sanity check，不作为模型能力结论）：
+  - `Accepted`: 3
+  - `Wrong Answer`: 3
+  - `Time Limit Exceeded`: 1
+- 报告目录：
+  - `data/leetcode_benchmark/reports/baseline_rerun_truncated_20260321_224124/`
+  - 额外索引：`baseline_rerun_note.json`
