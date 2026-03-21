@@ -35,7 +35,7 @@ def _now_stamp() -> str:
 
 def _symlink_or_copy(src: Path, dst: Path) -> None:
     try:
-        os.symlink(src, dst)
+        os.symlink(src.resolve(), dst)
     except Exception:
         shutil.copy2(src, dst)
 
@@ -147,4 +147,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
