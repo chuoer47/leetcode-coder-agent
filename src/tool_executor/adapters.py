@@ -24,6 +24,7 @@ from leetcode_multi_agent.model import Problem, TestCase
 from leetcode_multi_agent.storage import SQLiteStorage
 
 from .model import ToolRuntimeContext
+from .template_scout import TemplateScoutRunner
 
 
 def _resolve_settings(context: ToolRuntimeContext):
@@ -430,6 +431,35 @@ def shell_write_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> 
 def shell_environment_info(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     service = _resolve_shell_tool_service(arguments, context)
     return service.environment_info(arguments)
+
+
+def template_retrieve(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    query = str(arguments.get("query", "")).strip()
+    if not query:
+        return {
+            "templates": [],
+            "message": "",
+        }
+
+    settings = _resolve_settings(context)
+    event_logger = _core_event_logger(context).bind(tool_name="template_retrieve")
+    try:
+        runner = TemplateScoutRunner(
+            settings=settings,
+            event_logger=event_logger,
+        )
+        return runner.run(query=query, context=context)
+    except Exception as exc:
+        event_logger.event(
+            "template_retrieve.error",
+            level="ERROR",
+            error_type=type(exc).__name__,
+            error_msg=str(exc),
+        )
+        return {
+            "templates": [],
+            "message": "",
+        }
 
 
 def dump_json(arguments: dict[str, Any], _context: ToolRuntimeContext) -> str:

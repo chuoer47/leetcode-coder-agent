@@ -152,6 +152,13 @@
       "sandbox": "process",
       "timeout_seconds": 10,
       "description": "查询运行环境信息（python/系统/用户）"
+    },
+    {
+      "name": "template_retrieve",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:template_retrieve",
+      "readonly": true,
+      "description": "调用模板检索子agent，返回相关模板代码"
     }
   ]
 }
