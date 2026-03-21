@@ -52,3 +52,19 @@
 - 实验记录：`data/leetcode_benchmark/reports/<experiment_id>/records/<mode>/<slug>.json`
 - 汇总报告：`data/leetcode_benchmark/reports/<experiment_id>/comparison_report.md`
 - 事件库：`data/leetcode_benchmark/logs/events.db`
+
+## 5. baseline 强化配置
+
+为避免本地 `Ollama + qwen3-coder-next` 在重题上出现“代码输出被截断”或“请求超时过短”的问题，`leetcode_benchmark` 为 direct baseline 提供了独立强化参数：
+
+- `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS`
+  - baseline 单次 LLM 请求超时。
+  - 默认：`180`
+- `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS`
+  - baseline 普通文本态输出上限。
+  - 默认：`2400`
+- `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS`
+  - baseline 代码生成态输出上限。
+  - 默认：`8192`
+
+这些参数只影响 `leetcode_benchmark` 的 direct baseline，不改变 `mini_codex4lc` agent 的默认运行参数。

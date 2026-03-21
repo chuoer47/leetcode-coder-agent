@@ -43,6 +43,18 @@ def load_settings(
         data_dir=data_dir,
         outputs_dir=outputs_dir,
         reports_dir=reports_dir,
+        baseline_api_timeout_seconds=max(
+            30.0,
+            float(_first_env("LC_BENCH_BASELINE_API_TIMEOUT_SECONDS", default="180")),
+        ),
+        baseline_max_output_tokens=max(
+            512,
+            int(_first_env("LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS", default="2400")),
+        ),
+        baseline_code_state_max_output_tokens=max(
+            1024,
+            int(_first_env("LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS", default="8192")),
+        ),
         submit_delay_seconds=max(0.0, float(_first_env("LC_BENCH_SUBMIT_DELAY_SECONDS", default="30"))),
         submit_jitter_seconds=max(0.0, float(_first_env("LC_BENCH_SUBMIT_JITTER_SECONDS", default="30"))),
         submit_poll_interval_seconds=max(0.2, float(_first_env("LC_BENCH_SUBMIT_POLL_INTERVAL_SECONDS", default="2"))),

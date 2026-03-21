@@ -12,6 +12,9 @@ class BenchmarkSettings:
     data_dir: Path = Path("data/leetcode_benchmark")
     outputs_dir: Path = Path("outputs/leetcode_benchmark")
     reports_dir: Path = Path("data/leetcode_benchmark/reports")
+    baseline_api_timeout_seconds: float = 180.0
+    baseline_max_output_tokens: int = 2400
+    baseline_code_state_max_output_tokens: int = 8192
     submit_delay_seconds: float = 30.0
     submit_jitter_seconds: float = 30.0
     submit_poll_interval_seconds: float = 2.0

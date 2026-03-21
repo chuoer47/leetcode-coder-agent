@@ -109,3 +109,25 @@ leetcode-ma-bench --env-file .env.mini_codex4lc run-suite \
 - 这里控制的是“真实提交 POST 请求”之间的间隔。
 - `prepare_submission` 不计入该节流窗口。
 - 批量实验推荐只启动一个进程，避免多进程同时提交导致节流失效。
+
+## 7. baseline 强化环境变量
+
+当 direct baseline 使用本地 `Ollama` 重模型时，建议关注以下参数：
+
+- `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS`
+  - baseline 单次 LLM 请求超时，默认 `180`
+- `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS`
+  - baseline 普通文本态 token 上限，默认 `2400`
+- `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS`
+  - baseline 代码态 token 上限，默认 `8192`
+
+示例：
+
+```bash
+LC_BENCH_BASELINE_API_TIMEOUT_SECONDS=240 \
+LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS=12288 \
+leetcode-ma-bench --env-file .env.mini_codex4lc probe-submit \
+  --problem data/test/maximum-points-activated-with-one-addition.json \
+  --mode baseline \
+  --model qwen3-coder-next:latest
+```

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import ast
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from activity_log import create_event_logger, setup_application_logger
-from leetcode_multi_agent.llm import BaseLLMBackend
+from leetcode_multi_agent.llm import BaseLLMBackend, OpenAICompatibleBackend
 from mini_codex4lc.backend import build_backend
 from tool_executor import ToolExecutionService
 
@@ -195,7 +196,28 @@ class DirectBaselineRunner:
         )
 
     def _build_backend(self) -> BaseLLMBackend:
-        return build_backend(self.runtime_settings)
+        if self.runtime_settings.backend != "openai":
+            return build_backend(self.runtime_settings)
+
+        settings = replace(
+            self.runtime_settings,
+            api_timeout_seconds=max(
+                float(self.runtime_settings.api_timeout_seconds),
+                float(self.settings.baseline_api_timeout_seconds),
+            ),
+        )
+        return OpenAICompatibleBackend(
+            api_key=settings.api_key,
+            base_url=settings.base_url,
+            model=settings.model,
+            timeout_seconds=settings.api_timeout_seconds,
+            max_retries=settings.api_max_retries,
+            max_output_tokens=int(self.settings.baseline_max_output_tokens),
+            code_state_max_output_tokens=int(self.settings.baseline_code_state_max_output_tokens),
+            prompt_log_mode=settings.log_prompt_mode,
+            code_log_mode=settings.log_code_mode,
+            log_preview_chars=settings.log_preview_chars,
+        )
 
     @staticmethod
     def _system_prompt() -> str:

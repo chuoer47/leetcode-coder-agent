@@ -1704,3 +1704,48 @@
 - 后续开发默认遵守：
   - 题目样本、文档、源码是否入库要显式判断
   - 日志、报告、数据库、临时环境文件默认不入库
+
+## 2026-03-21（v2：benchmark baseline 超时与代码输出额度增强）
+
+### 背景
+
+- `qwen3-coder-next:latest` 在简单题上可以正常返回，但在较重题目上 direct baseline 容易出现：
+  - 请求超时后无正文返回
+  - 代码输出额度不足导致正文被截断
+- 这会让 baseline 的失败混入基础设施因素，而不是纯粹的模型能力因素。
+
+### 本次完成
+
+1. 为 `leetcode_benchmark` 增加 baseline 专用强化配置
+- `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS`
+- `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS`
+- `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS`
+
+2. baseline backend 独立覆盖
+- direct baseline 使用独立的更长 API 超时。
+- direct baseline 使用更高的普通输出额度与代码输出额度。
+- 这些覆盖只作用于 benchmark baseline，不改变 agent 默认参数。
+
+3. 文档补充
+- 更新 `docs/leetcode_benchmark/README.md`
+- 更新 `docs/leetcode_benchmark/CLI.md`
+
+### 测试
+
+- `tests/leetcode_benchmark`
+- `tests/leetcode_multi_agent/test_llm.py`
+- `tests/leetcode_core/test_submit.py`
+- 结果：`21 passed`
+
+### 运行验证
+
+1. 重题单题 baseline
+- `maximum-points-activated-with-one-addition`
+- 结果从“API Timeout + placeholder”改善为“正常返回代码并真实提交，最终 Wrong Answer”
+
+2. 重题单题 agent
+- 同题可完整跑完状态机、执行与提交
+- 最终得到真实判题结果 `Time Limit Exceeded`
+
+3. 小规模 benchmark
+- 2 题 smoke suite 可完整结束并生成对比报告
