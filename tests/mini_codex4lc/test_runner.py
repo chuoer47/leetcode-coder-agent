@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from leetcode_multi_agent.errors import LLMError
 from leetcode_multi_agent.model import (
     Problem,
     RunResult,
@@ -26,7 +27,7 @@ class _FakeMemory:
 class _FakeBackend:
     backend_name = "openai"
 
-    def __init__(self, responses: list[dict[str, Any]], model: str = "qwen-local") -> None:
+    def __init__(self, responses: list[Any], model: str = "qwen-local") -> None:
         self.responses = list(responses)
         self.model = model
         self._event_logger = None
@@ -38,7 +39,10 @@ class _FakeBackend:
     def chat_json(self, *args, **kwargs):
         self.metadatas.append(dict(kwargs.get("metadata") or {}))
         assert self.responses, "no fake response left"
-        return self.responses.pop(0)
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
 
 
 class _FakeGateway:
@@ -63,9 +67,7 @@ class _FakeGateway:
         return [
             {"name": "run_solution_tests", "description": "run tests", "readonly": False},
             {"name": "retrieve_memories", "description": "memory", "readonly": True},
-            {"name": "shell_list_directory", "description": "template dir", "readonly": True},
-            {"name": "shell_search_text", "description": "template search", "readonly": True},
-            {"name": "shell_read_file", "description": "template read", "readonly": True},
+            {"name": "template_retrieve", "description": "template scout", "readonly": True},
             {"name": "generate_duel_dataset", "description": "duel dataset", "readonly": False},
             {"name": "run_duel", "description": "duel run", "readonly": False},
             {"name": "submit_solution", "description": "not allowed", "readonly": False},
@@ -107,57 +109,18 @@ class _FakeGateway:
                 sandbox="process",
             )
 
-        if tool_name == "shell_list_directory":
+        if tool_name == "template_retrieve":
+            _ = str(arguments.get("query", ""))
             return ToolCallResult(
                 tool_name=tool_name,
                 call_id="react-1",
                 success=True,
                 attempts=1,
                 output={
-                    "path": str(MiniCodexRunner._template_library_root()),
-                    "entries_count": 3,
-                    "entries": ["README.md", "arrays", "graph_search"],
-                    "truncated": False,
-                },
-                routed_source="builtin",
-                sandbox="process",
-            )
-
-        if tool_name == "shell_search_text":
-            return ToolCallResult(
-                tool_name=tool_name,
-                call_id="react-1",
-                success=True,
-                attempts=1,
-                output={
-                    "query": "hash",
-                    "path": ".",
-                    "match_count": 1,
-                    "matches": [{"path": "arrays/prefix_sum_1d.py", "line": 1, "preview": "prefix sum"}],
-                    "truncated": False,
-                },
-                routed_source="builtin",
-                sandbox="process",
-            )
-
-        if tool_name == "shell_read_file":
-            path = str(arguments.get("path", ""))
-            if path == "README.md":
-                content = "# 本地算法模板导航\n- arrays/\n- graph_search/\n"
-            else:
-                content = "def build_prefix_sum(nums):\n    prefix = [0]\n"
-            return ToolCallResult(
-                tool_name=tool_name,
-                call_id="react-1",
-                success=True,
-                attempts=1,
-                output={
-                    "path": str(MiniCodexRunner._template_library_root() / path),
-                    "line_start": 1,
-                    "line_end": None,
-                    "total_lines": 10,
-                    "content": content,
-                    "truncated": False,
+                    "templates": [
+                        "def prefix_sum(nums):\n    pre = [0]\n    for x in nums:\n        pre.append(pre[-1] + x)\n    return pre\n"
+                    ],
+                    "message": "模板类型：前缀和",
                 },
                 routed_source="builtin",
                 sandbox="process",
@@ -303,9 +266,9 @@ def _happy_responses() -> list[dict[str, Any]]:
         {
             "schema_version": "v2",
             "action_type": "tool_call",
-            "thought": "先读模板导航。",
-            "tool_name": "shell_read_file",
-            "tool_arguments": {"path": "README.md"},
+            "thought": "检索可复用模板。",
+            "tool_name": "template_retrieve",
+            "tool_arguments": {"query": "哈希表 两数之和"},
         },
         {
             "schema_version": "v2",
@@ -397,7 +360,7 @@ def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
     assert not (output_dir / "plan.json").exists()
 
 
-def test_runner_can_use_shell_tools_during_implement(tmp_path: Path) -> None:
+def test_runner_can_use_template_retrieve_during_implement(tmp_path: Path) -> None:
     backend = _FakeBackend(
         responses=[
             {
@@ -410,23 +373,9 @@ def test_runner_can_use_shell_tools_during_implement(tmp_path: Path) -> None:
             {
                 "schema_version": "v2",
                 "action_type": "tool_call",
-                "thought": "先读模板导航。",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
-            },
-            {
-                "schema_version": "v2",
-                "action_type": "tool_call",
-                "thought": "这题需要先确认可复用模板。",
-                "tool_name": "shell_search_text",
-                "tool_arguments": {"query": "prefix"},
-            },
-            {
-                "schema_version": "v2",
-                "action_type": "tool_call",
-                "thought": "继续读具体模板文件。",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "arrays/prefix_sum_1d.py"},
+                "thought": "这题先检索可复用模板。",
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
@@ -470,10 +419,8 @@ def test_runner_can_use_shell_tools_during_implement(tmp_path: Path) -> None:
     summary = runner.run_problem(Path("dummy.json"))
 
     assert summary.final_passed is True
-    assert gateway.called_tools[:2] == ["shell_read_file", "shell_search_text"]
-    assert "shell_read_file" in gateway.called_tools
-    trace = json.loads((Path(summary.output_dir) / "react_trace.json").read_text(encoding="utf-8"))
-    assert any(item.get("action_type") == "state_forced_retry" for item in trace)
+    assert gateway.called_tools[0] == "template_retrieve"
+    assert "template_retrieve" in gateway.called_tools
 
 
 def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> None:
@@ -490,8 +437,8 @@ def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> 
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "先读模板导航",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
@@ -539,8 +486,8 @@ def test_runner_writes_unescaped_solution_when_final_code_escaped(tmp_path: Path
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "先读模板导航",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
@@ -603,8 +550,8 @@ def test_runner_debug_metadata_tagged_for_llm_calls(tmp_path: Path) -> None:
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "先读模板导航",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
@@ -669,8 +616,8 @@ def test_runner_state_transition_is_constrained_and_falls_back(tmp_path: Path) -
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "先读模板导航",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
@@ -731,8 +678,8 @@ def test_runner_handles_state_name_action_type_and_continues(tmp_path: Path) -> 
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "先读模板导航",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
@@ -793,8 +740,8 @@ def test_runner_requires_candidate_code_when_implement_done(tmp_path: Path) -> N
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "先读模板导航",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
@@ -846,6 +793,69 @@ def test_runner_requires_candidate_code_when_implement_done(tmp_path: Path) -> N
     assert any(item.get("metadata", {}).get("error_type") == "MissingCandidateCode" for item in trace)
 
 
+def test_runner_treats_llm_json_parse_error_as_protocol_error_and_continues(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            LLMError("Failed to parse model JSON output: {broken"),
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "分析完成",
+                "state_summary": "进入实现",
+                "next_state": "implement",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "检索模板",
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "实现完成",
+                "state_summary": "进入基础测试",
+                "next_state": "base_test",
+                "candidate_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "执行基础测试",
+                "tool_name": "run_solution_tests",
+                "tool_arguments": {},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "state_done",
+                "thought": "进入收尾",
+                "state_summary": "进入 finalize",
+                "next_state": "finalize",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "给出最终答案",
+                "final_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=10, max_tool_errors=3, state_max_turns=3, enable_duel=False),
+    )
+    summary = runner.run_problem(Path("dummy.json"))
+
+    assert summary.final_passed is True
+    assert summary.tool_errors == 1
+    trace = json.loads((Path(summary.output_dir) / "react_trace.json").read_text(encoding="utf-8"))
+    assert any(item.get("action_type") == "protocol_error" for item in trace)
+
+
 def test_runner_requires_fresh_base_test_before_base_state_done(tmp_path: Path) -> None:
     backend = _FakeBackend(
         responses=[
@@ -860,8 +870,8 @@ def test_runner_requires_fresh_base_test_before_base_state_done(tmp_path: Path) 
                 "schema_version": "v2",
                 "action_type": "tool_call",
                 "thought": "先读模板导航",
-                "tool_name": "shell_read_file",
-                "tool_arguments": {"path": "README.md"},
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "哈希表 两数之和"},
             },
             {
                 "schema_version": "v2",
