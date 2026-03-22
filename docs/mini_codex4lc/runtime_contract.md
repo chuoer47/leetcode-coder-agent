@@ -32,7 +32,8 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
    - 通过 Tool Executor 执行工具。
    - 把工具输出摘要写入 `react_trace`，并回灌下一轮上下文。
 4. 若为 `final_answer`：
-   - 运行时会对 `final_code` 做一次本地样例校验（`run_solution_tests` 等价路径）。
+   - 运行时会确保 `workspace/solution.py` 存在（优先使用 `final_code` 落盘，或沿用前面写入的文件）。
+   - 运行时会对 `workspace/solution.py` 做一次本地样例校验（`workspace_run_solution_tests`）。
    - 若样例未通过：把失败摘要写入轨迹，继续循环让模型修复。
 
 “最薄完成性判断”：
@@ -53,8 +54,8 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 - `final_answer`：模型给出 `final_answer`，且本地样例通过。
 - `max_steps_reached`：达到最大轮次仍未收敛。
 - `max_tool_errors_exceeded`：工具调用/协议错误超过上限。
-- `fallback_candidate_code`：未拿到 `final_answer`，但已有 `candidate_code`，使用其作为最终代码。
-- `fallback_placeholder_code`：既没有 `final_answer` 也没有 `candidate_code`，落盘占位实现以保证流程不中断。
+- `fallback_workspace_solution`：未拿到可结束的 `final_answer`，但 `workspace/solution.py` 已存在，使用该文件作为最终代码。
+- `fallback_placeholder_code`：既没有可用 `final_answer`，也没有 `workspace/solution.py`，落盘占位实现以保证流程不中断。
 
 ## 4. 模型输出协议（简述）
 
@@ -73,9 +74,11 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 
 ### 4.2 `final_answer`
 
-必填：
+可选：
 
 - `final_code`（Python 代码字符串；顶层函数名必须等于题目 `function_name`）
+  - 若省略，表示代码已通过工具写入 `workspace/solution.py`。
+  - 运行时会在结束前做本地样例校验。
 
 可选：
 
@@ -86,9 +89,14 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 主 Agent 允许调用的工具（运行时会拒绝其他工具名）：
 
 - `template_retrieve`：模板检索子代理（入参只有 `query`，出参固定 `templates/message`）。
-- `run_solution_tests`：运行 `candidate_code` 的基础样例。
-- `generate_duel_cases` / `generate_duel_dataset`：生成对拍输入集（推荐用 dataset 版本并落盘）。
-- `run_duel`：candidate vs oracle 对拍（运行在执行沙盒/受控环境中）。
+- `workspace_write_solution`：写入 `workspace/solution.py`。
+- `workspace_write_oracle`：写入 `workspace/oracle.py`。
+- `workspace_write_gen_cases`：写入 `workspace/gen_cases.py`。
+- `workspace_read_solution` / `workspace_read_oracle` / `workspace_read_gen_cases`：读取 workspace 文件片段。
+- `workspace_apply_unified_diff`：对 workspace 文件应用 unified diff。
+- `workspace_run_solution_tests`：运行 `workspace/solution.py` 的基础样例。
+- `workspace_generate_duel_dataset`：生成对拍输入并落盘 `workspace/cases.json`。
+- `workspace_run_duel`：运行 `workspace/solution.py` 与 `workspace/oracle.py` 的对拍。
 - `retrieve_memories`：按查询文本检索历史记忆（通常由运行时预先注入，也可按需重检索）。
 
 ## 6. 容错策略
@@ -99,4 +107,3 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
   - 记为一次 `tool_call` 的 error，计入 `tool_errors`。
 - `final_answer` 但本地样例失败：
   - 记为一次 `final_answer_rejected`，计入 `tool_errors`，继续循环让模型修复。
-

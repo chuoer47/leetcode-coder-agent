@@ -48,7 +48,7 @@
 - `available_tools`
   - 当前允许使用的工具列表（运行时白名单过滤后的结果）。
 - `working_state`
-  - 当前候选代码、oracle 代码、上一次运行摘要、对拍数据摘要、模板检索结果等。
+  - 当前 workspace 状态（是否写入 solution/oracle、补丁次数）、上一次运行摘要、对拍数据摘要、模板检索结果等。
 - `loop_metrics`
   - 运行时统计，例如剩余步数、累计工具错误数等。
 - `trace_tail`
@@ -79,11 +79,12 @@
 
 ### 4.2 `final_answer`
 
-必填字段：
+可选字段：
 
 - `final_code`
+  - 若省略，表示代码已经通过工具写入 `workspace/solution.py`。
 
-可选字段：
+- 其他可选字段：
 
 - `approach`
 - `time_complexity`
@@ -99,4 +100,3 @@
   - 有 `final_code` -> 推断为 `final_answer`
 
 注意：为稳定性起见，依然强烈建议模型按协议显式输出 `action_type`。
-

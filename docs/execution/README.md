@@ -18,6 +18,9 @@
 - `shell_tools_contract.md`
   - 目录/文件/环境信息等 shell 工具协议。
   - 其中也包含模板库只读探索场景的约束说明。
+- `workspace_tools_contract.md`
+  - run_root/workspace 级别的文件读写、unified diff、测试与对拍工具协议。
+  - 支持 `patches/` 与 `observations/` 审计落盘。
 
 ## 2. 关键代码
 
@@ -30,6 +33,7 @@
 - `src/execution/duel_dataset_builder.py`
 - `src/execution/duel_runner.py`
 - `src/execution/shell_tools/`
+- `src/execution/workspace_tools/`
 - `src/execution/model/`
 
 ## 3. 推荐阅读顺序
@@ -39,3 +43,4 @@
 3. `runner_contract.md`
 4. `duel_tools_contract.md`
 5. `shell_tools_contract.md`
+6. `workspace_tools_contract.md`
