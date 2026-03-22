@@ -21,7 +21,7 @@
   - 负责 solver / reviewer / test / score / note 的业务流。
 - `src/mini_codex4lc/`
   - 单 Agent 项目。
-  - 负责受控状态机 + 状态内 ReAct + Tool Executor。
+  - 负责单 ReAct loop + Tool Executor（无状态机编排）。
 
 ### 2.2 共享基础设施层
 
@@ -42,7 +42,7 @@
 
 - `templates/`
   - 仓库内算法模板库。
-  - 当前主要供 `mini_codex4lc` 的 `implement` 状态做只读模板探索。
+  - 当前主要供 `template_retrieve` 子代理在受限只读权限下探索与返回模板代码。
 
 ## 3. 环境边界
 

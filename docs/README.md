@@ -22,7 +22,7 @@
   - 门户页和 `leetcode_multi_agent` Web 接口。
 - `docs/mini_codex4lc/`
   - 对应 `src/mini_codex4lc/`
-  - 单 Agent 状态机运行时。
+  - 单 Agent ReAct loop 运行时。
 - `docs/leetcode_benchmark/`
   - 对应 `src/leetcode_benchmark/`
   - baseline / agent 统一实验流水线、指标与报告。
@@ -41,8 +41,7 @@
   - `src -> docs -> tests` 导航表。
 - `docs/DEVELOPMENT_LOG.md`
   - 按阶段记录做过什么改造。
-- `docs/RUN_REPORT.md`
-  - 测试命令与真实运行结果。
+  - 运行与改造过程记录（含关键命令与结论）。
 
 ## 3. 阅读建议
 

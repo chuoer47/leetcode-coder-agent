@@ -110,11 +110,10 @@
 
 ## 7. `src/mini_codex4lc/`
 
-- 职责：单 Agent 状态机 + ReAct。
+- 职责：单 Agent ReAct loop（无状态机）+ Tool Executor。
 - 关键代码：
   - `runner.py`
-  - `state_machine.py`
-  - `react_agent.py`
+  - `react_loop_agent.py`
   - `gateway.py`
   - `protocol.py`
   - `prompts/`

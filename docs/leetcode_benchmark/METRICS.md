@@ -80,11 +80,11 @@
 - `agent_metrics.tool_errors`
   - 工具错误总次数。
 - `agent_metrics.stopped_reason`
-  - 状态机停止原因。
+  - ReAct loop 停止原因（历史状态机版本也复用该字段）。
 - `agent_metrics.base_repairs_used`
-  - `base_test -> implement` 修复轮数。
+  - 状态机版本遗留字段；当前 `mini_codex4lc` 单 loop 版本通常为 `0`。
 - `agent_metrics.duel_repairs_used`
-  - `duel_validate -> implement` 修复轮数。
+  - 状态机版本遗留字段；当前 `mini_codex4lc` 单 loop 版本通常为 `0`。
 - `agent_metrics.duel_cases_count`
   - 对拍样例数。
 - `agent_metrics.duel_mismatch_total`
@@ -96,7 +96,7 @@
 - `agent_metrics.template_search_calls`
   - `shell_search_text` 搜索模板次数。
 - `agent_metrics.state_done_count`
-  - 显式 `state_done` 次数。
+  - 状态机版本遗留字段；当前 `mini_codex4lc` 单 loop 版本通常为 `0`。
 - `agent_metrics.tool_call_successes`
   - 成功工具调用数。
 - `agent_metrics.tool_call_failures`

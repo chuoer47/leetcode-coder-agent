@@ -5,6 +5,51 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-22（v2：mini_codex4lc 切换为单 ReAct loop）
+
+### 本次目标
+
+- 将 `mini_codex4lc` 从“硬编码状态机 + 状态内 ReAct”改为“单 ReAct loop”。
+- 运行时不再编排状态迁移，仅做：
+  - 上下文构建
+  - 工具路由与执行（Tool Executor）
+  - 观测回灌
+  - 预算控制
+  - 最薄完成性判断（`final_answer` 需通过本地样例）
+- 清理旧状态机相关代码与提示词文件，更新文档与 Web 文案。
+
+### 本次完成
+
+1. 代码结构改造
+- 移除：
+  - `src/mini_codex4lc/state_machine.py`
+  - `src/mini_codex4lc/react_agent.py`
+  - `src/mini_codex4lc/model/state_name.py`
+  - `src/mini_codex4lc/prompts/templates/state_*.md`
+- 新增：
+  - `src/mini_codex4lc/react_loop_agent.py`
+  - `src/mini_codex4lc/prompts/templates/react_loop_system.md`
+- `src/mini_codex4lc/runner.py`
+  - 重写为单 loop：模型输出 `tool_call/final_answer`，工具执行结果写入 `react_trace` 并回灌。
+  - `final_answer` 增加本地样例校验，不通过则继续循环修复。
+
+2. 协议与提示词
+- `src/mini_codex4lc/protocol.py`
+  - `action_type` 收敛为 `tool_call/final_answer`。
+  - 保留转义代码解码与 `tool_name/final_code` 轻量推断。
+- `src/mini_codex4lc/prompts/config.json`
+  - profile 收敛为单键 `react_loop_system`。
+
+3. 产物与兼容
+- `mini_codex4lc` 输出不再写 `state_machine.json`（历史版本遗留产物）。
+- `leetcode_benchmark` 的异常回退输出同步去除 `state_machine.json`。
+
+4. 测试与回归
+- 定向测试：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc`
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_benchmark`
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc_webui`
+
 ## 2026-03-22（v2：implement 切换 template_retrieve 子代理）
 
 ### 本次目标

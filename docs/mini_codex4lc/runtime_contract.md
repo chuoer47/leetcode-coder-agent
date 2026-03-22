@@ -1,103 +1,102 @@
 # mini_codex4lc 运行契约（v2）
 
-## 1. 入口
+本契约描述 `mini_codex4lc` 的运行时行为边界。当前版本为“单 ReAct loop”，不包含硬编码状态机。
+
+## 1. CLI 入口
+
+本地运行单题：
 
 ```bash
 leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <id>] [--env-file <path>]
 ```
 
-在线提交入口：
+在线提交（自动提交 + 轮询状态）：
 
 ```bash
 leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--model <id>] [--env-file <path>]
 ```
 
-`problem` 结构沿用统一题目 JSON，不要求一定来自 `examples/problems/`。
+说明：
 
-## 2. 状态机流程
+- `problem` 沿用统一题目 JSON（不要求一定来自 `examples/problems/`）。
 
-固定六态：
+## 2. 单 ReAct Loop 行为
 
-1. `analyze`
-2. `implement`
-3. `base_test`
-4. `duel_generate`
-5. `duel_validate`
-6. `finalize`
+运行时按以下循环执行，直到“完成”或预算耗尽：
 
-## 3. 状态迁移约束
+1. 构建 system/user prompt（题目、工具列表、working_state、近期轨迹、预算等）。
+2. 调用模型，要求输出一个 JSON：
+   - `tool_call`：调用工具。
+   - `final_answer`：给出最终答案。
+3. 若为 `tool_call`：
+   - 通过 Tool Executor 执行工具。
+   - 把工具输出摘要写入 `react_trace`，并回灌下一轮上下文。
+4. 若为 `final_answer`：
+   - 运行时会对 `final_code` 做一次本地样例校验（`run_solution_tests` 等价路径）。
+   - 若样例未通过：把失败摘要写入轨迹，继续循环让模型修复。
 
-- 每个状态的下一步只允许从 `transition_options` 中选择。
-- 不是模型自由跳图，而是运行时限定候选迁移分支。
-- 模型可以选择“继续留在当前状态再做一次动作”或“结束当前状态”。
+“最薄完成性判断”：
 
-## 4. 状态动作协议
+- 当且仅当 `final_code` 通过本地样例时，才认为该轮 `final_answer` 可结束流程。
+- 即便本地样例通过，仍可能在 LeetCode 隐藏用例失败；该风险由后续在线提交阶段暴露。
 
-`action_type` 只允许：
+## 3. 预算与停止原因
 
-- `tool_call`
-- `state_done`
-- `final_answer`
+核心预算：
 
-约束：
+- `max_steps`：最大 ReAct 轮次（每轮最多一个工具调用或一次最终输出）。
+- `max_tool_errors`：允许的工具/协议错误总次数。
+- `observation_window`：向模型回灌的近期轨迹条数。
 
-- `state_done` 必须给 `state_summary`。
-- 若要迁移状态，`next_state` 必须属于当前状态的允许迁移集合。
-- `final_answer` 只允许在 `finalize` 状态。
+常见停止原因：
 
-## 5. 状态级工具约束
+- `final_answer`：模型给出 `final_answer`，且本地样例通过。
+- `max_steps_reached`：达到最大轮次仍未收敛。
+- `max_tool_errors_exceeded`：工具调用/协议错误超过上限。
+- `fallback_candidate_code`：未拿到 `final_answer`，但已有 `candidate_code`，使用其作为最终代码。
+- `fallback_placeholder_code`：既没有 `final_answer` 也没有 `candidate_code`，落盘占位实现以保证流程不中断。
 
-- `analyze`
-  - 可用：`retrieve_memories`
-- `implement`
-  - 可用：`template_retrieve`
-- `base_test`
-  - 可用：`run_solution_tests`
-- `duel_generate`
-  - 可用：`generate_duel_dataset`
-- `duel_validate`
-  - 可用：`run_duel`
-- `finalize`
-  - 不调工具，输出最终代码和总结
+## 4. 模型输出协议（简述）
 
-## 6. 关键运行守卫
+公共字段：
 
-- `implement -> state_done`
-  - 必须带 `candidate_code`。
-  - 需要模板时通过 `template_retrieve(query)` 获取模板代码；若返回空，继续实现，不做模板兜底探索。
-- `base_test -> state_done`
-  - 必须先对当前候选代码执行过 `run_solution_tests`。
-- `finalize -> final_answer`
-  - 必须带 `final_code`，否则回退到当前候选代码或占位实现。
-- 轮次上限守卫
-  - 若 `implement` / `base_test` / `duel_generate` / `duel_validate` 尚未形成该状态的最小产物，达到 `state_max_turns` 时不会被强制迁移，而是留在原状态继续。
+- `schema_version`: 固定 `"v2"`
+- `action_type`: 只允许 `"tool_call"` 或 `"final_answer"`
+- `thought`: 必填（简短即可）
 
-## 7. 对拍约束
+### 4.1 `tool_call`
 
-- `duel_generate` 会生成并落盘 `duel_dataset.json`。
-- 数据集同时包含：
-  - 基础样例
-  - 轻量变异样例
-  - 小范围样例
-  - 极端样例
-- `duel_validate` 只使用失败摘要进入后续判断，不把整份大数据集直接塞给模型。
+必填：
 
-## 8. 协议容错
+- `tool_name`
+- `tool_arguments`（对象）
 
-- `action_type` 缺失时，运行时会根据 `tool_name / final_code / state_summary` 做轻量推断。
-- 若模型返回了不可解析 JSON（例如截断字符串），会按 `protocol_error` 记一次错误并继续当前状态重试，而不是直接终止整次运行。
-- 非法 `next_state` 会被运行时拒绝，并保留在当前状态或走默认兜底。
-- 若整次运行最终没有可用代码，会写入占位实现，避免流程直接崩溃。
+### 4.2 `final_answer`
 
-## 9. 关键环境变量
+必填：
 
-- `MC4LC_MAX_STEPS`
-- `MC4LC_MAX_TOOL_ERRORS`
-- `MC4LC_STATE_MAX_TURNS`
-- `MC4LC_ENABLE_DUEL`
-- `MC4LC_MAX_BASE_REPAIR_ROUNDS`
-- `MC4LC_MAX_DUEL_REPAIR_ROUNDS`
-- `MC4LC_DUEL_TOP_K`
-- `MC4LC_DUEL_MAX_CASES`
-- `MC4LC_API_TIMEOUT_SECONDS`
-- `MC4LC_API_MAX_RETRIES`
+- `final_code`（Python 代码字符串；顶层函数名必须等于题目 `function_name`）
+
+可选：
+
+- `approach` / `time_complexity` / `space_complexity`
+
+## 5. 工具白名单与语义
+
+主 Agent 允许调用的工具（运行时会拒绝其他工具名）：
+
+- `template_retrieve`：模板检索子代理（入参只有 `query`，出参固定 `templates/message`）。
+- `run_solution_tests`：运行 `candidate_code` 的基础样例。
+- `generate_duel_cases` / `generate_duel_dataset`：生成对拍输入集（推荐用 dataset 版本并落盘）。
+- `run_duel`：candidate vs oracle 对拍（运行在执行沙盒/受控环境中）。
+- `retrieve_memories`：按查询文本检索历史记忆（通常由运行时预先注入，也可按需重检索）。
+
+## 6. 容错策略
+
+- 协议错误（例如模型输出不是合法 JSON）：
+  - 记为一次 `protocol_error`，计入 `tool_errors`，并继续循环重试。
+- 工具错误（执行失败/超时/不允许的工具）：
+  - 记为一次 `tool_call` 的 error，计入 `tool_errors`。
+- `final_answer` 但本地样例失败：
+  - 记为一次 `final_answer_rejected`，计入 `tool_errors`，继续循环让模型修复。
+

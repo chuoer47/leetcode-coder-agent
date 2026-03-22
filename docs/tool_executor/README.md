@@ -57,8 +57,8 @@
 - `leetcode_multi_agent`
   - 编排层与 CLI 统一走 `ToolExecutionService`。
 - `mini_codex4lc`
-  - 状态机中的工具调用统一走 `ToolExecutionService`。
-  - `implement` 仅调用 `template_retrieve`，不直接暴露模板 shell 工具。
+  - ReAct loop 中的工具调用统一走 `ToolExecutionService`。
+  - 主 Agent 仅调用 `template_retrieve`，不直接暴露模板 shell 工具。
   - `template_retrieve` 在 `tool_executor` 内部通过受限只读 shell 工具探索 `templates/`。
   - 旧的独立模板工具兼容链路已移除，不再保留双套工具名。
 - `leetcode_ma_webui` / `mini_codex4lc_webui`

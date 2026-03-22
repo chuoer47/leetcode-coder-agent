@@ -1,108 +1,102 @@
 # mini_codex4lc Prompt 契约（v2）
 
+本契约描述 `mini_codex4lc` 在“单 ReAct loop”模式下的提示词配置与 I/O 协议。
+
 ## 1. 配置文件
 
-默认配置：`src/mini_codex4lc/prompts/config.json`
+默认配置：
 
-每个 profile 至少要声明 6 个状态级提示词模板：
+- `src/mini_codex4lc/prompts/config.json`
 
-- `state_analyze_system`
-- `state_implement_system`
-- `state_base_test_system`
-- `state_duel_generate_system`
-- `state_duel_validate_system`
-- `state_finalize_system`
+当前 `default` profile 只需要声明一个系统提示词键：
 
-## 2. Prompt 设计要求
+- `react_loop_system`
 
-每个状态的提示词都要明确：
+对应默认模板文件：
 
-- 当前状态目标是什么
-- 哪些动作允许做
-- 哪些工具允许用
-- 什么条件下才能结束当前状态
-- 下一步只允许去哪些状态
+- `src/mini_codex4lc/prompts/templates/react_loop_system.md`
 
-## 3. `duel_generate` 状态提示词特别约束
+## 2. System Prompt 设计要求
 
-`state_duel_generate_system.md` 需要明确要求模型：
+`react_loop_system` 必须明确：
 
-- 产出可用的暴力 / 基准程序
-- 关注“小范围可对拍样例”
-- 补充个别极端样例
-- 最终通过 `generate_duel_dataset` 落盘，而不是只给一堆自然语言描述
+- 运行模式是“循环”，不包含外部状态机编排。
+- 输出只能是一个 JSON 对象，且必须可被 JSON 解析。
+- `action_type` 只能是：
+  - `tool_call`
+  - `final_answer`
+- `tool_call` 时如何填 `tool_name/tool_arguments`。
+- `final_answer` 时如何填 `final_code`（顶层函数名等于题目 `function_name`，不输出 `class Solution`）。
+- 模板检索必须走 `template_retrieve(query)`，并说明其返回结构。
 
-## 4. `implement` 状态提示词特别约束
+## 3. User Prompt 核心字段
 
-`state_implement_system.md` 需要明确要求模型：
-
-- 当需要模板时，只调用 `template_retrieve`
-- `template_retrieve` 入参只允许 `query`
-- `template_retrieve` 返回：
-  - `templates`（代码字符串数组）
-  - `message`（模板类型简述）
-- 若返回空模板，模型不得阻塞状态，应继续落地 `candidate_code`
-- 主代理不再直接调用模板目录的 `shell_*` 工具
-
-## 5. User Prompt 核心字段
-
-由运行时拼装，常见字段有：
+由运行时拼装后作为 `user_prompt` 传入模型，通常包含：
 
 - `schema_version`
-- `state`
-  - 当前状态名、目标、允许工具、允许迁移
+  - 固定 `"v2"`。
+- `task`
+  - 固定 `"react_loop_step"`。
+- `turn_index`
+  - 当前轮次（从 1 开始）。
 - `policy`
-  - 最大步数、最大错误数、观察窗口等
+  - 预算与关键参数，例如 `max_steps/max_tool_errors/observation_window` 等。
 - `problem`
-  - 题目描述、签名、样例、约束
+  - 题目元信息：`slug/title/description/function_name/signature/constraints/sample_tests`。
 - `retrieved_memories`
-  - 命中记忆（若开启）
+  - 记忆检索命中结果（若开启）。
+- `available_tools`
+  - 当前允许使用的工具列表（运行时白名单过滤后的结果）。
 - `working_state`
-  - 当前代码、当前摘要、上一轮结果
-  - 若做过模板检索，还会包含 `template_retrieval`（`message/count/templates`）
+  - 当前候选代码、oracle 代码、上一次运行摘要、对拍数据摘要、模板检索结果等。
+- `loop_metrics`
+  - 运行时统计，例如剩余步数、累计工具错误数等。
 - `trace_tail`
-  - 近期轨迹，用于保持上下文连续
+  - 近期轨迹（工具调用与观测摘要），用于上下文连续性。
 
-## 6. 模型输出协议
+## 4. 模型输出协议
 
 公共字段：
 
-- `schema_version`
-- `action_type`
-- `thought`
+- `schema_version`: 必填，固定 `"v2"`
+- `action_type`: 必填，`tool_call` 或 `final_answer`
+- `thought`: 必填（建议简洁）
 
-### 6.1 `tool_call`
+### 4.1 `tool_call`
 
-必填：
+必填字段：
 
 - `tool_name`
-- `tool_arguments`
+- `tool_arguments`（对象）
 
-### 6.2 `state_done`
+可选字段（用于更新运行时 working_state）：
 
-必填：
-
-- `state_summary`
-
-可选但常见：
-
-- `next_state`
 - `candidate_code`
 - `oracle_code`
 - `approach`
 - `time_complexity`
 - `space_complexity`
 
-### 6.3 `final_answer`
+### 4.2 `final_answer`
 
-必填：
+必填字段：
 
 - `final_code`
 
-## 7. 容错策略
+可选字段：
 
-- `action_type` 写成状态名时，会被归一为 `state_done`。
+- `approach`
+- `time_complexity`
+- `space_complexity`
+
+## 5. 协议容错
+
+运行时对以下情况做轻量容错：
+
+- 代码字段可能被模型输出为转义字符串（包含 `\\n`），运行时会尝试解码还原为真实换行。
 - `action_type` 缺失时：
   - 有 `tool_name` -> 推断为 `tool_call`
   - 有 `final_code` -> 推断为 `final_answer`
-  - 有 `state_summary / candidate_code / next_state` -> 推断为 `state_done`
+
+注意：为稳定性起见，依然强烈建议模型按协议显式输出 `action_type`。
+
