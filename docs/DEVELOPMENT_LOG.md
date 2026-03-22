@@ -50,6 +50,15 @@
   - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_benchmark`
   - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc_webui`
 
+5. 真实题目运行 + 自动提交（Ollama）
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run-online --problem examples/problems/two_sum.json --backend openai --model qwen3-coder-next:latest --debug`
+- 结果（一次观测）：
+  - `local=4/4`
+  - `online=AC`
+  - `submission_id` 在控制台输出与 `online_submission.json` 中可追溯
+  - 输出目录：`outputs/mini_codex4lc/two-sum/<run_id>/`
+
 ## 2026-03-22（v2：implement 切换 template_retrieve 子代理）
 
 ### 本次目标
