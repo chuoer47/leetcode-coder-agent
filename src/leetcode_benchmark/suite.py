@@ -208,17 +208,9 @@ class BenchmarkSuiteRunner:
             },
         )
         write_json(
-            output_dir / "state_machine.json",
-            {
-                "schema_version": "v2",
-                "sequence": [],
-                "state_defaults": {},
-                "history": [],
-                "base_repairs_used": 0,
-                "duel_repairs_used": 0,
-            },
+            output_dir / "react_trace.json",
+            [],
         )
-        write_json(output_dir / "react_trace.json", [])
         (output_dir / "logs").mkdir(parents=True, exist_ok=True)
         (output_dir / "logs" / "run.jsonl").write_text("", encoding="utf-8")
         (output_dir / "solution.py").write_text(placeholder_code, encoding="utf-8")

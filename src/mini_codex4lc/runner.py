@@ -97,10 +97,11 @@ class MiniCodexRunner:
         )
 
     def _allowed_tool_catalog(self) -> list[dict[str, Any]]:
+        allowed_tools = self._allowed_tool_names()
         catalog: list[dict[str, Any]] = []
         for item in self.gateway.list_available_tools():
             name = self._canonical_tool_name(str(item.get("name", "")))
-            if name not in _ALLOWED_TOOL_NAMES:
+            if name not in allowed_tools:
                 continue
             catalog.append(
                 {
@@ -110,6 +111,16 @@ class MiniCodexRunner:
                 }
             )
         return catalog
+
+    def _allowed_tool_names(self) -> set[str]:
+        allowed = set(_ALLOWED_TOOL_NAMES)
+        if not bool(self.policy.enable_duel):
+            allowed.discard("generate_duel_cases")
+            allowed.discard("generate_duel_dataset")
+            allowed.discard("run_duel")
+        if not bool(self.policy.enable_memory_retrieval):
+            allowed.discard("retrieve_memories")
+        return allowed
 
     def _normalize_tool_arguments(
         self,
@@ -521,6 +532,7 @@ class MiniCodexRunner:
             final_code = ""
 
             for turn_index in range(1, self.policy.max_steps + 1):
+                allowed_tool_names = self._allowed_tool_names()
                 available_tools = self._allowed_tool_catalog()
                 loop_metrics = {
                     "tool_calls": tool_calls,
@@ -561,7 +573,7 @@ class MiniCodexRunner:
 
                 if decision.action_type == "tool_call":
                     base_tool_name = self._canonical_tool_name(decision.tool_name)
-                    if base_tool_name not in _ALLOWED_TOOL_NAMES:
+                    if base_tool_name not in allowed_tool_names:
                         tool_errors += 1
                         trace.append(
                             ReactTraceEntry(
