@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from leetcode_multi_agent.model import TestCase
+from leetcode_multi_agent.model import TestCase as LcTestCase
 from execution.code_runner import run_python_solution
 from execution.sandbox_runner import run_python_file
 from execution.test_script_runner import execute_test_generator_script
@@ -44,8 +44,8 @@ def test_run_python_file_with_nsjail(tmp_path: Path) -> None:
 def test_run_python_solution_with_nsjail() -> None:
     code = "def add(a: int, b: int) -> int:\n    return a + b\n"
     tests = [
-        TestCase(input={"a": 1, "b": 2}, expected=3),
-        TestCase(input={"a": 3, "b": 5}, expected=8),
+        LcTestCase(input={"a": 1, "b": 2}, expected=3),
+        LcTestCase(input={"a": 3, "b": 5}, expected=8),
     ]
     result = run_python_solution(
         code=code,
