@@ -52,6 +52,96 @@
       "description": "在沙盒中对比 candidate 与 oracle 的输出一致性"
     },
     {
+      "name": "workspace_write_solution",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_write_solution",
+      "readonly": false,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "写入本次 run workspace/solution.py（路径由系统固定）"
+    },
+    {
+      "name": "workspace_write_oracle",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_write_oracle",
+      "readonly": false,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "写入本次 run workspace/oracle.py（路径由系统固定）"
+    },
+    {
+      "name": "workspace_write_gen_cases",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_write_gen_cases",
+      "readonly": false,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "写入本次 run workspace/gen_cases.py（路径由系统固定）"
+    },
+    {
+      "name": "workspace_read_solution",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_read_solution",
+      "readonly": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "读取本次 run workspace/solution.py（支持行范围）"
+    },
+    {
+      "name": "workspace_read_oracle",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_read_oracle",
+      "readonly": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "读取本次 run workspace/oracle.py（支持行范围）"
+    },
+    {
+      "name": "workspace_read_gen_cases",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_read_gen_cases",
+      "readonly": true,
+      "sandbox": "process",
+      "timeout_seconds": 10,
+      "description": "读取本次 run workspace/gen_cases.py（支持行范围）"
+    },
+    {
+      "name": "workspace_apply_unified_diff",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_apply_unified_diff",
+      "readonly": false,
+      "sandbox": "process",
+      "timeout_seconds": 20,
+      "description": "对本次 run 的 workspace 文件应用 unified diff（自动审计落盘）"
+    },
+    {
+      "name": "workspace_generate_duel_dataset",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_generate_duel_dataset",
+      "readonly": false,
+      "sandbox": "auto",
+      "timeout_seconds": 20,
+      "description": "生成对拍数据集并写入本次 run workspace/cases.json"
+    },
+    {
+      "name": "workspace_run_solution_tests",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_run_solution_tests",
+      "readonly": false,
+      "sandbox": "auto",
+      "timeout_seconds": 20,
+      "description": "执行本次 run workspace/solution.py 的基础测试"
+    },
+    {
+      "name": "workspace_run_duel",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_run_duel",
+      "readonly": false,
+      "sandbox": "auto",
+      "timeout_seconds": 20,
+      "description": "执行本次 run solution.py 与 oracle.py 的对拍"
+    },
+    {
       "name": "retrieve_memories",
       "source": "builtin",
       "handler": "tool_executor.adapters:retrieve_memories",

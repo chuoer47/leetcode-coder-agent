@@ -356,3 +356,69 @@ def test_template_retrieve_adapter_calls_template_scout_runner(monkeypatch, tmp_
     assert captured["query"] == "前缀和"
     assert result["templates"] == ["def demo():\n    return 1\n"]
     assert result["message"] == "模板类型：demo"
+
+
+def test_workspace_adapters_write_patch_test_and_duel(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    run_root = tmp_path / "outputs" / "demo" / "run_1"
+    run_root.mkdir(parents=True, exist_ok=True)
+    context = ToolRuntimeContext(
+        settings=settings,
+        allow_mutation=True,
+        metadata={
+            "run_root": str(run_root),
+            "problem_function_name": "solve",
+            "problem_tests": [{"input": {"x": 2}, "expected": 4}],
+        },
+    )
+
+    write_solution = adapters.workspace_write_solution(
+        {"content": "def solve(x: int) -> int:\n    return x + x\n", "__audit_step__": 1},
+        context,
+    )
+    assert write_solution["bytes_written"] > 0
+
+    write_oracle = adapters.workspace_write_oracle(
+        {"content": "def solve(x: int) -> int:\n    return x * 2\n", "__audit_step__": 2},
+        context,
+    )
+    assert write_oracle["bytes_written"] > 0
+
+    test_result = adapters.workspace_run_solution_tests({"__audit_step__": 3}, context)
+    assert test_result["all_passed"] is True
+
+    dataset = adapters.workspace_generate_duel_dataset(
+        {
+            "__audit_step__": 4,
+            "base_tests": [{"input": {"x": 1}, "expected": 2}],
+            "max_cases": 8,
+            "max_small_cases": 4,
+            "max_extreme_cases": 2,
+            "seed": 7,
+        },
+        context,
+    )
+    assert Path(dataset["artifact_path"]).exists()
+    assert (run_root / "workspace" / "cases.json").exists()
+
+    duel_result = adapters.workspace_run_duel({"__audit_step__": 5, "top_k": 2}, context)
+    assert duel_result["all_passed"] is True
+
+    patch_result = adapters.workspace_apply_unified_diff(
+        {
+            "__audit_step__": 6,
+            "patch_text": (
+                "--- solution.py\n"
+                "+++ solution.py\n"
+                "@@ -1,2 +1,2 @@\n"
+                " def solve(x: int) -> int:\n"
+                "-    return x + x\n"
+                "+    return x * 2\n"
+            ),
+        },
+        context,
+    )
+    assert patch_result["applied"] is True
+    assert "solution.py" in patch_result["changed_files"]
+    assert (run_root / "patches" / "step_0006.diff").exists()
+    assert (run_root / "observations" / "step_0006.json").exists()

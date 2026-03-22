@@ -12,6 +12,8 @@ from execution import (
     ShellToolService,
     sandbox_policy_from_settings,
 )
+from execution.workspace_tools import WorkspaceToolService
+from execution.workspace_tools.layout import RunWorkspace
 from leetcode_core.submit import (
     check_leetcode_cn_submission,
     extract_csrf_from_cookie,
@@ -74,6 +76,69 @@ def _resolve_shell_tool_service(arguments: dict[str, Any], context: ToolRuntimeC
     )
 
 
+def _resolve_workspace_tool_service(
+    arguments: dict[str, Any],
+    context: ToolRuntimeContext,
+) -> WorkspaceToolService:
+    run_root_raw = context.metadata.get("run_root")
+    if run_root_raw is None:
+        run_root_raw = context.metadata.get("output_dir")
+    if not str(run_root_raw or "").strip():
+        raise ValueError("workspace 工具缺少 run_root 上下文（context.metadata.run_root）")
+
+    run_root = Path(str(run_root_raw)).expanduser().resolve()
+    _ = RunWorkspace.from_run_root(run_root)
+
+    execution_service = _resolve_execution_service(arguments, context)
+    return WorkspaceToolService(run_root=run_root, execution_service=execution_service)
+
+
+def _resolve_problem_function_name(arguments: dict[str, Any], context: ToolRuntimeContext) -> str:
+    function_name = str(arguments.get("function_name", "")).strip()
+    if function_name:
+        return function_name
+    function_name = str(context.metadata.get("problem_function_name", "")).strip()
+    if function_name:
+        return function_name
+    raise ValueError("缺少 function_name（可由 context.metadata.problem_function_name 注入）")
+
+
+def _resolve_problem_tests(arguments: dict[str, Any], context: ToolRuntimeContext) -> list[TestCase]:
+    tests_raw = arguments.get("tests")
+    if tests_raw is None:
+        tests_raw = context.metadata.get("problem_tests")
+    if not isinstance(tests_raw, list):
+        raise ValueError("缺少 tests（可由 context.metadata.problem_tests 注入）")
+
+    tests: list[TestCase] = []
+    for item in tests_raw:
+        if isinstance(item, TestCase):
+            tests.append(item)
+        elif isinstance(item, dict):
+            tests.append(TestCase.from_dict(item))
+        else:
+            raise ValueError("tests 列表元素必须为 dict 或 TestCase")
+    if not tests:
+        raise ValueError("tests 不能为空")
+    return tests
+
+
+def _resolve_base_inputs(arguments: dict[str, Any], context: ToolRuntimeContext) -> list[dict[str, Any]]:
+    raw_source = arguments.get("base_inputs")
+    if raw_source is None:
+        raw_source = arguments.get("base_tests")
+    if raw_source is None:
+        raw_source = arguments.get("cases")
+    if raw_source is None:
+        raw_source = context.metadata.get("problem_tests")
+    if raw_source is None:
+        raw_source = context.metadata.get("problem_base_tests")
+    base_inputs = _normalize_duel_inputs(raw_source if raw_source is not None else [])
+    if not base_inputs:
+        raise ValueError("至少需要一个 base_inputs/base_tests/cases/problem_tests")
+    return base_inputs
+
+
 def _core_event_logger(context: ToolRuntimeContext):
     settings = _resolve_settings(context)
     app_logger = setup_application_logger(settings, logger_namespace="tool_executor")
@@ -89,6 +154,14 @@ def _required_str(arguments: dict[str, Any], key: str) -> str:
     if not value:
         raise ValueError(f"{key} 不能为空")
     return value
+
+
+def _required_text(arguments: dict[str, Any], key: str) -> str:
+    raw = arguments.get(key)
+    text = "" if raw is None else str(raw)
+    if not text.strip():
+        raise ValueError(f"{key} 不能为空")
+    return text
 
 
 def load_problem(arguments: dict[str, Any], _context: ToolRuntimeContext) -> dict[str, Any]:
@@ -431,6 +504,133 @@ def shell_write_file(arguments: dict[str, Any], context: ToolRuntimeContext) -> 
 def shell_environment_info(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     service = _resolve_shell_tool_service(arguments, context)
     return service.environment_info(arguments)
+
+
+def workspace_write_solution(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    content = _required_text(arguments, "content")
+    return service.write_workspace_file(filename="solution.py", content=content, arguments=arguments)
+
+
+def workspace_write_oracle(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    content = _required_text(arguments, "content")
+    return service.write_workspace_file(filename="oracle.py", content=content, arguments=arguments)
+
+
+def workspace_write_gen_cases(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    content = _required_text(arguments, "content")
+    return service.write_workspace_file(filename="gen_cases.py", content=content, arguments=arguments)
+
+
+def workspace_read_solution(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    start_line = int(arguments.get("start_line", 1))
+    end_line = int(arguments.get("end_line", 0))
+    max_chars = int(arguments.get("max_chars", 20_000))
+    return service.read_workspace_file(
+        filename="solution.py",
+        start_line=start_line,
+        end_line=end_line,
+        max_chars=max_chars,
+        arguments=arguments,
+    )
+
+
+def workspace_read_oracle(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    start_line = int(arguments.get("start_line", 1))
+    end_line = int(arguments.get("end_line", 0))
+    max_chars = int(arguments.get("max_chars", 20_000))
+    return service.read_workspace_file(
+        filename="oracle.py",
+        start_line=start_line,
+        end_line=end_line,
+        max_chars=max_chars,
+        arguments=arguments,
+    )
+
+
+def workspace_read_gen_cases(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    start_line = int(arguments.get("start_line", 1))
+    end_line = int(arguments.get("end_line", 0))
+    max_chars = int(arguments.get("max_chars", 20_000))
+    return service.read_workspace_file(
+        filename="gen_cases.py",
+        start_line=start_line,
+        end_line=end_line,
+        max_chars=max_chars,
+        arguments=arguments,
+    )
+
+
+def workspace_apply_unified_diff(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    patch_text = _required_text(arguments, "patch_text")
+    timeout_seconds = float(arguments.get("timeout_seconds", 8.0))
+    execution_service = _resolve_execution_service(arguments, context)
+    return service.apply_unified_diff(
+        patch_text=patch_text,
+        policy=execution_service.sandbox_policy,
+        timeout_seconds=timeout_seconds,
+        arguments=arguments,
+    )
+
+
+def workspace_generate_duel_dataset(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    base_inputs = _resolve_base_inputs(arguments, context)
+    extra_inputs = _normalize_duel_inputs(arguments.get("extra_inputs", []))
+    max_cases = max(1, int(arguments.get("max_cases", 200)))
+    mutations_per_case = max(0, int(arguments.get("mutations_per_case", 2)))
+    max_small_cases = max(0, int(arguments.get("max_small_cases", min(48, max_cases))))
+    max_extreme_cases = max(0, int(arguments.get("max_extreme_cases", 12)))
+    seed_value = arguments.get("seed")
+    seed = int(seed_value) if seed_value is not None else None
+    include_original = bool(arguments.get("include_original", True))
+    deduplicate = bool(arguments.get("deduplicate", True))
+    return service.generate_duel_dataset(
+        base_inputs=base_inputs,
+        extra_inputs=extra_inputs,
+        max_cases=max_cases,
+        mutations_per_case=mutations_per_case,
+        max_small_cases=max_small_cases,
+        max_extreme_cases=max_extreme_cases,
+        seed=seed,
+        include_original=include_original,
+        deduplicate=deduplicate,
+        arguments=arguments,
+    )
+
+
+def workspace_run_solution_tests(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    function_name = _resolve_problem_function_name(arguments, context)
+    tests = _resolve_problem_tests(arguments, context)
+    timeout_seconds = float(arguments.get("timeout_seconds", 0) or 0) or None
+    result = service.run_solution_tests(
+        function_name=function_name,
+        tests=tests,
+        timeout_seconds=timeout_seconds,
+        arguments=arguments,
+    )
+    return result.to_dict()
+
+
+def workspace_run_duel(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    service = _resolve_workspace_tool_service(arguments, context)
+    function_name = _resolve_problem_function_name(arguments, context)
+    timeout_seconds = float(arguments.get("timeout_seconds", 0) or 0) or None
+    top_k = max(1, int(arguments.get("top_k", 5)))
+    result = service.run_duel(
+        function_name=function_name,
+        timeout_seconds=timeout_seconds,
+        top_k=top_k,
+        arguments=arguments,
+    )
+    return result.to_dict()
 
 
 def template_retrieve(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:

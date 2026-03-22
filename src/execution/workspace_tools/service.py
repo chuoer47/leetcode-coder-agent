@@ -112,8 +112,8 @@ def _normalize_patch_text(patch_text: str) -> tuple[str, list[str]]:
             if logical_new not in changed_files:
                 changed_files.append(logical_new)
 
-            out_lines.append(f"--- a/{logical_new}")
-            out_lines.append(f"+++ b/{logical_new}")
+            out_lines.append(f"--- {logical_new}")
+            out_lines.append(f"+++ {logical_new}")
             i += 2
             continue
 
@@ -270,7 +270,7 @@ class WorkspaceToolService:
             raise WorkspacePatchError("git 未安装，无法应用 unified diff")
 
         check_result = run_command(
-            command=["git", "apply", "--check", "-p1", "--"],
+            command=["git", "apply", "--check", "-p0", "--"],
             timeout_seconds=float(timeout_seconds),
             policy=policy,
             cwd=ws.workspace_root,
@@ -293,7 +293,7 @@ class WorkspaceToolService:
             raise WorkspacePatchError(obs["error_message"])
 
         apply_result = run_command(
-            command=["git", "apply", "-p1", "--"],
+            command=["git", "apply", "-p0", "--"],
             timeout_seconds=float(timeout_seconds),
             policy=policy,
             cwd=ws.workspace_root,
@@ -491,4 +491,3 @@ class WorkspaceToolService:
         }
         audit.write_observation(workspace=ws, step=step, payload=obs)
         return result
-
