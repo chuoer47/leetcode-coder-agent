@@ -19,7 +19,7 @@ def test_load_prompt_from_custom_config(tmp_path: Path) -> None:
         "default_profile": "default",
         "profiles": {
             "default": {
-                "state_analyze_system": "templates/analyze.md",
+                "react_loop_system": "templates/analyze.md",
             }
         },
     }
@@ -27,7 +27,7 @@ def test_load_prompt_from_custom_config(tmp_path: Path) -> None:
     config_path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
 
     reload_prompts()
-    assert load_prompt("state_analyze_system", config_path=str(config_path)) == "analyze prompt"
+    assert load_prompt("react_loop_system", config_path=str(config_path)) == "analyze prompt"
 
 
 def test_load_prompt_missing_key_raises(tmp_path: Path) -> None:
@@ -41,4 +41,4 @@ def test_load_prompt_missing_key_raises(tmp_path: Path) -> None:
 
     reload_prompts()
     with pytest.raises(PromptError):
-        load_prompt("state_analyze_system", config_path=str(config_path))
+        load_prompt("react_loop_system", config_path=str(config_path))

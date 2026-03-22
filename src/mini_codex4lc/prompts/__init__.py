@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from ..constants import SCHEMA_VERSION
-from ..model import ReactTraceEntry, SingleAgentPolicy, StateName
+from ..model import ReactTraceEntry, SingleAgentPolicy
 from .loader import load_prompt, reload_prompts
 
 
@@ -29,7 +29,7 @@ def _with_schema(payload: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def build_state_react_user_prompt(
+def build_react_loop_user_prompt(
     *,
     problem: dict[str, Any],
     retrieved_memories: list[dict[str, Any]],
@@ -38,35 +38,27 @@ def build_state_react_user_prompt(
     policy: SingleAgentPolicy,
     available_tools: list[dict[str, Any]],
     working_state: dict[str, Any],
-    state_name: StateName,
-    state_goal: str,
-    state_exit_criteria: str,
-    transition_options: list[StateName],
-    state_metrics: dict[str, Any],
+    loop_metrics: dict[str, Any],
 ) -> str:
     payload = _with_schema(
         {
-            "task": "state_react_step",
+            "task": "react_loop_step",
             "turn_index": turn_index,
-            "state": {
-                "name": state_name,
-                "goal": state_goal,
-                "exit_criteria": state_exit_criteria,
-                "allowed_tools": available_tools,
-                "transition_options": transition_options,
-            },
             "policy": {
                 "max_steps": policy.max_steps,
-                "state_max_turns": policy.state_max_turns,
                 "max_tool_errors": policy.max_tool_errors,
                 "observation_window": policy.observation_window,
                 "duel_top_k": policy.duel_top_k,
                 "duel_max_cases": policy.duel_max_cases,
+                "enable_duel": policy.enable_duel,
+                "enable_memory_retrieval": policy.enable_memory_retrieval,
+                "memory_top_k": policy.memory_top_k,
             },
             "problem": _problem_payload(problem),
             "retrieved_memories": retrieved_memories,
-            "state_metrics": state_metrics,
+            "available_tools": available_tools,
             "working_state": working_state,
+            "loop_metrics": loop_metrics,
             "trace_tail": [item.to_dict() for item in trace_tail],
         }
     )
@@ -74,7 +66,8 @@ def build_state_react_user_prompt(
 
 
 __all__ = [
-    "build_state_react_user_prompt",
+    "build_react_loop_user_prompt",
     "load_prompt",
     "reload_prompts",
 ]
+
