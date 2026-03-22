@@ -1920,3 +1920,66 @@
 - 报告目录：
   - `data/leetcode_benchmark/reports/baseline_rerun_truncated_20260321_224124/`
   - 额外索引：`baseline_rerun_note.json`
+
+## 2026-03-23（v2：workspace 工具流收敛 + 单题真实提交验证）
+
+### 本次目标
+
+- 将 `mini_codex4lc` 的 ReAct 运行链路完全切换到 `workspace_*` 工具族。
+- 引入 run 级 workspace 审计约束（`observations/` 与 `patches/`）。
+- 跑通真实题目 `count-commas-in-range`，完成本地+线上提交验证。
+
+### 代码与协议改造
+
+1. `mini_codex4lc` runner 对齐 workspace 工具
+- 允许工具切换到：`workspace_write_* / workspace_read_* / workspace_apply_unified_diff / workspace_run_solution_tests / workspace_generate_duel_dataset / workspace_run_duel`。
+- 增加 legacy 工具名映射（`run_solution_tests/generate_duel_dataset/run_duel` -> `workspace_*`），兼容历史模型输出。
+- `final_answer` 支持不带 `final_code`：若 `workspace/solution.py` 已存在，则直接 final-check。
+- 修复 `final_answer_rejected` 分支变量引用错误（`final_check` 未定义）。
+
+2. 工具目录去重修复
+- 修复了 `available_tools` 在 legacy 映射后出现重复项的问题。
+- 规则：按 canonical tool name 去重，优先保留非 legacy 映射的 workspace 条目。
+
+3. Prompt 与测试
+- 重写 `react_loop_system.md`，明确 workspace-first 流程与 unified diff 约束。
+- 更新 `tests/mini_codex4lc/test_runner.py`、`tests/mini_codex4lc/test_protocol.py`。
+- 新增去重回归测试：保证 `workspace_run_solution_tests / workspace_generate_duel_dataset / workspace_run_duel` 在 prompt 中仅出现一次。
+
+### 文档更新
+
+- `docs/execution/workspace_tools_contract.md`（新增）
+- `docs/execution/README.md`
+- `docs/mini_codex4lc/runtime_contract.md`
+- `docs/mini_codex4lc/prompt_contract.md`
+
+### 测试结果
+
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc`
+  - `21 passed`
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor tests/execution/workspace_tools`
+  - `38 passed`
+
+### 真实运行与提交（Ollama）
+
+1. 运行命令
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run-online \
+  --problem data/test/count-commas-in-range.json \
+  --env-file .env.mini_codex4lc \
+  --backend openai \
+  --model qwen3-coder-next:latest \
+  --debug
+```
+
+2. 结果
+- run_id: `20260323_011847_061007_count-commas-in-range`
+- 本地样例：`2/2`
+- 在线提交：`Accepted`
+- submission_id: `710744445`
+- 输出目录：
+  - `outputs/mini_codex4lc/count-commas-in-range/20260323_011847_061007_count-commas-in-range`
+
+3. 产物
+- 该目录已新增复盘：`RETROSPECTIVE.md`
