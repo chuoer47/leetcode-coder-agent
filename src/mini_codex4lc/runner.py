@@ -8,6 +8,7 @@ from typing import Any
 from activity_log import NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
 from leetcode_multi_agent.llm import BaseLLMBackend
 from leetcode_multi_agent.model import Problem, RunResult
+from execution.workspace_tools.layout import RunWorkspace
 
 from .backend import build_backend
 from .errors import MiniCodexError, ProtocolParseError
@@ -16,12 +17,24 @@ from .model import MiniCodexSettings, ReactTraceEntry, SingleAgentPolicy, Single
 from .react_loop_agent import ReActLoopAgent
 
 _ALLOWED_TOOL_NAMES = {
-    "run_solution_tests",
+    "workspace_write_solution",
+    "workspace_write_oracle",
+    "workspace_write_gen_cases",
+    "workspace_read_solution",
+    "workspace_read_oracle",
+    "workspace_read_gen_cases",
+    "workspace_apply_unified_diff",
+    "workspace_run_solution_tests",
+    "workspace_generate_duel_dataset",
+    "workspace_run_duel",
     "retrieve_memories",
-    "generate_duel_cases",
-    "generate_duel_dataset",
-    "run_duel",
     "template_retrieve",
+}
+
+_LEGACY_TOOL_NAME_MAP = {
+    "run_solution_tests": "workspace_run_solution_tests",
+    "generate_duel_dataset": "workspace_generate_duel_dataset",
+    "run_duel": "workspace_run_duel",
 }
 
 
@@ -72,8 +85,8 @@ class MiniCodexRunner:
         if "." in name:
             left, right = name.split(".", 1)
             if left.strip().lower() in {"builtin", "mcp", "special"}:
-                return right.strip()
-        return name
+                name = right.strip()
+        return _LEGACY_TOOL_NAME_MAP.get(name, name)
 
     @staticmethod
     def _preview(value: Any, max_chars: int) -> str:
@@ -115,9 +128,10 @@ class MiniCodexRunner:
     def _allowed_tool_names(self) -> set[str]:
         allowed = set(_ALLOWED_TOOL_NAMES)
         if not bool(self.policy.enable_duel):
-            allowed.discard("generate_duel_cases")
-            allowed.discard("generate_duel_dataset")
-            allowed.discard("run_duel")
+            allowed.discard("workspace_write_oracle")
+            allowed.discard("workspace_read_oracle")
+            allowed.discard("workspace_generate_duel_dataset")
+            allowed.discard("workspace_run_duel")
         if not bool(self.policy.enable_memory_retrieval):
             allowed.discard("retrieve_memories")
         return allowed
@@ -134,56 +148,46 @@ class MiniCodexRunner:
         base_name = self._canonical_tool_name(tool_name)
         payload = dict(arguments)
 
-        if base_name == "run_solution_tests":
-            code = str(payload.get("code", "") or working_state.get("candidate_code", ""))
-            if not code.strip():
-                raise MiniCodexError("run_solution_tests 缺少 code 且当前没有 candidate_code")
-            payload["code"] = code
-            payload.setdefault("function_name", problem.function_name)
-            payload.setdefault("tests", [item.to_dict() for item in problem.tests])
+        if base_name in {"workspace_write_solution", "workspace_write_oracle", "workspace_write_gen_cases"}:
+            # content 由模型提供，runner 不做注入。
             payload.setdefault("timeout_seconds", float(self.settings.timeout_seconds))
             return payload
 
-        if base_name == "retrieve_memories":
-            payload.setdefault("query_text", self._build_memory_query(problem))
-            payload.setdefault("top_k", int(self.policy.memory_top_k))
+        if base_name in {"workspace_read_solution", "workspace_read_oracle", "workspace_read_gen_cases"}:
+            payload.setdefault("start_line", 1)
+            payload.setdefault("end_line", 0)
+            payload.setdefault("max_chars", int(self.policy.observation_preview_chars))
+            payload.setdefault("timeout_seconds", float(self.settings.timeout_seconds))
             return payload
 
-        if base_name == "generate_duel_cases":
-            payload.setdefault("base_tests", [item.to_dict() for item in problem.tests])
-            payload.setdefault("max_cases", int(self.policy.duel_max_cases))
-            payload.setdefault("mutations_per_case", 2)
-            payload.setdefault("seed", int(self.settings.generated_test_seed))
+        if base_name == "workspace_apply_unified_diff":
+            # patch_text 由模型提供。
+            payload.setdefault("timeout_seconds", float(self.settings.timeout_seconds))
             return payload
 
-        if base_name == "generate_duel_dataset":
-            duel_output = output_dir / "duel" / "duel_dataset.json"
+        if base_name == "workspace_run_solution_tests":
+            payload.setdefault("timeout_seconds", float(self.settings.timeout_seconds))
+            return payload
+
+        if base_name == "workspace_generate_duel_dataset":
+            # base_tests 默认从题目 tests 注入（仅 input 字段），用于生成对拍输入集。
             payload.setdefault("base_tests", [item.to_dict() for item in problem.tests])
             payload.setdefault("max_cases", int(self.policy.duel_max_cases))
             payload.setdefault("mutations_per_case", 2)
             payload.setdefault("max_small_cases", min(64, int(self.policy.duel_max_cases)))
             payload.setdefault("max_extreme_cases", 12)
             payload.setdefault("seed", int(self.settings.generated_test_seed))
-            payload.setdefault("output_path", str(duel_output))
+            payload.setdefault("timeout_seconds", float(self.settings.generated_test_timeout_seconds))
             return payload
 
-        if base_name == "run_duel":
-            candidate_code = str(payload.get("candidate_code", "") or working_state.get("candidate_code", ""))
-            oracle_code = str(payload.get("oracle_code", "") or working_state.get("oracle_code", ""))
-            if not candidate_code.strip():
-                raise MiniCodexError("run_duel 缺少 candidate_code")
-            if not oracle_code.strip():
-                raise MiniCodexError("run_duel 缺少 oracle_code")
-
-            duel_cases = payload.get("cases", working_state.get("duel_cases", []))
-            if not isinstance(duel_cases, list) or not duel_cases:
-                duel_cases = [{"input": item.input} for item in problem.tests]
-            payload["candidate_code"] = candidate_code
-            payload["oracle_code"] = oracle_code
-            payload.setdefault("function_name", problem.function_name)
-            payload["cases"] = duel_cases
+        if base_name == "workspace_run_duel":
             payload.setdefault("top_k", int(self.policy.duel_top_k))
             payload.setdefault("timeout_seconds", float(self.settings.generated_test_timeout_seconds))
+            return payload
+
+        if base_name == "retrieve_memories":
+            payload.setdefault("query_text", self._build_memory_query(problem))
+            payload.setdefault("top_k", int(self.policy.memory_top_k))
             return payload
 
         if base_name == "template_retrieve":
@@ -208,20 +212,36 @@ class MiniCodexRunner:
         base_name = self._canonical_tool_name(tool_name)
         max_chars = self.policy.observation_preview_chars
 
-        if base_name == "run_solution_tests" and isinstance(output, dict):
+        if base_name == "workspace_run_solution_tests" and isinstance(output, dict):
             return self._preview(self._compact_run_result(output), max_chars=max_chars)
 
-        if base_name == "generate_duel_cases" and isinstance(output, dict):
+        if base_name in {"workspace_write_solution", "workspace_write_oracle", "workspace_write_gen_cases"} and isinstance(output, dict):
             summary = {
-                "generated_count": output.get("generated_count"),
-                "source_count": output.get("source_count"),
-                "seed": output.get("seed"),
-                "truncated": output.get("truncated"),
-                "strategy": output.get("strategy"),
+                "filename": output.get("filename"),
+                "bytes_written": output.get("bytes_written"),
             }
             return self._preview(summary, max_chars=max_chars)
 
-        if base_name == "generate_duel_dataset" and isinstance(output, dict):
+        if base_name in {"workspace_read_solution", "workspace_read_oracle", "workspace_read_gen_cases"} and isinstance(output, dict):
+            summary = {
+                "filename": output.get("filename"),
+                "line_start": output.get("line_start"),
+                "line_end": output.get("line_end"),
+                "total_lines": output.get("total_lines"),
+                "truncated": output.get("truncated"),
+                "content_preview": str(output.get("content", ""))[:800],
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "workspace_apply_unified_diff" and isinstance(output, dict):
+            summary = {
+                "applied": output.get("applied"),
+                "changed_files": output.get("changed_files", []),
+                "stats": output.get("stats", {}),
+            }
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "workspace_generate_duel_dataset" and isinstance(output, dict):
             summary = {
                 "generated_count": output.get("generated_count"),
                 "source_count": output.get("source_count"),
@@ -233,7 +253,7 @@ class MiniCodexRunner:
             }
             return self._preview(summary, max_chars=max_chars)
 
-        if base_name == "run_duel" and isinstance(output, dict):
+        if base_name == "workspace_run_duel" and isinstance(output, dict):
             summary = {
                 "total": output.get("total"),
                 "passed": output.get("passed"),
@@ -307,15 +327,21 @@ class MiniCodexRunner:
 
     def _prompt_working_state(self, working_state: dict[str, Any]) -> dict[str, Any]:
         return {
-            "candidate_code": str(working_state.get("candidate_code", "")),
-            "oracle_code": str(working_state.get("oracle_code", "")),
+            "workspace": working_state.get(
+                "workspace",
+                {
+                    "solution_written": False,
+                    "oracle_written": False,
+                    "cases_generated": False,
+                    "patches_applied": 0,
+                },
+            ),
             "approach": str(working_state.get("approach", "")),
             "time_complexity": str(working_state.get("time_complexity", "")),
             "space_complexity": str(working_state.get("space_complexity", "")),
             "base_run": working_state.get("base_run_summary", {}),
             "duel_cases_count": int(working_state.get("duel_cases_count", 0)),
             "duel_case_summary": working_state.get("duel_case_summary", {}),
-            "duel_case_preview": working_state.get("duel_case_preview", []),
             "duel_dataset_path": str(working_state.get("duel_dataset_path", "")),
             "duel_run": working_state.get("duel_run_summary", {}),
             "template_retrieval": {
@@ -326,14 +352,6 @@ class MiniCodexRunner:
         }
 
     def _apply_decision_state_updates(self, working_state: dict[str, Any], decision) -> None:
-        if decision.candidate_code.strip():
-            candidate_code = decision.candidate_code
-            prev_code = str(working_state.get("candidate_code", ""))
-            if candidate_code != prev_code:
-                working_state["candidate_code"] = candidate_code
-                working_state["candidate_revision"] = int(working_state.get("candidate_revision", 0)) + 1
-        if decision.oracle_code.strip():
-            working_state["oracle_code"] = decision.oracle_code
         if decision.approach.strip():
             working_state["approach"] = decision.approach
         if decision.time_complexity.strip():
@@ -346,39 +364,35 @@ class MiniCodexRunner:
         if not isinstance(output, dict):
             return
 
-        if base_name == "run_solution_tests":
+        if base_name == "workspace_write_solution":
+            ws = dict(working_state.get("workspace", {}))
+            ws["solution_written"] = True
+            working_state["workspace"] = ws
+            return
+
+        if base_name == "workspace_write_oracle":
+            ws = dict(working_state.get("workspace", {}))
+            ws["oracle_written"] = True
+            working_state["workspace"] = ws
+            return
+
+        if base_name == "workspace_apply_unified_diff":
+            ws = dict(working_state.get("workspace", {}))
+            ws["patches_applied"] = int(ws.get("patches_applied", 0)) + 1
+            working_state["workspace"] = ws
+            return
+
+        if base_name == "workspace_run_solution_tests":
             working_state["base_run"] = output
             working_state["base_run_summary"] = self._compact_run_result(output)
-            working_state["base_run_candidate_revision"] = int(working_state.get("candidate_revision", 0))
             return
 
-        if base_name == "generate_duel_cases":
+        if base_name == "workspace_generate_duel_dataset":
             cases = output.get("cases", [])
             if isinstance(cases, list):
-                working_state["duel_cases"] = cases
                 working_state["duel_cases_count"] = len(cases)
             else:
-                working_state["duel_cases"] = []
                 working_state["duel_cases_count"] = 0
-            working_state["duel_case_summary"] = {
-                "generated_count": output.get("generated_count"),
-                "source_count": output.get("source_count"),
-                "seed": output.get("seed"),
-                "truncated": output.get("truncated"),
-                "strategy": output.get("strategy"),
-            }
-            return
-
-        if base_name == "generate_duel_dataset":
-            cases = output.get("cases", [])
-            if isinstance(cases, list):
-                working_state["duel_cases"] = cases
-                working_state["duel_cases_count"] = len(cases)
-                working_state["duel_case_preview"] = cases[:3]
-            else:
-                working_state["duel_cases"] = []
-                working_state["duel_cases_count"] = 0
-                working_state["duel_case_preview"] = []
             working_state["duel_dataset_path"] = str(output.get("artifact_path", "") or "")
             working_state["duel_case_summary"] = {
                 "generated_count": output.get("generated_count"),
@@ -389,9 +403,12 @@ class MiniCodexRunner:
                 "categories": output.get("categories", {}),
                 "artifact_path": output.get("artifact_path", ""),
             }
+            ws = dict(working_state.get("workspace", {}))
+            ws["cases_generated"] = True
+            working_state["workspace"] = ws
             return
 
-        if base_name == "run_duel":
+        if base_name == "workspace_run_duel":
             working_state["duel_run"] = output
             working_state["duel_run_summary"] = self._compact_duel_result(output)
             return
@@ -458,11 +475,45 @@ class MiniCodexRunner:
             "    raise NotImplementedError('mini_codex4lc 未产出可执行代码')\n"
         )
 
+    @staticmethod
+    def _workspace_solution_path(output_dir: Path) -> Path:
+        return output_dir / "workspace" / "solution.py"
+
+    def _read_workspace_solution(self, output_dir: Path) -> str:
+        path = self._workspace_solution_path(output_dir)
+        if not path.exists() or not path.is_file():
+            return ""
+        try:
+            return path.read_text(encoding="utf-8")
+        except Exception:
+            return ""
+
+    def _maybe_set_gateway_runtime_context(self, *, run_id: str, output_dir: Path, problem: Problem) -> None:
+        # 兼容：测试桩 gateway 可能不具备 runtime_context。真实 ToolGateway 一定有。
+        ctx = getattr(self.gateway, "runtime_context", None)
+        if ctx is None:
+            return
+        try:
+            ctx.run_id = run_id
+            metadata = getattr(ctx, "metadata", None)
+            if isinstance(metadata, dict):
+                metadata["run_root"] = str(output_dir)
+                metadata["problem_function_name"] = problem.function_name
+                metadata["problem_tests"] = [item.to_dict() for item in problem.tests]
+                metadata["problem_base_tests"] = [item.to_dict() for item in problem.tests]
+        except Exception:
+            # 不让上下文注入影响主流程（工具会自行校验 run_root 是否存在）。
+            return
+
     def run_problem(self, problem_path: Path) -> SingleRunSummary:
         problem = self.gateway.load_problem(problem_path)
         run_id = self._build_run_id(problem.slug)
         output_dir = self.settings.outputs_dir / problem.slug / run_id
         output_dir.mkdir(parents=True, exist_ok=True)
+        run_workspace = RunWorkspace.from_run_root(output_dir)
+        run_workspace.ensure_layout()
+
+        self._maybe_set_gateway_runtime_context(run_id=run_id, output_dir=output_dir, problem=problem)
 
         self._run_logger = create_run_event_logger(
             settings=self.settings,
@@ -506,22 +557,22 @@ class MiniCodexRunner:
             problem_payload = problem.to_prompt_payload()
             trace: list[ReactTraceEntry] = []
             working_state: dict[str, Any] = {
-                "candidate_code": "",
-                "candidate_revision": 0,
-                "oracle_code": "",
                 "approach": "",
                 "time_complexity": "",
                 "space_complexity": "",
                 "output_dir": str(output_dir),
-                "duel_cases": [],
+                "workspace": {
+                    "solution_written": False,
+                    "oracle_written": False,
+                    "cases_generated": False,
+                    "patches_applied": 0,
+                },
                 "duel_cases_count": 0,
                 "template_codes": [],
                 "template_count": 0,
                 "template_message": "",
                 "base_run_summary": {},
-                "base_run_candidate_revision": -1,
                 "duel_case_summary": {},
-                "duel_case_preview": [],
                 "duel_dataset_path": "",
                 "duel_run_summary": {},
             }
@@ -592,13 +643,29 @@ class MiniCodexRunner:
                         continue
 
                     try:
+                        normalized_arguments = dict(decision.tool_arguments)
+                        if (
+                            base_tool_name == "workspace_write_solution"
+                            and not str(normalized_arguments.get("content", "")).strip()
+                            and decision.candidate_code.strip()
+                        ):
+                            normalized_arguments["content"] = decision.candidate_code
+                        if (
+                            base_tool_name == "workspace_write_oracle"
+                            and not str(normalized_arguments.get("content", "")).strip()
+                            and decision.oracle_code.strip()
+                        ):
+                            normalized_arguments["content"] = decision.oracle_code
+
                         call_args = self._normalize_tool_arguments(
-                            tool_name=decision.tool_name,
-                            arguments=decision.tool_arguments,
+                            tool_name=base_tool_name,
+                            arguments=normalized_arguments,
                             problem=problem,
                             working_state=working_state,
                             output_dir=output_dir,
                         )
+                        call_args.setdefault("__audit_step__", turn_index)
+                        call_args.setdefault("__call_id__", f"react-{turn_index}")
                     except Exception as exc:
                         tool_errors += 1
                         trace.append(
@@ -618,21 +685,21 @@ class MiniCodexRunner:
                         continue
 
                     result = self.gateway.call(
-                        tool_name=decision.tool_name,
+                        tool_name=base_tool_name,
                         arguments=call_args,
                         call_id=f"react-{turn_index}",
                     )
                     tool_calls += 1
 
                     if result.success:
-                        self._on_tool_success(decision.tool_name, result.output, working_state)
+                        self._on_tool_success(base_tool_name, result.output, working_state)
                         trace.append(
                             ReactTraceEntry(
                                 turn_index=turn_index,
                                 action_type="tool_call",
-                                tool_name=decision.tool_name,
+                                tool_name=base_tool_name,
                                 thought=decision.thought,
-                                observation_summary=self._summarize_tool_output(decision.tool_name, result.output),
+                                observation_summary=self._summarize_tool_output(base_tool_name, result.output),
                                 status="ok",
                                 metadata={
                                     "attempts": result.attempts,
@@ -649,7 +716,7 @@ class MiniCodexRunner:
                             ReactTraceEntry(
                                 turn_index=turn_index,
                                 action_type="tool_call",
-                                tool_name=decision.tool_name,
+                                tool_name=base_tool_name,
                                 thought=decision.thought,
                                 observation_summary=f"{err_type}: {err_msg}",
                                 status="error",
@@ -662,7 +729,20 @@ class MiniCodexRunner:
                     continue
 
                 if decision.action_type == "final_answer":
-                    final_code = decision.final_code
+                    if decision.final_code.strip():
+                        # 兼容：允许模型在 final_answer 直接给出 final_code。
+                        # 这里直接写入 workspace/solution.py，避免本轮引入多次工具调用导致审计 step 冲突。
+                        ws_path = self._workspace_solution_path(output_dir)
+                        ws_path.parent.mkdir(parents=True, exist_ok=True)
+                        ws_path.write_text(decision.final_code, encoding="utf-8")
+                        try:
+                            ws_path.chmod(0o644)
+                        except Exception:
+                            pass
+                        ws_state = dict(working_state.get("workspace", {}))
+                        ws_state["solution_written"] = True
+                        working_state["workspace"] = ws_state
+
                     trace.append(
                         ReactTraceEntry(
                             turn_index=turn_index,
@@ -675,19 +755,45 @@ class MiniCodexRunner:
                         )
                     )
 
-                    # 最薄完成性判断：final_code 必须通过本地样例，否则继续循环让模型修复。
-                    final_check = self.gateway.run_solution(
-                        code=final_code,
-                        function_name=problem.function_name,
-                        tests=problem.tests,
-                        timeout_seconds=float(self.settings.timeout_seconds),
+                    # 最薄完成性判断：workspace/solution.py 必须通过本地样例，否则继续循环让模型修复。
+                    final_check_result = self.gateway.call(
+                        tool_name="workspace_run_solution_tests",
+                        arguments={
+                            "timeout_seconds": float(self.settings.timeout_seconds),
+                            "__audit_step__": turn_index,
+                            "__call_id__": f"react-{turn_index}-final-check",
+                        },
+                        call_id=f"react-{turn_index}-final-check",
                     )
-                    if final_check.all_passed:
+                    tool_calls += 1
+                    if final_check_result.success and isinstance(final_check_result.output, dict):
+                        self._on_tool_success("workspace_run_solution_tests", final_check_result.output, working_state)
+                    if (
+                        final_check_result.success
+                        and isinstance(final_check_result.output, dict)
+                        and bool(final_check_result.output.get("all_passed", False))
+                    ):
+                        final_code = self._read_workspace_solution(output_dir)
                         stopped_reason = "final_answer"
                         break
 
                     tool_errors += 1
-                    failed_payload = final_check.to_dict()
+                    if final_check_result.success and isinstance(final_check_result.output, dict):
+                        failed_payload = final_check_result.output
+                    else:
+                        err_type = final_check_result.error.error_type if final_check_result.error else "ToolInvocationError"
+                        err_msg = final_check_result.error.message if final_check_result.error else "workspace_run_solution_tests 失败"
+                        failed_payload = {
+                            "total": len(problem.tests),
+                            "passed_count": 0,
+                            "failed_count": len(problem.tests),
+                            "pass_ratio": 0.0,
+                            "elapsed_ms": 0.0,
+                            "runtime_error_type": err_type,
+                            "runtime_error": err_msg,
+                            "results": [],
+                            "all_passed": False,
+                        }
                     working_state["base_run"] = failed_payload
                     working_state["base_run_summary"] = self._compact_run_result(failed_payload)
                     trace.append(
@@ -697,7 +803,7 @@ class MiniCodexRunner:
                             tool_name="",
                             thought="本地样例未通过，继续修复。",
                             observation_summary=self._preview(
-                                self._compact_run_result(final_check.to_dict()),
+                                self._compact_run_result(failed_payload),
                                 max_chars=self.policy.observation_preview_chars,
                             ),
                             status="error",
@@ -710,10 +816,10 @@ class MiniCodexRunner:
                     continue
 
             if not final_code.strip():
-                final_code = str(working_state.get("candidate_code", ""))
+                final_code = self._read_workspace_solution(output_dir)
                 if final_code.strip():
                     if stopped_reason == "max_steps_reached":
-                        stopped_reason = "fallback_candidate_code"
+                        stopped_reason = "fallback_workspace_solution"
                 else:
                     final_code = self._placeholder_code(problem.function_name)
                     stopped_reason = "fallback_placeholder_code"

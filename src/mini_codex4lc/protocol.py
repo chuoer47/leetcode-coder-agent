@@ -105,11 +105,8 @@ def parse_action_response(payload: dict[str, Any]) -> ActionDecision:
         )
 
     final_code = _normalize_code_text(payload.get("final_code", ""))
-    if not final_code.strip():
-        if candidate_code.strip():
-            final_code = candidate_code
-        else:
-            raise ProtocolParseError("final_answer 缺少 final_code")
+    if not final_code.strip() and candidate_code.strip():
+        final_code = candidate_code
 
     return ActionDecision(
         action_type="final_answer",

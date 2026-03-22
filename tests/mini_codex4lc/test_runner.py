@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,7 @@ from leetcode_multi_agent.model import (
 )
 from mini_codex4lc.model import MiniCodexSettings, SingleAgentPolicy
 from mini_codex4lc.runner import MiniCodexRunner
-from tool_executor.model import ToolCallResult, ToolError
+from tool_executor.model import ToolCallResult, ToolError, ToolRuntimeContext
 
 
 class _FakeMemory:
@@ -48,6 +49,7 @@ class _FakeGateway:
         self.problem = problem
         self.fail_run_tests = fail_run_tests
         self.called_tools: list[str] = []
+        self.runtime_context = ToolRuntimeContext(metadata={})
 
     def set_event_logger(self, _event_logger) -> None:
         return None
@@ -63,24 +65,81 @@ class _FakeGateway:
 
     def list_available_tools(self) -> list[dict[str, Any]]:
         return [
-            {"name": "run_solution_tests", "description": "run tests", "readonly": False},
+            {"name": "workspace_write_solution", "description": "write solution", "readonly": False},
+            {"name": "workspace_write_oracle", "description": "write oracle", "readonly": False},
+            {"name": "workspace_write_gen_cases", "description": "write generator", "readonly": False},
+            {"name": "workspace_read_solution", "description": "read solution", "readonly": True},
+            {"name": "workspace_apply_unified_diff", "description": "apply diff", "readonly": False},
+            {"name": "workspace_run_solution_tests", "description": "run tests", "readonly": False},
+            {"name": "workspace_generate_duel_dataset", "description": "duel dataset", "readonly": False},
+            {"name": "workspace_run_duel", "description": "duel run", "readonly": False},
             {"name": "retrieve_memories", "description": "memory", "readonly": True},
             {"name": "template_retrieve", "description": "template scout", "readonly": True},
-            {"name": "generate_duel_dataset", "description": "duel dataset", "readonly": False},
-            {"name": "run_duel", "description": "duel run", "readonly": False},
             {"name": "submit_solution", "description": "not allowed", "readonly": False},
         ]
 
+    def _workspace_root(self) -> Path | None:
+        run_root = str(self.runtime_context.metadata.get("run_root", "")).strip()
+        if not run_root:
+            return None
+        path = Path(run_root) / "workspace"
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def _write_workspace_file(self, filename: str, content: str) -> None:
+        ws = self._workspace_root()
+        if ws is None:
+            return
+        (ws / filename).write_text(content, encoding="utf-8")
+
     def call(self, tool_name: str, arguments: dict[str, Any] | None = None, call_id: str = "") -> ToolCallResult:
         arguments = arguments or {}
-        _ = call_id
         self.called_tools.append(tool_name)
 
-        if tool_name == "run_solution_tests":
+        if tool_name == "workspace_write_solution":
+            content = str(arguments.get("content", ""))
+            self._write_workspace_file("solution.py", content)
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id=call_id or "react-1",
+                success=True,
+                attempts=1,
+                output={"filename": "solution.py", "bytes_written": len(content.encode("utf-8"))},
+                routed_source="builtin",
+                sandbox="process",
+            )
+
+        if tool_name == "workspace_write_oracle":
+            content = str(arguments.get("content", ""))
+            self._write_workspace_file("oracle.py", content)
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id=call_id or "react-1",
+                success=True,
+                attempts=1,
+                output={"filename": "oracle.py", "bytes_written": len(content.encode("utf-8"))},
+                routed_source="builtin",
+                sandbox="process",
+            )
+
+        if tool_name == "workspace_write_gen_cases":
+            content = str(arguments.get("content", ""))
+            self._write_workspace_file("gen_cases.py", content)
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id=call_id or "react-1",
+                success=True,
+                attempts=1,
+                output={"filename": "gen_cases.py", "bytes_written": len(content.encode("utf-8"))},
+                routed_source="builtin",
+                sandbox="process",
+            )
+
+        if tool_name == "workspace_run_solution_tests":
             if self.fail_run_tests:
                 return ToolCallResult(
                     tool_name=tool_name,
-                    call_id="react-1",
+                    call_id=call_id or "react-1",
                     success=False,
                     attempts=1,
                     error=ToolError(error_type="RuntimeError", message="tool failed", retryable=False),
@@ -89,7 +148,7 @@ class _FakeGateway:
                 )
             return ToolCallResult(
                 tool_name=tool_name,
-                call_id="react-1",
+                call_id=call_id or "react-1",
                 success=True,
                 attempts=1,
                 output={
@@ -111,7 +170,7 @@ class _FakeGateway:
             _ = str(arguments.get("query", ""))
             return ToolCallResult(
                 tool_name=tool_name,
-                call_id="react-1",
+                call_id=call_id or "react-1",
                 success=True,
                 attempts=1,
                 output={
@@ -124,14 +183,16 @@ class _FakeGateway:
                 sandbox="process",
             )
 
-        if tool_name == "generate_duel_dataset":
+        if tool_name == "workspace_generate_duel_dataset":
+            cases = [{"x": 1}, {"x": 2}, {"x": 3}]
+            self._write_workspace_file("cases.json", json.dumps(cases, ensure_ascii=False, indent=2))
             return ToolCallResult(
                 tool_name=tool_name,
-                call_id="react-1",
+                call_id=call_id or "react-1",
                 success=True,
                 attempts=1,
                 output={
-                    "cases": [{"x": 1}, {"x": 2}, {"x": 3}],
+                    "cases": cases,
                     "seed": 42,
                     "source_count": 1,
                     "generated_count": 3,
@@ -145,10 +206,10 @@ class _FakeGateway:
                 sandbox="process",
             )
 
-        if tool_name == "run_duel":
+        if tool_name == "workspace_run_duel":
             return ToolCallResult(
                 tool_name=tool_name,
-                call_id="react-1",
+                call_id=call_id or "react-1",
                 success=True,
                 attempts=1,
                 output={
@@ -169,7 +230,7 @@ class _FakeGateway:
 
         return ToolCallResult(
             tool_name=tool_name,
-            call_id="react-1",
+            call_id=call_id or "react-1",
             success=False,
             attempts=1,
             error=ToolError(error_type="RuntimeError", message="tool failed", retryable=False),
@@ -200,25 +261,32 @@ class _FakeGateway:
 class _FakeGatewayFinalCheckFailsOnce(_FakeGateway):
     def __init__(self, problem: Problem):
         super().__init__(problem=problem, fail_run_tests=False)
-        self._run_count = 0
+        self._final_check_calls = 0
 
-    def run_solution(self, code: str, function_name: str, tests: list[Case], timeout_seconds: float) -> RunResult:
-        self._run_count += 1
-        if self._run_count == 1:
-            return RunResult(
-                results=[
-                    CaseResult(
-                        index=0,
-                        passed=False,
-                        input={"nums": [2, 7], "target": 9},
-                        expected=[0, 1],
-                        actual=[],
-                        error="",
-                    )
-                ],
-                elapsed_ms=0.6,
-            )
-        return super().run_solution(code=code, function_name=function_name, tests=tests, timeout_seconds=timeout_seconds)
+    def call(self, tool_name: str, arguments: dict[str, Any] | None = None, call_id: str = "") -> ToolCallResult:
+        if tool_name == "workspace_run_solution_tests":
+            self._final_check_calls += 1
+            if self._final_check_calls == 1:
+                return ToolCallResult(
+                    tool_name=tool_name,
+                    call_id=call_id or "react-1",
+                    success=True,
+                    attempts=1,
+                    output={
+                        "total": 1,
+                        "passed_count": 0,
+                        "failed_count": 1,
+                        "pass_ratio": 0.0,
+                        "elapsed_ms": 0.6,
+                        "runtime_error_type": "",
+                        "runtime_error": "",
+                        "results": [{"index": 0, "passed": False, "actual": [], "expected": [0, 1]}],
+                        "all_passed": False,
+                    },
+                    routed_source="builtin",
+                    sandbox="process",
+                )
+        return super().call(tool_name=tool_name, arguments=arguments, call_id=call_id)
 
 
 def _settings(tmp_path: Path) -> MiniCodexSettings:
@@ -261,11 +329,11 @@ def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
             {
                 "schema_version": "v2",
                 "action_type": "tool_call",
-                "thought": "写代码并跑基础测试。",
-                "tool_name": "run_solution_tests",
-                "tool_arguments": {},
-                "candidate_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
-                "oracle_code": "def two_sum(nums, target):\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n    return []\n",
+                "thought": "写入候选代码。",
+                "tool_name": "workspace_write_solution",
+                "tool_arguments": {
+                    "content": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n"
+                },
                 "approach": "哈希表",
                 "time_complexity": "O(n)",
                 "space_complexity": "O(n)",
@@ -274,7 +342,6 @@ def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
                 "schema_version": "v2",
                 "action_type": "final_answer",
                 "thought": "基础样例通过，结束。",
-                "final_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
             },
         ]
     )
@@ -301,16 +368,15 @@ def test_runner_happy_path_writes_artifacts(tmp_path: Path) -> None:
     assert not (output_dir / "state_machine.json").exists()
 
 
-def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> None:
+def test_runner_fallback_workspace_solution_when_no_final_answer(tmp_path: Path) -> None:
     backend = _FakeBackend(
         responses=[
             {
                 "schema_version": "v2",
                 "action_type": "tool_call",
-                "thought": "写代码并跑基础测试。",
-                "tool_name": "run_solution_tests",
-                "tool_arguments": {},
-                "candidate_code": "def two_sum(nums, target):\n    return []\n",
+                "thought": "先写入候选代码。",
+                "tool_name": "workspace_write_solution",
+                "tool_arguments": {"content": "def two_sum(nums, target):\n    return []\n"},
             }
         ]
     )
@@ -323,7 +389,7 @@ def test_runner_fallback_candidate_code_when_no_final_answer(tmp_path: Path) -> 
     )
     summary = runner.run_problem(Path("dummy.json"))
 
-    assert summary.stopped_reason == "fallback_candidate_code"
+    assert summary.stopped_reason == "fallback_workspace_solution"
     assert summary.tool_calls == 1
 
 
@@ -389,16 +455,16 @@ def test_runner_can_continue_after_final_answer_rejected(tmp_path: Path) -> None
             {
                 "schema_version": "v2",
                 "action_type": "tool_call",
-                "thought": "跑一下基础测试并修复。",
-                "tool_name": "run_solution_tests",
-                "tool_arguments": {},
-                "candidate_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
+                "thought": "修复并写回代码。",
+                "tool_name": "workspace_write_solution",
+                "tool_arguments": {
+                    "content": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n"
+                },
             },
             {
                 "schema_version": "v2",
                 "action_type": "final_answer",
                 "thought": "再次结束。",
-                "final_code": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n",
             },
         ]
     )
@@ -412,4 +478,3 @@ def test_runner_can_continue_after_final_answer_rejected(tmp_path: Path) -> None
     summary = runner.run_problem(Path("dummy.json"))
     assert summary.final_passed is True
     assert summary.stopped_reason == "final_answer"
-
