@@ -31,12 +31,14 @@ class _FakeBackend:
         self.model = model
         self._event_logger = None
         self.metadatas: list[dict[str, Any]] = []
+        self.user_prompts: list[str] = []
 
     def set_event_logger(self, event_logger) -> None:
         self._event_logger = event_logger
 
     def chat_json(self, *args, **kwargs):
         self.metadatas.append(dict(kwargs.get("metadata") or {}))
+        self.user_prompts.append(str(kwargs.get("user_prompt", "")))
         assert self.responses, "no fake response left"
         response = self.responses.pop(0)
         if isinstance(response, Exception):
@@ -65,6 +67,9 @@ class _FakeGateway:
 
     def list_available_tools(self) -> list[dict[str, Any]]:
         return [
+            {"name": "run_solution_tests", "description": "legacy run tests", "readonly": False},
+            {"name": "generate_duel_dataset", "description": "legacy duel dataset", "readonly": False},
+            {"name": "run_duel", "description": "legacy duel run", "readonly": False},
             {"name": "workspace_write_solution", "description": "write solution", "readonly": False},
             {"name": "workspace_write_oracle", "description": "write oracle", "readonly": False},
             {"name": "workspace_write_gen_cases", "description": "write generator", "readonly": False},
@@ -478,3 +483,32 @@ def test_runner_can_continue_after_final_answer_rejected(tmp_path: Path) -> None
     summary = runner.run_problem(Path("dummy.json"))
     assert summary.final_passed is True
     assert summary.stopped_reason == "final_answer"
+
+
+def test_runner_deduplicates_available_tools_by_canonical_name(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "结束",
+                "final_code": "def two_sum(nums, target):\n    return []\n",
+            }
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=2, max_tool_errors=1, enable_duel=True),
+    )
+    _ = runner.run_problem(Path("dummy.json"))
+
+    assert backend.user_prompts
+    payload = json.loads(backend.user_prompts[0])
+    tools = payload.get("available_tools", [])
+    names = [str(item.get("name", "")) for item in tools if isinstance(item, dict)]
+    assert names.count("workspace_run_solution_tests") == 1
+    assert names.count("workspace_generate_duel_dataset") == 1
+    assert names.count("workspace_run_duel") == 1

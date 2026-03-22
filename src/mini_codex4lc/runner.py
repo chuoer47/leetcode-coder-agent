@@ -78,15 +78,20 @@ class MiniCodexRunner:
         return f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}_{slug}"
 
     @staticmethod
-    def _canonical_tool_name(tool_name: str) -> str:
+    def _strip_tool_prefix(tool_name: str) -> str:
         name = tool_name.strip()
         if ":" in name:
-            return name.split(":", 1)[1].strip()
+            name = name.split(":", 1)[1].strip()
         if "." in name:
             left, right = name.split(".", 1)
             if left.strip().lower() in {"builtin", "mcp", "special"}:
                 name = right.strip()
-        return _LEGACY_TOOL_NAME_MAP.get(name, name)
+        return name
+
+    @staticmethod
+    def _canonical_tool_name(tool_name: str) -> str:
+        stripped = MiniCodexRunner._strip_tool_prefix(tool_name)
+        return _LEGACY_TOOL_NAME_MAP.get(stripped, stripped)
 
     @staticmethod
     def _preview(value: Any, max_chars: int) -> str:
@@ -111,19 +116,32 @@ class MiniCodexRunner:
 
     def _allowed_tool_catalog(self) -> list[dict[str, Any]]:
         allowed_tools = self._allowed_tool_names()
-        catalog: list[dict[str, Any]] = []
+        selected: dict[str, dict[str, Any]] = {}
+        selected_exact: dict[str, bool] = {}
         for item in self.gateway.list_available_tools():
-            name = self._canonical_tool_name(str(item.get("name", "")))
-            if name not in allowed_tools:
+            raw_name = str(item.get("name", ""))
+            stripped = self._strip_tool_prefix(raw_name)
+            canonical = _LEGACY_TOOL_NAME_MAP.get(stripped, stripped)
+            if canonical not in allowed_tools:
                 continue
-            catalog.append(
-                {
-                    "name": name,
-                    "description": str(item.get("description", "")).strip(),
-                    "readonly": bool(item.get("readonly", True)),
-                }
-            )
-        return catalog
+
+            # tools.v2.json 同时存在 legacy 与 workspace 工具时，会因为 canonicalize 映射导致重复项。
+            # 这里按 canonical name 去重，并优先保留“未经过 legacy 映射”的条目（通常是 workspace_*）。
+            is_exact = stripped == canonical
+            entry = {
+                "name": canonical,
+                "description": str(item.get("description", "")).strip(),
+                "readonly": bool(item.get("readonly", True)),
+            }
+            if canonical not in selected:
+                selected[canonical] = entry
+                selected_exact[canonical] = is_exact
+                continue
+            if is_exact and not bool(selected_exact.get(canonical, False)):
+                selected[canonical] = entry
+                selected_exact[canonical] = True
+
+        return [selected[name] for name in sorted(selected.keys())]
 
     def _allowed_tool_names(self) -> set[str]:
         allowed = set(_ALLOWED_TOOL_NAMES)
