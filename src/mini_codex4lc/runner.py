@@ -592,7 +592,15 @@ class MiniCodexRunner:
             return ""
         try:
             return path.read_text(encoding="utf-8")
-        except Exception:
+        except Exception as exc:
+            self._log(
+                "workspace.read_solution.warn",
+                level="WARNING",
+                status="warning",
+                path=str(path),
+                error_type=type(exc).__name__,
+                error_msg=str(exc),
+            )
             return ""
 
     def _maybe_set_gateway_runtime_context(self, *, run_id: str, output_dir: Path, problem: Problem) -> None:
@@ -609,8 +617,17 @@ class MiniCodexRunner:
                 metadata["problem_function_name"] = problem.function_name
                 metadata["problem_tests"] = [item.to_dict() for item in problem.tests]
                 metadata["problem_base_tests"] = [item.to_dict() for item in problem.tests]
-        except Exception:
+        except Exception as exc:
             # 不让上下文注入影响主流程（工具会自行校验 run_root 是否存在）。
+            self._log(
+                "gateway.runtime_context.warn",
+                level="WARNING",
+                status="warning",
+                run_id=run_id,
+                slug=problem.slug,
+                error_type=type(exc).__name__,
+                error_msg=str(exc),
+            )
             return
 
     def run_problem(self, problem_path: Path) -> SingleRunSummary:
@@ -847,8 +864,15 @@ class MiniCodexRunner:
                         ws_path.write_text(decision.final_code, encoding="utf-8")
                         try:
                             ws_path.chmod(0o644)
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            self._log(
+                                "workspace.write_solution.warn",
+                                level="WARNING",
+                                status="warning",
+                                path=str(ws_path),
+                                error_type=type(exc).__name__,
+                                error_msg=str(exc),
+                            )
                         ws_state = dict(working_state.get("workspace", {}))
                         ws_state["solution_written"] = True
                         working_state["workspace"] = ws_state
