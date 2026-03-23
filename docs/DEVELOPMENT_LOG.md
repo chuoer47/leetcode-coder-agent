@@ -1983,3 +1983,56 @@
 
 3. 产物
 - 该目录已新增复盘：`RETROSPECTIVE.md`
+
+## 2026-03-23（v2：修复 LeetCode 约束上标解析 + 2-11 场重爬）
+
+### 问题
+
+- 题面约束存在 HTML 上标（如 `10<sup>9</sup>`）时，旧逻辑在去标签后会变成 `109`。
+- 该问题会污染 `constraints` 与 `description`，影响后续解题和评测。
+
+### 修复
+
+1. `src/leetcode_core/sync.py`
+- 在 `_html_to_text` 里新增上标归一化：
+  - `10<sup>9</sup>` -> `10^9`
+  - 异常 HTML（如 `10<sup>5<sup>`）兜底转为 `10^5`
+  - Unicode 上标（如 `10⁶`）转为 `10^6`
+
+2. `tests/leetcode_core/test_sync.py`
+- 新增回归测试 `test_normalize_question_constraints_supports_superscript_html`。
+
+3. `scripts/fetch_recent_contests.py`
+- 新增 `--offset`，支持抓取第 `offset+1` 到 `offset+limit` 场。
+- 新增 `--sync-test-dir` / `--strict-sync`，支持同步到 `data/test` 并校验 slug 一一对应。
+
+### 执行结果
+
+1. 先执行最近 1-10 场抓取时发现轮换
+- 新增 4 题、移出 4 题，和旧 `data/test` 不一致。
+
+2. 按要求重爬第 2-11 场并严格同步
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/fetch_recent_contests.py \
+  --env-file .env.mini_codex4lc \
+  --offset 1 \
+  --limit 10 \
+  --refresh \
+  --sync-test-dir data/test \
+  --strict-sync
+```
+
+- 结果：`rank_range=2-11`，`contests=10`，`unique_problems=40`，`errors=0`
+- 同步结果：`copied_from_manifest=40/40 missing=0 extras=0`
+- manifest 输出：`data/leetcode_multi_agent/leetcode/contests/recent_regular_contests_rank2_to_11.json`
+
+3. 核验
+- `data/test/check-digitorial-permutation.json` 约束已修正为：`1 <= n <= 10^9`
+- 扫描 `data/test` 后未发现该类 `109` 误解析残留。
+
+### 测试
+
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_core/test_sync.py`
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_core/test_sync.py tests/leetcode_core/test_contest_sync.py`
+- 全部通过。

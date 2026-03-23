@@ -32,6 +32,8 @@
   - `signature`
   - `constraints[]`
   - `tests[]`
+- 归一化细节：
+  - 会把题面中的指数上标（如 `10<sup>9</sup>`、`10⁹`）统一转换成 `10^9`，避免误解析成 `109`。
 - 失败：关键字段缺失或示例提取失败。
 
 ### 1.4 `fetch_normalize_and_cache(...) -> LeetCodeCacheResult`
@@ -137,3 +139,13 @@
 - 抓取最近 10 场 regular contest
 - 归一化 40 道题
 - 输出聚合清单到本地缓存目录
+
+常用参数：
+
+- `--offset N`
+  - 跳过最新 `N` 场，再抓取后续 `limit` 场。
+  - 例如 `--offset 1 --limit 10` 表示抓取第 2-11 场。
+- `--sync-test-dir data/test`
+  - 把清单中的归一化结果同步到 `data/test`。
+- `--strict-sync`
+  - 要求清单与 `data/test` 的 slug 集合完全一致，不一致直接报错。
