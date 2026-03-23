@@ -5,6 +5,48 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-23（v2：竞赛级模板库四阶段落地）
+
+### 目标
+
+- 将 `templates/` 从“高频模板集合”扩展为“全面算法竞赛模板库”。
+- 引入 OI Wiki 知识体系卡片，并生成机器可读路由索引。
+- 保持 `template_retrieve` 可直接利用索引命中，未命中再回退到 LLM 探索。
+
+### 阶段完成情况
+
+1. 阶段1（骨架与规范）
+- 新增构建脚本：`scripts/template_library/build_competitive_library.py`
+- 统一模板目录骨架：`core / vendor / knowledge / index / tests`
+- 生成阶段报告：`templates/index/phase_report.json`
+
+2. 阶段2（模板扩充）
+- 同步 PyRival 模板镜像到：`templates/vendor/pyrival/`
+- 同步 ac-library-python 模板镜像到：`templates/vendor/atcoder/`
+- 保留并整合本地模板到：`templates/core/`
+- 当前模板总量：`151`（满足阶段阈值）
+
+3. 阶段3（OI Wiki 体系）
+- 生成 OI Wiki 风格知识卡片：`templates/knowledge/oi_wiki/*.md`
+- 生成路由与映射索引：
+  - `templates/index/template_index.json`
+  - `templates/index/topic_map.json`
+  - `templates/index/routing_rules.json`
+
+4. 阶段4（检索接入与质量）
+- `src/tool_executor/template_scout.py`
+  - 增加索引直取路径：query 命中 routing rules 时直接返回模板代码。
+  - 保留原 LLM + shell 探索回退路径。
+- 新增测试：
+  - `tests/templates/test_template_library.py`
+  - `tests/tool_executor/test_template_scout.py` 补充索引命中用例
+
+### 验证
+
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/template_library/build_competitive_library.py`
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest tests/templates/test_template_library.py tests/tool_executor/test_template_scout.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py tests/mini_codex4lc/test_prompts_loader.py tests/mini_codex4lc/test_runner.py`
+
 ## 2026-03-23（v2：仓库清理，移除过时提示词链路）
 
 ### 本次目标
