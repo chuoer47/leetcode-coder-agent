@@ -5,6 +5,43 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-23（v2：仓库清理，移除过时提示词链路）
+
+### 本次目标
+
+- 清理仓库中的无关运行缓存文件。
+- 移除 `mini_codex4lc` 过时的单文件提示词兼容链路，统一为组件化提示词体系。
+
+### 本次完成
+
+1. 过时提示词链路移除
+- 删除：
+  - `src/mini_codex4lc/prompts/templates/react_loop_system.md`
+- 更新：
+  - `src/mini_codex4lc/prompts/config.json`
+    - 移除 `legacy_single_prompt` profile。
+  - `src/mini_codex4lc/prompts/__init__.py`
+    - 删除 legacy 分支逻辑，统一走组件化 prompt 拼装。
+  - `src/mini_codex4lc/prompts/loader.py`
+    - 清理未再使用的 profile map 导出函数。
+
+2. 测试与文档同步
+- 更新：
+  - `tests/mini_codex4lc/test_prompts_loader.py`
+    - 删除 legacy 兼容用例，改为组件化配置断言。
+  - `docs/mini_codex4lc/prompt_contract.md`
+  - `docs/mini_codex4lc/README.md`
+
+3. 非跟踪运行缓存清理（工作区）
+- 清空 `__pycache__`、`.pytest_cache` 等运行缓存目录（不影响 git 跟踪文件）。
+
+### 验证结果
+
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest tests/mini_codex4lc/test_prompts_loader.py tests/mini_codex4lc/test_runner.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
+- 结果：
+  - `35 passed in 1.02s`
+
 ## 2026-03-23（v2：prompt-tool 解耦 + LeetCode run/submit 工具闭环）
 
 ### 本次目标

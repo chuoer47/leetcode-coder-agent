@@ -4,7 +4,8 @@
 
 - 提示词不硬编码具体工具名；
 - 工具目录由运行时注入；
-- 支持多 profile，便于后续 A/B 实验。
+- 支持多 profile，便于后续 A/B 实验；
+- 不再保留旧版单文件提示词兼容链路。
 
 ## 1. 配置文件与 Profile
 
@@ -12,7 +13,7 @@
 
 - `src/mini_codex4lc/prompts/config.json`
 
-当前 `schema_version` 为 `v2`，支持多个 profile。每个 profile 可使用两种模式。
+当前 `schema_version` 为 `v2`，支持多个 profile，统一采用组件化模式。
 
 ### 1.1 组件化模式（推荐）
 
@@ -30,14 +31,6 @@
 3. Runtime Tool Catalog（自动注入）
 4. `output_contract`（若有）
 5. `examples`（若有）
-
-### 1.2 兼容模式（legacy）
-
-若 profile 仅配置：
-
-- `react_loop_system`
-
-则按旧模式加载该单文件提示词，并在末尾自动追加 Runtime Tool Catalog。
 
 ## 2. A/B 实验入口
 

@@ -13,9 +13,6 @@
       "react_loop_tooling_rules": "templates/system/ab_compact_v1/tooling_rules.md",
       "react_loop_output_contract": "templates/system/common/output_contract.md",
       "react_loop_examples": "templates/system/common/examples.md"
-    },
-    "legacy_single_prompt": {
-      "react_loop_system": "templates/react_loop_system.md"
     }
   }
 }

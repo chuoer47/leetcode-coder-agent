@@ -87,11 +87,5 @@ def load_prompt_optional(
     return load_prompt(prompt_key=prompt_key, profile=profile, config_path=config_path)
 
 
-def load_prompt_profile_map(profile: str | None = None, config_path: str | None = None) -> dict[str, str]:
-    resolved = _resolve_config_path(config_path)
-    _, profile_map = _load_profile_map(str(resolved), profile or "")
-    return dict(profile_map)
-
-
 def reload_prompts() -> None:
     _load_profile_map.cache_clear()

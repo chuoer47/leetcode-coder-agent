@@ -5,7 +5,7 @@ from typing import Any
 
 from ..constants import SCHEMA_VERSION
 from ..model import ReactTraceEntry, SingleAgentPolicy
-from .loader import load_prompt, load_prompt_optional, load_prompt_profile_map, reload_prompts
+from .loader import load_prompt, load_prompt_optional, reload_prompts
 
 
 def _problem_payload(problem: dict[str, Any]) -> dict[str, Any]:
@@ -74,13 +74,6 @@ def build_react_loop_system_prompt(
     profile: str | None = None,
     config_path: str | None = None,
 ) -> str:
-    profile_map = load_prompt_profile_map(profile=profile, config_path=config_path)
-
-    # 兼容旧配置：仅声明了 react_loop_system 时，保持可用。
-    if "react_loop_system" in profile_map:
-        legacy = load_prompt("react_loop_system", profile=profile, config_path=config_path).strip()
-        return "\n\n".join([legacy, _tool_catalog_markdown(available_tools)]).strip()
-
     core = load_prompt("react_loop_system_core", profile=profile, config_path=config_path).strip()
     tool_rules = load_prompt_optional("react_loop_tooling_rules", profile=profile, config_path=config_path).strip()
     contract = load_prompt_optional("react_loop_output_contract", profile=profile, config_path=config_path).strip()

@@ -49,7 +49,7 @@
 支持：
 
 - 组件化 profile（`react_loop_system_core` 等）
-- 兼容 legacy 单文件 profile（`react_loop_system`）
+- 每个 profile 均由组件化模板拼装，运行时自动注入工具目录
 
 环境变量：
 

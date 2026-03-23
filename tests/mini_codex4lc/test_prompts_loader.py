@@ -20,7 +20,7 @@ def test_load_prompt_from_custom_config(tmp_path: Path) -> None:
         "default_profile": "default",
         "profiles": {
             "default": {
-                "react_loop_system": "templates/analyze.md",
+                "react_loop_system_core": "templates/analyze.md",
             }
         },
     }
@@ -28,7 +28,7 @@ def test_load_prompt_from_custom_config(tmp_path: Path) -> None:
     config_path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
 
     reload_prompts()
-    assert load_prompt("react_loop_system", config_path=str(config_path)) == "analyze prompt"
+    assert load_prompt("react_loop_system_core", config_path=str(config_path)) == "analyze prompt"
 
 
 def test_load_prompt_missing_key_raises(tmp_path: Path) -> None:
@@ -42,7 +42,7 @@ def test_load_prompt_missing_key_raises(tmp_path: Path) -> None:
 
     reload_prompts()
     with pytest.raises(PromptError):
-        load_prompt("react_loop_system", config_path=str(config_path))
+        load_prompt("react_loop_system_core", config_path=str(config_path))
 
 
 def test_load_prompt_optional_returns_empty_when_key_absent(tmp_path: Path) -> None:
@@ -55,7 +55,7 @@ def test_load_prompt_optional_returns_empty_when_key_absent(tmp_path: Path) -> N
     config_path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
 
     reload_prompts()
-    assert load_prompt_optional("react_loop_system", config_path=str(config_path)) == ""
+    assert load_prompt_optional("react_loop_tooling_rules", config_path=str(config_path)) == ""
 
 
 def test_build_react_loop_system_prompt_from_component_keys(tmp_path: Path) -> None:
@@ -93,28 +93,3 @@ def test_build_react_loop_system_prompt_from_component_keys(tmp_path: Path) -> N
     assert "Runtime Tool Catalog" in prompt
     assert "workspace_leetcode_submit" in prompt
 
-
-def test_build_react_loop_system_prompt_legacy_profile_compatible(tmp_path: Path) -> None:
-    templates = tmp_path / "templates"
-    templates.mkdir(parents=True, exist_ok=True)
-    (templates / "legacy.md").write_text("legacy prompt", encoding="utf-8")
-
-    config = {
-        "schema_version": "v2",
-        "default_profile": "default",
-        "profiles": {
-            "default": {
-                "react_loop_system": "templates/legacy.md",
-            }
-        },
-    }
-    config_path = tmp_path / "config.json"
-    config_path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
-
-    reload_prompts()
-    prompt = build_react_loop_system_prompt(
-        available_tools=[{"name": "workspace_run_solution_tests", "readonly": False, "description": ""}],
-        config_path=str(config_path),
-    )
-    assert "legacy prompt" in prompt
-    assert "Runtime Tool Catalog" in prompt
