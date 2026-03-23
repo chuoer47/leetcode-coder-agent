@@ -179,6 +179,7 @@
 - 只允许访问仓库根目录 `templates/`。
 - 只允许只读工具：`shell_list_directory`、`shell_read_file`、`shell_search_text`。
 - 主调侧不感知内部 shell 调用细节。
+- 若 `templates/index/*.json` 可用，优先走索引路由（无需 LLM 探索）；未命中再回退 LLM + shell。
 
 ### 5.4 LeetCode 工具
 

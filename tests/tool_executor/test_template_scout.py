@@ -35,6 +35,15 @@ class _FakeBackend:
         return self.responses.pop(0)
 
 
+class _NeverCallBackend:
+    def set_event_logger(self, _event_logger) -> None:
+        return None
+
+    def chat_json(self, *args, **kwargs):  # pragma: no cover - should not run
+        _ = args, kwargs
+        raise AssertionError("chat_json should not be called when index routing hits")
+
+
 class _FakeToolService:
     def __init__(self) -> None:
         self.called: list[tuple[str, dict[str, Any]]] = []
@@ -155,3 +164,16 @@ def test_template_scout_runner_accepts_action_type_as_tool_name(monkeypatch, tmp
     assert result["message"] == "并查集"
     assert len(result["templates"]) == 1
     assert "from_data_structures_union_find_py" in result["templates"][0]
+
+
+def test_template_scout_runner_can_hit_index_without_llm(monkeypatch, tmp_path: Path) -> None:
+    fake_tool_service = _FakeToolService()
+    monkeypatch.setattr("tool_executor.template_scout.ToolExecutionService.from_config", lambda settings: fake_tool_service)
+    monkeypatch.setattr(TemplateScoutRunner, "_build_backend", lambda self, settings: _NeverCallBackend())
+
+    runner = TemplateScoutRunner(settings=_settings(tmp_path), max_turns=2)
+    result = runner.run(query="dijkstra shortest path", context=ToolRuntimeContext(settings=_settings(tmp_path)))
+
+    assert str(result.get("message", "")).startswith("模板类型：")
+    assert isinstance(result.get("templates"), list)
+    assert len(result["templates"]) >= 1
