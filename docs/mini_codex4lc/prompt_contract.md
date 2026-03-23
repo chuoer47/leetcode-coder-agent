@@ -1,75 +1,108 @@
 # mini_codex4lc Prompt 契约（v2）
 
-本契约描述 `mini_codex4lc` 在“单 ReAct loop”模式下的提示词配置与 I/O 协议。
+本文档描述 `mini_codex4lc` 当前的“提示词-工具解耦”设计，重点是：
 
-## 1. 配置文件
+- 提示词不硬编码具体工具名；
+- 工具目录由运行时注入；
+- 支持多 profile，便于后续 A/B 实验。
 
-默认配置：
+## 1. 配置文件与 Profile
+
+默认配置文件：
 
 - `src/mini_codex4lc/prompts/config.json`
 
-当前 `default` profile 只需要声明一个系统提示词键：
+当前 `schema_version` 为 `v2`，支持多个 profile。每个 profile 可使用两种模式。
+
+### 1.1 组件化模式（推荐）
+
+可配置键：
+
+- `react_loop_system_core`
+- `react_loop_tooling_rules`（可选）
+- `react_loop_output_contract`（可选）
+- `react_loop_examples`（可选）
+
+运行时会按顺序组装 system prompt：
+
+1. `core`
+2. `tooling_rules`（若有）
+3. Runtime Tool Catalog（自动注入）
+4. `output_contract`（若有）
+5. `examples`（若有）
+
+### 1.2 兼容模式（legacy）
+
+若 profile 仅配置：
 
 - `react_loop_system`
 
-对应默认模板文件：
+则按旧模式加载该单文件提示词，并在末尾自动追加 Runtime Tool Catalog。
 
-- `src/mini_codex4lc/prompts/templates/react_loop_system.md`
+## 2. A/B 实验入口
 
-## 2. System Prompt 设计要求
+通过环境变量切换：
 
-`react_loop_system` 必须明确：
+- `MC4LC_PROMPT_PROFILE`：选择 profile（如 `default` / `ab_compact_v1`）
+- `MC4LC_PROMPT_CONFIG_PATH`：指定另一份配置文件（便于实验分支并行）
 
-- 运行模式是“循环”，不包含外部状态机编排。
-- 输出只能是一个 JSON 对象，且必须可被 JSON 解析。
-- `action_type` 只能是：
-  - `tool_call`
-  - `final_answer`
-- `tool_call` 时如何填 `tool_name/tool_arguments`。
-- `final_answer` 时如何填 `final_code`（顶层函数名等于题目 `function_name`，不输出 `class Solution`）。
-- 模板检索必须走 `template_retrieve(query)`，并说明其返回结构。
+建议：
 
-## 3. User Prompt 核心字段
+- 稳定链路使用 `default`；
+- 实验链路新增 profile，不直接覆盖 `default`。
 
-由运行时拼装后作为 `user_prompt` 传入模型，通常包含：
+## 3. Runtime Tool Catalog 注入
 
-- `schema_version`
-  - 固定 `"v2"`。
-- `task`
-  - 固定 `"react_loop_step"`。
+运行时每轮会注入可调用工具列表（含 `name/readonly/description`），示例结构：
+
+```json
+{
+  "available_tools": [
+    {
+      "name": "workspace_run_solution_tests",
+      "readonly": false,
+      "description": "执行本次 run workspace/solution.py 的基础测试"
+    }
+  ]
+}
+```
+
+约束：
+
+- 模型只允许从该目录里选 `tool_name`；
+- 未出现在目录中的工具名，会被运行时拒绝。
+
+## 4. User Prompt 核心字段
+
+每轮 `user_prompt` 至少包含：
+
+- `schema_version`: 固定 `v2`
+- `task`: 固定 `react_loop_step`
 - `turn_index`
-  - 当前轮次（从 1 开始）。
-- `policy`
-  - 预算与关键参数，例如 `max_steps/max_tool_errors/observation_window` 等。
-- `problem`
-  - 题目元信息：`slug/title/description/function_name/signature/constraints/sample_tests`。
+- `policy`: 预算参数
+- `problem`: 题目信息
 - `retrieved_memories`
-  - 记忆检索命中结果（若开启）。
 - `available_tools`
-  - 当前允许使用的工具列表（运行时白名单过滤后的结果）。
 - `working_state`
-  - 当前 workspace 状态（是否写入 solution/oracle、补丁次数）、上一次运行摘要、对拍数据摘要、模板检索结果等。
 - `loop_metrics`
-  - 运行时统计，例如剩余步数、累计工具错误数等。
 - `trace_tail`
-  - 近期轨迹（工具调用与观测摘要），用于上下文连续性。
 
-## 4. 模型输出协议
+## 5. 模型输出协议
 
 公共字段：
 
-- `schema_version`: 必填，固定 `"v2"`
-- `action_type`: 必填，`tool_call` 或 `final_answer`
-- `thought`: 必填（建议简洁）
+- `schema_version`: 固定 `v2`
+- `action_type`: `tool_call` 或 `final_answer`
+- `thought`: 必填
 
-### 4.1 `tool_call`
+### 5.1 `tool_call`
 
-必填字段：
+必填：
 
 - `tool_name`
 - `tool_arguments`（对象）
 
-可选字段（用于更新运行时 working_state）：
+可选（用于记录工作态）：
 
 - `candidate_code`
 - `oracle_code`
@@ -77,26 +110,20 @@
 - `time_complexity`
 - `space_complexity`
 
-### 4.2 `final_answer`
+### 5.2 `final_answer`
 
-可选字段：
+可选：
 
-- `final_code`
-  - 若省略，表示代码已经通过工具写入 `workspace/solution.py`。
-
-- 其他可选字段：
-
+- `final_code`（若 workspace 已有可用代码可省略）
 - `approach`
 - `time_complexity`
 - `space_complexity`
 
-## 5. 协议容错
+## 6. 设计收益
 
-运行时对以下情况做轻量容错：
-
-- 代码字段可能被模型输出为转义字符串（包含 `\\n`），运行时会尝试解码还原为真实换行。
-- `action_type` 缺失时：
-  - 有 `tool_name` -> 推断为 `tool_call`
-  - 有 `final_code` -> 推断为 `final_answer`
-
-注意：为稳定性起见，依然强烈建议模型按协议显式输出 `action_type`。
+- 降低“提示词与工具名强绑定”带来的维护成本。
+- 新增工具时通常只需：
+  - 注册工具；
+  - 放行白名单；
+  - 无需重写系统提示词骨架。
+- A/B 实验只需切 profile，不需要改运行时主流程。

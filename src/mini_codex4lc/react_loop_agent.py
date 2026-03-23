@@ -7,7 +7,7 @@ from leetcode_multi_agent.llm import BaseLLMBackend
 
 from .errors import ProtocolParseError
 from .model import ActionDecision, ReactTraceEntry, SingleAgentPolicy
-from .prompts import build_react_loop_user_prompt, load_prompt
+from .prompts import build_react_loop_system_prompt, build_react_loop_user_prompt
 from .protocol import parse_action_response
 
 
@@ -50,8 +50,8 @@ class ReActLoopAgent:
 
         try:
             response = self.backend.chat_json(
-                system_prompt=load_prompt(
-                    "react_loop_system",
+                system_prompt=build_react_loop_system_prompt(
+                    available_tools=available_tools,
                     profile=self.prompt_profile,
                     config_path=self.prompt_config_path,
                 ),
@@ -74,4 +74,3 @@ class ReActLoopAgent:
                 raise ProtocolParseError(str(exc)) from exc
             raise
         return parse_action_response(response)
-

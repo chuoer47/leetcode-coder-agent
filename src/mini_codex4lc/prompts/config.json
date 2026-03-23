@@ -3,6 +3,18 @@
   "default_profile": "default",
   "profiles": {
     "default": {
+      "react_loop_system_core": "templates/system/default/core.md",
+      "react_loop_tooling_rules": "templates/system/default/tooling_rules.md",
+      "react_loop_output_contract": "templates/system/common/output_contract.md",
+      "react_loop_examples": "templates/system/common/examples.md"
+    },
+    "ab_compact_v1": {
+      "react_loop_system_core": "templates/system/ab_compact_v1/core.md",
+      "react_loop_tooling_rules": "templates/system/ab_compact_v1/tooling_rules.md",
+      "react_loop_output_contract": "templates/system/common/output_contract.md",
+      "react_loop_examples": "templates/system/common/examples.md"
+    },
+    "legacy_single_prompt": {
       "react_loop_system": "templates/react_loop_system.md"
     }
   }
