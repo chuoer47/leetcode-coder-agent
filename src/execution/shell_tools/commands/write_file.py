@@ -53,6 +53,8 @@ def execute(arguments: dict[str, Any], runtime: ShellToolRuntime) -> dict[str, A
         "append": append,
         "bytes_written": len(content.encode("utf-8")),
         "backend": result.backend,
+        "sandbox_degraded": bool(getattr(result, "sandbox_degraded", False)),
+        "degrade_reason": str(getattr(result, "degrade_reason", "") or ""),
         "elapsed_ms": round(result.elapsed_ms, 2),
         "command": result.command,
     }

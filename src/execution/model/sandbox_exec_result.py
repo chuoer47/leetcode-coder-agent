@@ -12,3 +12,5 @@ class SandboxExecResult:
     stderr: str
     elapsed_ms: float
     timed_out: bool = False
+    sandbox_degraded: bool = False
+    degrade_reason: str = ""

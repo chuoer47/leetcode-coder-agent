@@ -42,6 +42,8 @@ def execute(arguments: dict[str, Any], runtime: ShellToolRuntime) -> dict[str, A
         "content": content,
         "truncated": truncated,
         "backend": result.backend,
+        "sandbox_degraded": bool(getattr(result, "sandbox_degraded", False)),
+        "degrade_reason": str(getattr(result, "degrade_reason", "") or ""),
         "elapsed_ms": round(result.elapsed_ms, 2),
         "command": result.command,
     }

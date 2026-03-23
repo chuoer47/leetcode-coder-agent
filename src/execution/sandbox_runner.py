@@ -14,6 +14,7 @@ from .policy import sandbox_policy_from_settings
 
 _VALID_BACKENDS = {"auto", "process", "nsjail"}
 
+
 class SandboxConfigError(RuntimeError):
     pass
 
@@ -46,21 +47,31 @@ def _resolve_nsjail_binary(path_value: str) -> str | None:
 
 
 def resolve_backend(policy: SandboxPolicy) -> str:
+    backend, _, _ = resolve_backend_info(policy)
+    return backend
+
+
+def resolve_backend_info(policy: SandboxPolicy) -> tuple[str, bool, str]:
     backend = (policy.backend or "auto").strip().lower()
     if backend not in _VALID_BACKENDS:
         raise SandboxConfigError(f"Unsupported sandbox backend: {policy.backend}")
 
     if backend == "process":
-        return "process"
+        return "process", False, ""
 
     nsjail_available = _resolve_nsjail_binary(policy.nsjail_path) is not None
     if backend == "nsjail":
         if not nsjail_available:
             raise SandboxConfigError(f"nsjail not found: {policy.nsjail_path}")
-        return "nsjail"
+        return "nsjail", False, ""
 
     # auto
-    return "nsjail" if nsjail_available else "process"
+    if nsjail_available:
+        return "nsjail", False, ""
+    reason = f"nsjail not found: {policy.nsjail_path}"
+    if bool(getattr(policy, "fail_on_degrade", False)):
+        raise SandboxConfigError(f"sandbox degrade blocked: {reason}")
+    return "process", True, reason
 
 
 def build_command(
@@ -162,7 +173,7 @@ def run_command(
         raise ValueError("command 不能为空")
 
     active_policy = policy or policy_from_settings(settings)
-    backend = resolve_backend(active_policy)
+    backend, sandbox_degraded, degrade_reason = resolve_backend_info(active_policy)
     working_dir = (cwd or Path.cwd()).resolve()
     run_cmd = build_exec_command(
         backend=backend,
@@ -172,38 +183,15 @@ def run_command(
         cwd=working_dir,
     )
 
-    started = time.perf_counter()
-    try:
-        proc = subprocess.run(
-            run_cmd,
-            text=True,
-            input=input_text,
-            capture_output=True,
-            timeout=timeout_seconds,
-            check=False,
-            cwd=working_dir,
-        )
-        elapsed_ms = (time.perf_counter() - started) * 1000
-        return SandboxExecResult(
-            backend=backend,
-            command=run_cmd,
-            returncode=proc.returncode,
-            stdout=proc.stdout or "",
-            stderr=proc.stderr or "",
-            elapsed_ms=elapsed_ms,
-            timed_out=False,
-        )
-    except subprocess.TimeoutExpired as exc:
-        elapsed_ms = (time.perf_counter() - started) * 1000
-        return SandboxExecResult(
-            backend=backend,
-            command=run_cmd,
-            returncode=124,
-            stdout=exc.stdout or "",
-            stderr=exc.stderr or "",
-            elapsed_ms=elapsed_ms,
-            timed_out=True,
-        )
+    return _run_subprocess(
+        command=run_cmd,
+        timeout_seconds=timeout_seconds,
+        cwd=working_dir,
+        backend=backend,
+        input_text=input_text,
+        sandbox_degraded=sandbox_degraded,
+        degrade_reason=degrade_reason,
+    )
 
 
 def run_python_file(
@@ -223,7 +211,7 @@ def run_python_file(
         raise FileNotFoundError(f"script not found: {script}")
 
     active_policy = policy or policy_from_settings(settings)
-    backend = resolve_backend(active_policy)
+    backend, sandbox_degraded, degrade_reason = resolve_backend_info(active_policy)
     working_dir = (cwd or script.parent).resolve()
     command = build_command(
         backend=backend,
@@ -234,6 +222,27 @@ def run_python_file(
         cwd=working_dir,
     )
 
+    return _run_subprocess(
+        command=command,
+        timeout_seconds=timeout_seconds,
+        cwd=working_dir,
+        backend=backend,
+        input_text=input_text,
+        sandbox_degraded=sandbox_degraded,
+        degrade_reason=degrade_reason,
+    )
+
+
+def _run_subprocess(
+    *,
+    command: list[str],
+    timeout_seconds: float,
+    cwd: Path,
+    backend: str,
+    input_text: str | None,
+    sandbox_degraded: bool,
+    degrade_reason: str,
+) -> SandboxExecResult:
     started = time.perf_counter()
     try:
         proc = subprocess.run(
@@ -243,7 +252,7 @@ def run_python_file(
             capture_output=True,
             timeout=timeout_seconds,
             check=False,
-            cwd=working_dir,
+            cwd=cwd,
         )
         elapsed_ms = (time.perf_counter() - started) * 1000
         return SandboxExecResult(
@@ -254,6 +263,8 @@ def run_python_file(
             stderr=proc.stderr or "",
             elapsed_ms=elapsed_ms,
             timed_out=False,
+            sandbox_degraded=sandbox_degraded,
+            degrade_reason=degrade_reason,
         )
     except subprocess.TimeoutExpired as exc:
         elapsed_ms = (time.perf_counter() - started) * 1000
@@ -265,4 +276,6 @@ def run_python_file(
             stderr=exc.stderr or "",
             elapsed_ms=elapsed_ms,
             timed_out=True,
+            sandbox_degraded=sandbox_degraded,
+            degrade_reason=degrade_reason,
         )

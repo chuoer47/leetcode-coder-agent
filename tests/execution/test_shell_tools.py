@@ -26,6 +26,8 @@ def test_shell_list_and_read_file(tmp_path: Path) -> None:
 
     listed = service.list_directory({"path": ".", "recursive": False})
     assert listed["entries_count"] > 0
+    assert "sandbox_degraded" in listed
+    assert "degrade_reason" in listed
 
     read = service.read_file(
         {
@@ -35,6 +37,8 @@ def test_shell_list_and_read_file(tmp_path: Path) -> None:
         }
     )
     assert read["content"].strip() == "line2\nline3"
+    assert "sandbox_degraded" in read
+    assert "degrade_reason" in read
 
     searched = service.search_text(
         {
@@ -45,6 +49,8 @@ def test_shell_list_and_read_file(tmp_path: Path) -> None:
     )
     assert searched["match_count"] == 1
     assert searched["matches"][0]["path"] == "demo.txt"
+    assert "sandbox_degraded" in searched
+    assert "degrade_reason" in searched
 
 
 def test_shell_write_file_requires_mutation_permission(tmp_path: Path) -> None:
@@ -72,6 +78,8 @@ def test_shell_write_file_success(tmp_path: Path) -> None:
         allow_mutation=True,
     )
     assert write["bytes_written"] == len("hello".encode("utf-8"))
+    assert "sandbox_degraded" in write
+    assert "degrade_reason" in write
 
     target = service.workspace_root / "dir" / "out.txt"
     assert target.read_text(encoding="utf-8") == "hello"

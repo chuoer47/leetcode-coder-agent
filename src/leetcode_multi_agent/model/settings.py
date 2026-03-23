@@ -56,6 +56,7 @@ class Settings:
     sandbox_max_open_files: int = 64
     sandbox_disable_network: bool = True
     sandbox_rootless_compat: bool = True
+    sandbox_fail_on_degrade: bool = False
     sandbox_uid: int = 65534
     sandbox_gid: int = 65534
     serpapi_api_key: str = ""

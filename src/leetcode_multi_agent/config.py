@@ -124,6 +124,7 @@ def load_settings(
         sandbox_max_open_files=int(os.getenv("LMA_SANDBOX_MAX_OPEN_FILES", "64")),
         sandbox_disable_network=_parse_bool(os.getenv("LMA_SANDBOX_DISABLE_NETWORK", "1"), default=True),
         sandbox_rootless_compat=_parse_bool(os.getenv("LMA_SANDBOX_ROOTLESS_COMPAT", "1"), default=True),
+        sandbox_fail_on_degrade=_parse_bool(os.getenv("LMA_SANDBOX_FAIL_ON_DEGRADE", "0"), default=False),
         sandbox_uid=int(os.getenv("LMA_SANDBOX_UID", "65534")),
         sandbox_gid=int(os.getenv("LMA_SANDBOX_GID", "65534")),
         serpapi_api_key=os.getenv("LMA_SERPAPI_API_KEY", os.getenv("SERPAPI_API_KEY", "")).strip(),

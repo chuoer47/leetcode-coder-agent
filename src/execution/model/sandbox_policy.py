@@ -12,6 +12,7 @@ class SandboxPolicy:
     max_processes: int = 64
     max_open_files: int = 64
     disable_network: bool = True
+    fail_on_degrade: bool = False
     uid: int = 65534
     gid: int = 65534
     rootless_compat: bool = True
