@@ -8,6 +8,6 @@
 3. 最后复制核心逻辑到当前解题代码并按题意裁剪。
 
 模板清单（3）：
-- `custom__binary_search_binary_search_boundary.py`：`binary_search_binary_search_boundary`，搜索模板，用于状态空间探索与解空间定位。
-- `custom__binary_search_binary_search_on_answer.py`：`binary_search_binary_search_on_answer`，搜索模板，用于状态空间探索与解空间定位。
-- `pyrival__pyrival_numerical_search.py`：`numerical_search`，搜索模板，用于状态空间探索与解空间定位。
+- `binary_search_binary_search_boundary.py`：`binary_search_binary_search_boundary`，搜索模板，用于状态空间探索与解空间定位。
+- `binary_search_binary_search_on_answer.py`：`binary_search_binary_search_on_answer`，搜索模板，用于状态空间探索与解空间定位。
+- `numerical_search.py`：`numerical_search`，搜索模板，用于状态空间探索与解空间定位。

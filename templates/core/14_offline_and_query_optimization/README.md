@@ -8,4 +8,4 @@
 3. 最后复制核心逻辑到当前解题代码并按题意裁剪。
 
 模板清单（1）：
-- `generated__placeholder.py`：`placeholder`，用于离线与查询优化相关题目的 `placeholder` 模板实现。
+- `placeholder.py`：`placeholder`，用于离线与查询优化相关题目的 `placeholder` 模板实现。

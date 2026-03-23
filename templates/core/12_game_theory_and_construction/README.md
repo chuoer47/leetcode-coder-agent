@@ -8,4 +8,4 @@
 3. 最后复制核心逻辑到当前解题代码并按题意裁剪。
 
 模板清单（1）：
-- `pyrival__pyrival_misc_alphabeta.py`：`misc_alphabeta`，用于博弈与构造相关题目的 `misc_alphabeta` 模板实现。
+- `misc_alphabeta.py`：`misc_alphabeta`，用于博弈与构造相关题目的 `misc_alphabeta` 模板实现。

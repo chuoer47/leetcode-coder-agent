@@ -92,7 +92,7 @@ def test_template_scout_runner_returns_templates_from_selected_paths(monkeypatch
             },
             {
                 "action_type": "done",
-                "template_paths": ["core/01_engineering_and_utils/custom__arrays_prefix_sum_1d.py"],
+                "template_paths": ["core/01_engineering_and_utils/arrays_prefix_sum_1d.py"],
                 "message": "模板类型：前缀和",
             },
         ]
@@ -106,7 +106,7 @@ def test_template_scout_runner_returns_templates_from_selected_paths(monkeypatch
 
     assert result["message"] == "模板类型：前缀和"
     assert len(result["templates"]) == 1
-    assert "from_core_01_engineering_and_utils_custom__arrays_prefix_sum_1d_py" in result["templates"][0]
+    assert "from_core_01_engineering_and_utils_arrays_prefix_sum_1d_py" in result["templates"][0]
 
 
 def test_template_scout_runner_returns_empty_when_tool_protocol_invalid(monkeypatch, tmp_path: Path) -> None:
@@ -136,11 +136,11 @@ def test_template_scout_runner_accepts_action_type_as_tool_name(monkeypatch, tmp
         responses=[
             {
                 "action_type": "shell_read_file",
-                "tool_arguments": {"path": "core/02_basic_data_structures/custom__data_structures_union_find.py"},
+                "tool_arguments": {"path": "core/02_basic_data_structures/data_structures_union_find.py"},
             },
             {
                 "action_type": "done",
-                "template_paths": ["core/02_basic_data_structures/custom__data_structures_union_find.py"],
+                "template_paths": ["core/02_basic_data_structures/data_structures_union_find.py"],
                 "message": "并查集",
             },
         ]
@@ -154,4 +154,4 @@ def test_template_scout_runner_accepts_action_type_as_tool_name(monkeypatch, tmp
 
     assert result["message"] == "并查集"
     assert len(result["templates"]) == 1
-    assert "from_core_02_basic_data_structures_custom__data_structures_union_find_py" in result["templates"][0]
+    assert "from_core_02_basic_data_structures_data_structures_union_find_py" in result["templates"][0]

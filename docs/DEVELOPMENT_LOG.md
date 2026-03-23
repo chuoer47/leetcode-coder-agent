@@ -2259,3 +2259,30 @@
   - `6 passed`
 - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
   - `3 passed`
+
+## 2026-03-23（v2：模板文件名去来源前缀）
+
+### 变更目标
+
+- 按规范将模板文件名也改为语义化命名，去掉来源前缀。
+- 示例：`pyrival__pyrival_geometry_vectors.py` -> `geometry_vectors.py`。
+
+### 实施内容
+
+1. 文件名批量重命名（138 个）
+- 在每个分类目录下，将模板文件名统一改为“语义名 `.py`”。
+- 命名规则与 `模板名` 字段保持一致（去掉 `custom/pyrival/atcoder/generated` 来源前缀）。
+
+2. 分类导航 README 刷新
+- 16 个分类目录的 `README.md` 全部重新生成。
+- 模板清单中的文件名已更新为新命名。
+
+3. 测试路径同步
+- 更新 `tests/tool_executor/test_template_scout.py` 中的示例模板路径断言为新文件名。
+
+### 测试
+
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/templates/test_template_library.py`
+  - `6 passed`
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
+  - `3 passed`
