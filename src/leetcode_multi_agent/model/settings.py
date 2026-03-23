@@ -58,6 +58,15 @@ class Settings:
     sandbox_rootless_compat: bool = True
     sandbox_uid: int = 65534
     sandbox_gid: int = 65534
+    serpapi_api_key: str = ""
+    serpapi_base_url: str = "https://serpapi.com/search.json"
+    serpapi_engine: str = "google"
+    serpapi_gl: str = "cn"
+    serpapi_hl: str = "zh-cn"
+    serpapi_timeout_seconds: float = 20.0
+    serpapi_max_results: int = 5
+    serpapi_cache_ttl_seconds: int = 1800
+    serpapi_enable_cache: bool = True
     leetcode_cookie: str = ""
     leetcode_csrf_token: str = ""
     leetcode_submit_timeout_seconds: float = 30.0

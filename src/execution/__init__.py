@@ -2,6 +2,7 @@ from .code_runner import run_python_solution
 from .duel_case_generator import generate_duel_cases
 from .duel_dataset_builder import build_duel_dataset
 from .duel_runner import run_duel
+from .search_tools import search_serpapi
 from .shell_tools import ShellToolService
 from .model import (
     AgentRuntimeSettings,
@@ -41,6 +42,7 @@ __all__ = [
     "generate_duel_cases",
     "build_duel_dataset",
     "run_duel",
+    "search_serpapi",
     "TestScriptExecutionResult",
     "execute_test_generator_script",
     "run_test_generator_script",

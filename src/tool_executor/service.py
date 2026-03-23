@@ -322,6 +322,30 @@ class ToolExecutionService:
             return [item for item in rows if isinstance(item, dict)]
         return []
 
+    def serp_search(
+        self,
+        query: str,
+        top_k: int | None = None,
+        timeout_seconds: float | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "query": query,
+        }
+        if top_k is not None:
+            arguments["top_k"] = int(top_k)
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+
+        payload = self.invoke_or_raise(
+            tool_name="serp_search",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("serp_search 返回结果格式异常")
+        return payload
+
     def fetch_leetcode_problem(
         self,
         url_or_slug: str,

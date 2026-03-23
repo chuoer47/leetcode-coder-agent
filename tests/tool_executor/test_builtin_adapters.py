@@ -327,6 +327,54 @@ def test_storage_adapters(tmp_path: Path) -> None:
     assert trend["count"] == 1
 
 
+def test_serp_search_adapter(monkeypatch, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    settings.serpapi_api_key = "fake-key"
+    settings.serpapi_max_results = 4
+    context = ToolRuntimeContext(settings=settings)
+
+    captured: dict[str, object] = {}
+
+    def fake_search_serpapi(**kwargs):
+        captured.update(kwargs)
+        return {
+            "schema_version": "v1",
+            "provider": "serpapi",
+            "query": kwargs["query"],
+            "engine": kwargs["engine"],
+            "top_k": kwargs["top_k"],
+            "items": [
+                {
+                    "title": "LeetCode Two Sum",
+                    "url": "https://leetcode.cn/problems/two-sum/",
+                    "snippet": "hash map",
+                    "source": "leetcode.cn",
+                    "position": 1,
+                    "date": "",
+                }
+            ],
+            "total": 1,
+            "elapsed_ms": 12.5,
+            "from_cache": False,
+        }
+
+    monkeypatch.setattr(adapters, "search_serpapi", fake_search_serpapi)
+
+    result = adapters.serp_search(
+        {
+            "query": "two sum hash map",
+            "top_k": 99,
+        },
+        context,
+    )
+
+    assert result["provider"] == "serpapi"
+    assert result["total"] == 1
+    assert captured["query"] == "two sum hash map"
+    assert captured["top_k"] == 4
+    assert str(captured["cache_dir"]).endswith("serpapi_cache")
+
+
 def test_fetch_prepare_submit_status_adapters(monkeypatch, tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     context = ToolRuntimeContext(settings=settings, allow_mutation=True)

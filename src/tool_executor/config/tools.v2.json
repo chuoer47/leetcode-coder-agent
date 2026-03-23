@@ -182,6 +182,15 @@
       "description": "查看评分趋势"
     },
     {
+      "name": "serp_search",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:serp_search",
+      "readonly": true,
+      "sandbox": "none",
+      "timeout_seconds": 25,
+      "description": "使用 SerpAPI 执行搜索并返回标准化结果"
+    },
+    {
       "name": "fetch_leetcode_problem",
       "source": "builtin",
       "handler": "tool_executor.adapters:fetch_leetcode_problem",

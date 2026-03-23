@@ -2286,3 +2286,84 @@
   - `6 passed`
 - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
   - `3 passed`
+
+## 2026-03-23（v2：新增 SerpAPI 搜索工具与 Ollama 调用探测）
+
+### 目标
+
+- 在 `src/execution` 新增 SerpAPI 搜索能力，作为可复用工具。
+- 通过 `tool_executor` 配置驱动注册 `serp_search`（先不接入 `mini_codex4lc` 主流程）。
+- 编写脚本使用 `ollama + qwen3:1.7b` 验证模型是否会调用搜索工具，并分析输出规范性。
+
+### 实施内容
+
+1. 执行层新增搜索工具
+- 新增目录：`src/execution/search_tools/`
+- 新增实现：`src/execution/search_tools/serpapi_search.py`
+  - 调用 SerpAPI（`https://serpapi.com/search.json`）
+  - 返回标准化字段：`title/url/snippet/source/position/date`
+  - 支持本地缓存（TTL）
+  - 错误分类：参数、鉴权、限流、网络、响应格式异常
+- 新增导出：`src/execution/__init__.py`
+
+2. 配置与模型参数
+- `src/leetcode_multi_agent/model/settings.py` 新增 SerpAPI 配置字段：
+  - `serpapi_api_key`
+  - `serpapi_base_url`
+  - `serpapi_engine`
+  - `serpapi_gl`
+  - `serpapi_hl`
+  - `serpapi_timeout_seconds`
+  - `serpapi_max_results`
+  - `serpapi_cache_ttl_seconds`
+  - `serpapi_enable_cache`
+- `src/leetcode_multi_agent/config.py` 新增对应环境变量解析：
+  - `SERPAPI_API_KEY` / `LMA_SERPAPI_API_KEY`
+  - 以及 `LMA_SERPAPI_*` 相关配置项
+
+3. Tool Executor 接入
+- `src/tool_executor/adapters.py` 新增 `serp_search` 适配器：
+  - 仅对上层暴露 `query/top_k`；其余参数走配置
+  - 复用 `execution.search_tools.search_serpapi`
+- `src/tool_executor/config/tools.v2.json` 注册新工具 `serp_search`
+- `src/tool_executor/service.py` 新增 `serp_search(...)` wrapper
+
+4. 文档
+- 新增：`docs/execution/serp_search_contract.md`
+- 更新：
+  - `docs/execution/README.md`
+  - `docs/tool_executor/tool_executor_contract.md`
+
+5. 探测脚本
+- 新增：`scripts/serpapi_tool_probe.py`
+  - 默认模型：`qwen3:1.7b`
+  - 使用 OpenAI-compatible tools 调用 `serp_search`
+  - 自动生成报告：
+    - `probe_report.json`
+    - `messages.json`
+
+### 测试
+
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution/test_serpapi_search.py`
+  - `3 passed`
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
+  - `26 passed`
+
+### 实测（Ollama + qwen3:1.7b）
+
+执行命令：
+
+```bash
+/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/serpapi_tool_probe.py \
+  --env-file .env \
+  --model qwen3:1.7b \
+  --query "LeetCode 双指针模板" \
+  --top-k 5
+```
+
+结果：
+
+- 工具调用成功：`called_tool=true`
+- 工具调用次数：`1`
+- 输出规范校验：`validation_passed=true`
+- 报告目录：`outputs/serpapi_probe/20260323_220703`

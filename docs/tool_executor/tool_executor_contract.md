@@ -181,7 +181,17 @@
 - 主调侧不感知内部 shell 调用细节。
 - 若 `templates/index/*.json` 可用，优先走索引路由（无需 LLM 探索）；未命中再回退 LLM + shell。
 
-### 5.4 LeetCode 工具
+### 5.4 SerpAPI 搜索工具
+
+- `serp_search`
+
+约束：
+
+- 入参对 agent 仅暴露：`query`、`top_k`。
+- 真实密钥由环境变量注入（`SERPAPI_API_KEY` / `LMA_SERPAPI_API_KEY`）。
+- 输出统一归一化为 `items[]`（`title/url/snippet/source/position/date`）。
+
+### 5.5 LeetCode 工具
 
 - `fetch_leetcode_problem`
 - `prepare_submission`

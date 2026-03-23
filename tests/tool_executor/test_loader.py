@@ -48,5 +48,6 @@ def test_loader_default_config_contains_expected_tools() -> None:
     assert registry.has("workspace_leetcode_run")
     assert registry.has("workspace_leetcode_submit")
     assert registry.has("template_retrieve")
+    assert registry.has("serp_search")
     assert registry.has("shell_search_text")
     assert registry.has("submit_solution")

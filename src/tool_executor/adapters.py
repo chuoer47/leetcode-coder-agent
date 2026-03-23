@@ -11,6 +11,7 @@ from execution import (
     AgentRuntimeSettings,
     SandboxExecutionService,
     ShellToolService,
+    search_serpapi,
     sandbox_policy_from_settings,
 )
 from execution.workspace_tools import WorkspaceToolService
@@ -420,6 +421,45 @@ def score_trend(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[
         "items": rows,
         "count": len(rows),
     }
+
+
+def serp_search(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    settings = _resolve_settings(context)
+    query = _required_str(arguments, "query")
+
+    max_results = max(1, int(getattr(settings, "serpapi_max_results", 5) or 5))
+    requested_top_k = int(arguments.get("top_k", max_results))
+    top_k = max(1, min(requested_top_k, max_results))
+
+    timeout_default = float(getattr(settings, "serpapi_timeout_seconds", 20.0) or 20.0)
+    timeout_seconds = float(arguments.get("timeout_seconds", timeout_default))
+    if timeout_seconds <= 0:
+        raise ValueError("timeout_seconds 必须 > 0")
+
+    api_key = str(getattr(settings, "serpapi_api_key", "") or "").strip()
+    if not api_key:
+        raise ValueError("未配置 SERPAPI_API_KEY（可使用 LMA_SERPAPI_API_KEY 或 SERPAPI_API_KEY）")
+
+    cache_dir = Path(settings.data_dir) / "serpapi_cache"
+    cache_ttl_seconds = max(0, int(getattr(settings, "serpapi_cache_ttl_seconds", 1800) or 1800))
+    enable_cache = bool(getattr(settings, "serpapi_enable_cache", True))
+    event_logger = _core_event_logger(context).bind(tool_name="serp_search")
+
+    return search_serpapi(
+        query=query,
+        api_key=api_key,
+        top_k=top_k,
+        timeout_seconds=timeout_seconds,
+        base_url=str(getattr(settings, "serpapi_base_url", "https://serpapi.com/search.json") or "").strip()
+        or "https://serpapi.com/search.json",
+        engine=str(getattr(settings, "serpapi_engine", "google") or "").strip() or "google",
+        gl=str(getattr(settings, "serpapi_gl", "cn") or "").strip(),
+        hl=str(getattr(settings, "serpapi_hl", "zh-cn") or "").strip(),
+        cache_dir=cache_dir,
+        cache_ttl_seconds=cache_ttl_seconds,
+        enable_cache=enable_cache,
+        event_logger=event_logger,
+    )
 
 
 def fetch_leetcode_problem(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:

@@ -21,6 +21,9 @@
 - `workspace_tools_contract.md`
   - run_root/workspace 级别的文件读写、unified diff、测试与对拍工具协议。
   - 支持 `patches/` 与 `observations/` 审计落盘。
+- `serp_search_contract.md`
+  - SerpAPI 搜索工具协议。
+  - 标准化输出、缓存与错误分类说明。
 
 ## 2. 关键代码
 
@@ -33,6 +36,7 @@
 - `src/execution/duel_dataset_builder.py`
 - `src/execution/duel_runner.py`
 - `src/execution/shell_tools/`
+- `src/execution/search_tools/`
 - `src/execution/workspace_tools/`
 - `src/execution/model/`
 

@@ -186,6 +186,26 @@ def test_service_shell_wrappers(tmp_path: Path) -> None:
     assert "python_version" in env_info["outputs"]
 
 
+def test_service_serp_search_wrapper(monkeypatch, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    service = ToolExecutionService.from_config(settings=settings)
+    called: list[tuple[str, dict]] = []
+
+    def fake_invoke_or_raise(tool_name, arguments=None, context=None, call_id=""):
+        _ = (context, call_id)
+        called.append((str(tool_name), dict(arguments or {})))
+        if tool_name == "serp_search":
+            return {"provider": "serpapi", "query": arguments["query"], "items": [], "total": 0}
+        raise AssertionError(f"unexpected tool: {tool_name}")
+
+    monkeypatch.setattr(service, "invoke_or_raise", fake_invoke_or_raise)
+
+    payload = service.serp_search("two sum", top_k=3, timeout_seconds=5.0)
+    assert payload["provider"] == "serpapi"
+    assert payload["query"] == "two sum"
+    assert called == [("serp_search", {"query": "two sum", "top_k": 3, "timeout_seconds": 5.0})]
+
+
 def test_service_workspace_leetcode_wrappers(monkeypatch, tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     service = ToolExecutionService.from_config(settings=settings)
