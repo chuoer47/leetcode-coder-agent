@@ -32,6 +32,7 @@ class _FakeBackend:
         self._event_logger = None
         self.metadatas: list[dict[str, Any]] = []
         self.user_prompts: list[str] = []
+        self.system_prompts: list[str] = []
 
     def set_event_logger(self, event_logger) -> None:
         self._event_logger = event_logger
@@ -39,6 +40,7 @@ class _FakeBackend:
     def chat_json(self, *args, **kwargs):
         self.metadatas.append(dict(kwargs.get("metadata") or {}))
         self.user_prompts.append(str(kwargs.get("user_prompt", "")))
+        self.system_prompts.append(str(kwargs.get("system_prompt", "")))
         assert self.responses, "no fake response left"
         response = self.responses.pop(0)
         if isinstance(response, Exception):
@@ -564,8 +566,17 @@ def test_runner_deduplicates_available_tools_by_canonical_name(tmp_path: Path) -
     _ = runner.run_problem(Path("dummy.json"))
 
     assert backend.user_prompts
-    payload = json.loads(backend.user_prompts[0])
-    tools = payload.get("available_tools", [])
+    user_payload = json.loads(backend.user_prompts[0])
+    assert "available_tools" not in user_payload
+
+    assert backend.system_prompts
+    system_prompt = backend.system_prompts[0]
+    marker = "```json"
+    assert marker in system_prompt
+    json_start = system_prompt.index(marker) + len(marker)
+    json_end = system_prompt.index("```", json_start)
+    tool_catalog = json.loads(system_prompt[json_start:json_end].strip())
+    tools = tool_catalog.get("available_tools", [])
     names = [str(item.get("name", "")) for item in tools if isinstance(item, dict)]
     assert names.count("workspace_run_solution_tests") == 1
     assert names.count("workspace_generate_duel_dataset") == 1
@@ -612,8 +623,12 @@ def test_runner_can_record_online_submission_summary(tmp_path: Path) -> None:
         tool_gateway=gateway,
         policy=SingleAgentPolicy(max_steps=8, max_tool_errors=3, enable_duel=False),
     )
-    summary = runner.run_problem(Path("dummy.json"))
+    summary = runner.run_problem(Path("dummy.json"), require_online_accept=True)
     assert summary.final_passed is True
+    assert summary.online_attempted is True
+    assert summary.online_accepted is True
+    assert summary.online_submission_id == "123"
+    assert summary.risk_metrics.get("submission_attempts") == 1
 
     run_summary_path = Path(summary.output_dir) / "run_summary.json"
     payload = json.loads(run_summary_path.read_text(encoding="utf-8"))
@@ -621,3 +636,86 @@ def test_runner_can_record_online_submission_summary(tmp_path: Path) -> None:
     online = ws.get("online_submission", {})
     assert online.get("accepted") is True
     assert online.get("submission_id") == "123"
+
+
+def test_runner_requires_online_accept_when_enabled(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先写入候选代码。",
+                "tool_name": "workspace_write_solution",
+                "tool_arguments": {"content": "def two_sum(nums, target):\n    return []\n"},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "本地通过，尝试结束。",
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "继续尝试结束。",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=4, max_tool_errors=1, enable_duel=False),
+    )
+    summary = runner.run_problem(Path("dummy.json"), require_online_accept=True)
+    assert summary.online_accepted is False
+    assert summary.stopped_reason == "max_tool_errors_exceeded"
+
+
+def test_runner_respects_external_tool_allowlist(tmp_path: Path) -> None:
+    allowlist_path = tmp_path / "tool_allowlist.json"
+    allowlist_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "v2",
+                "default_profile": "limited",
+                "profiles": {
+                    "limited": {
+                        "allowed_tools": [
+                            "workspace_write_solution",
+                            "workspace_run_solution_tests",
+                        ]
+                    }
+                },
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    settings = _settings(tmp_path)
+    settings.mini_codex4lc_tool_allowlist_profile = "limited"
+    settings.mini_codex4lc_tool_allowlist_path = str(allowlist_path)
+
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "尝试调用未放行工具。",
+                "tool_name": "template_retrieve",
+                "tool_arguments": {"query": "hash"},
+            }
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
+    runner = MiniCodexRunner(
+        settings=settings,
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=1, max_tool_errors=2, enable_duel=False),
+    )
+    summary = runner.run_problem(Path("dummy.json"))
+    assert summary.tool_errors == 1
+    assert summary.risk_metrics.get("tool_not_allowed") == 1

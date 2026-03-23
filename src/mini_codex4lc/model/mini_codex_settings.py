@@ -24,11 +24,10 @@ class MiniCodexSettings:
     mini_codex4lc_enable_memory_retrieval: bool = True
     mini_codex4lc_memory_top_k: int = 3
     mini_codex4lc_enable_duel: bool = True
-    mini_codex4lc_state_max_turns: int = 3
-    mini_codex4lc_max_base_repair_rounds: int = 2
-    mini_codex4lc_max_duel_repair_rounds: int = 2
     mini_codex4lc_duel_top_k: int = 5
     mini_codex4lc_duel_max_cases: int = 128
+    mini_codex4lc_tool_allowlist_profile: str = "default"
+    mini_codex4lc_tool_allowlist_path: str = ""
 
     # 供 execution/tool_executor 读取
     max_test_rounds: int = 2

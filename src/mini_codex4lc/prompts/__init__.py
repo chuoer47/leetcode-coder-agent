@@ -101,6 +101,7 @@ def build_react_loop_user_prompt(
     working_state: dict[str, Any],
     loop_metrics: dict[str, Any],
 ) -> str:
+    _ = available_tools
     payload = _with_schema(
         {
             "task": "react_loop_step",
@@ -117,7 +118,6 @@ def build_react_loop_user_prompt(
             },
             "problem": _problem_payload(problem),
             "retrieved_memories": retrieved_memories,
-            "available_tools": available_tools,
             "working_state": working_state,
             "loop_metrics": loop_metrics,
             "trace_tail": [item.to_dict() for item in trace_tail],

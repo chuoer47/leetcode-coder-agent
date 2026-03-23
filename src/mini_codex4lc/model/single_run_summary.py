@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -19,6 +19,11 @@ class SingleRunSummary:
     tool_calls: int
     tool_errors: int
     stopped_reason: str
+    online_attempted: bool = False
+    online_accepted: bool = False
+    online_status_msg: str = ""
+    online_submission_id: str = ""
+    risk_metrics: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -35,4 +40,9 @@ class SingleRunSummary:
             "tool_calls": self.tool_calls,
             "tool_errors": self.tool_errors,
             "stopped_reason": self.stopped_reason,
+            "online_attempted": self.online_attempted,
+            "online_accepted": self.online_accepted,
+            "online_status_msg": self.online_status_msg,
+            "online_submission_id": self.online_submission_id,
+            "risk_metrics": dict(self.risk_metrics),
         }

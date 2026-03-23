@@ -105,30 +105,6 @@ def load_settings(
             _first_env("MC4LC_ENABLE_DUEL", "LMA_MINI_CODEX4LC_ENABLE_DUEL", default="1"),
             default=True,
         ),
-        mini_codex4lc_state_max_turns=max(
-            1,
-            int(_first_env("MC4LC_STATE_MAX_TURNS", "LMA_MINI_CODEX4LC_STATE_MAX_TURNS", default="3")),
-        ),
-        mini_codex4lc_max_base_repair_rounds=max(
-            0,
-            int(
-                _first_env(
-                    "MC4LC_MAX_BASE_REPAIR_ROUNDS",
-                    "LMA_MINI_CODEX4LC_MAX_BASE_REPAIR_ROUNDS",
-                    default="2",
-                )
-            ),
-        ),
-        mini_codex4lc_max_duel_repair_rounds=max(
-            0,
-            int(
-                _first_env(
-                    "MC4LC_MAX_DUEL_REPAIR_ROUNDS",
-                    "LMA_MINI_CODEX4LC_MAX_DUEL_REPAIR_ROUNDS",
-                    default="2",
-                )
-            ),
-        ),
         mini_codex4lc_duel_top_k=max(
             1,
             int(_first_env("MC4LC_DUEL_TOP_K", "LMA_MINI_CODEX4LC_DUEL_TOP_K", default="5")),
@@ -137,6 +113,17 @@ def load_settings(
             1,
             int(_first_env("MC4LC_DUEL_MAX_CASES", "LMA_MINI_CODEX4LC_DUEL_MAX_CASES", default="128")),
         ),
+        mini_codex4lc_tool_allowlist_profile=_first_env(
+            "MC4LC_TOOL_ALLOWLIST_PROFILE",
+            "LMA_MINI_CODEX4LC_TOOL_ALLOWLIST_PROFILE",
+            default="default",
+        ).strip()
+        or "default",
+        mini_codex4lc_tool_allowlist_path=_first_env(
+            "MC4LC_TOOL_ALLOWLIST_PATH",
+            "LMA_MINI_CODEX4LC_TOOL_ALLOWLIST_PATH",
+            default="",
+        ).strip(),
         max_test_rounds=max(0, int(_first_env("MC4LC_MAX_TEST_ROUNDS", "LMA_MAX_TEST_ROUNDS", default="2"))),
         generated_test_max_cases=max(
             1,

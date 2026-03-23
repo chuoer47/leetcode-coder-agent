@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from leetcode_benchmark.model import ExperimentRunRecord, LLMMetrics, LocalEvalMetrics, OnlineSubmissionMetrics
 import mini_codex4lc.cli as cli
 from mini_codex4lc.model import MiniCodexSettings, SingleRunSummary
 
@@ -86,50 +85,43 @@ def test_apply_settings_overrides_debug_enables_verbose_llm_logs() -> None:
 
 
 def test_cli_run_online(monkeypatch, capsys) -> None:
-    class _FakeBenchRunner:
+    class _FakeRunnerOnline:
         def __init__(self, settings, policy):
             self.settings = settings
             self.policy = policy
 
-        def run_agent_single(self, *, problem_path: Path, experiment_id: str) -> ExperimentRunRecord:
-            assert problem_path == Path("examples/problems/two_sum.json")
-            assert experiment_id.startswith("single_online_")
-            return ExperimentRunRecord(
-                schema_version="v1",
-                experiment_id=experiment_id,
-                mode="agent",
+        def run_problem(self, problem: Path, *, require_online_accept: bool = False) -> SingleRunSummary:
+            assert problem == Path("examples/problems/two_sum.json")
+            assert require_online_accept is True
+            return SingleRunSummary(
                 run_id="run_online_1",
-                problem_path=str(problem_path),
                 slug="two-sum",
                 title="两数之和",
-                source_url="",
-                difficulty="Easy",
                 backend="openai",
                 model="qwen-local",
                 output_dir="outputs/mini_codex4lc/two-sum/run_online_1",
-                llm_metrics=LLMMetrics(calls=2, total_tokens=200),
-                local_eval=LocalEvalMetrics(total_tests=1, passed_tests=1, failed_tests=0, pass_ratio=1.0, all_passed=True),
-                online_submission=OnlineSubmissionMetrics(
-                    attempted=True,
-                    prepared=True,
-                    finished=True,
-                    accepted=True,
-                    submission_id="123",
-                    status_msg="Accepted",
-                ),
+                final_passed=True,
+                final_pass_count=1,
+                total_tests=1,
+                steps_taken=3,
+                tool_calls=2,
+                tool_errors=0,
+                stopped_reason="final_answer",
+                online_attempted=True,
+                online_accepted=True,
+                online_status_msg="Accepted",
+                online_submission_id="123",
+                risk_metrics={"submission_attempts": 1},
             )
 
     captured = {}
 
-    def _fake_load_bench_settings(*args, **kwargs):
+    def _fake_load_settings(*args, **kwargs):
         captured["kwargs"] = dict(kwargs)
-        class _BenchSettings:
-            def __init__(self):
-                self.runtime_settings = _settings()
-        return _BenchSettings()
+        return _settings()
 
-    monkeypatch.setattr(cli, "load_benchmark_settings", _fake_load_bench_settings)
-    monkeypatch.setattr(cli, "BenchmarkSuiteRunner", _FakeBenchRunner)
+    monkeypatch.setattr(cli, "load_settings", _fake_load_settings)
+    monkeypatch.setattr(cli, "MiniCodexRunner", _FakeRunnerOnline)
 
     code = cli.run_online(
         problem=Path("examples/problems/two_sum.json"),
@@ -148,4 +140,5 @@ def test_cli_run_online(monkeypatch, capsys) -> None:
     out = capsys.readouterr().out
     assert code == 0
     assert "[RUN-ONLINE] slug=two-sum" in out
+    assert "submission_id=123" in out
     assert captured["kwargs"]["env_file"] == Path(".env.mini_codex4lc")

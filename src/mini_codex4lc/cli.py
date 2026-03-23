@@ -4,9 +4,6 @@ import argparse
 from dataclasses import replace
 from pathlib import Path
 
-from leetcode_benchmark.config import load_settings as load_benchmark_settings
-from leetcode_benchmark.suite import BenchmarkSuiteRunner
-
 from .config import load_settings
 from .model import SingleAgentPolicy
 from .model import MiniCodexSettings
@@ -138,15 +135,15 @@ def run_online(
     disable_memory: bool,
     debug: bool,
 ) -> int:
-    bench_settings = load_benchmark_settings(
-        env_file=env_file,
+    settings = load_settings(
         backend_override=backend,
         model_override=model,
+        env_file=env_file,
     )
-    runtime_settings = _apply_settings_overrides(bench_settings.runtime_settings, debug=debug)
+    settings = _apply_settings_overrides(settings, debug=debug)
 
     policy = _apply_policy_overrides(
-        SingleAgentPolicy.from_settings(runtime_settings),
+        SingleAgentPolicy.from_settings(settings),
         max_steps=max_steps,
         max_tool_errors=max_tool_errors,
         observation_window=observation_window,
@@ -155,16 +152,18 @@ def run_online(
         memory_top_k=memory_top_k,
     )
 
-    runner = BenchmarkSuiteRunner(settings=bench_settings, policy=policy)
-    record = runner.run_agent_single(problem_path=problem, experiment_id=f"single_online_{problem.stem}")
+    runner = MiniCodexRunner(settings=settings, policy=policy)
+    summary = runner.run_problem(problem, require_online_accept=True)
     print(
-        f"[RUN-ONLINE] slug={record.slug} backend={record.backend}/{record.model} "
-        f"local={record.local_eval.passed_tests}/{record.local_eval.total_tests} "
-        f"online={'AC' if record.online_submission.accepted else record.online_submission.status_msg or 'FAIL'} "
-        f"submission_id={record.online_submission.submission_id or '-'} "
-        f"output={record.output_dir}"
+        f"[RUN-ONLINE] slug={summary.slug} backend={summary.backend}/{summary.model} "
+        f"local={summary.final_pass_count}/{summary.total_tests} "
+        f"online={'AC' if summary.online_accepted else summary.online_status_msg or 'FAIL'} "
+        f"submission_id={summary.online_submission_id or '-'} "
+        f"steps={summary.steps_taken} tool_calls={summary.tool_calls} tool_errors={summary.tool_errors} "
+        f"stop={summary.stopped_reason} "
+        f"output={summary.output_dir}"
     )
-    return 0 if record.online_submission.accepted else 1
+    return 0 if summary.online_accepted else 1
 
 
 def main() -> None:

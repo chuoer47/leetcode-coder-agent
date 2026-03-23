@@ -20,9 +20,6 @@ class SingleAgentPolicy:
     enable_memory_retrieval: bool = True
     memory_top_k: int = DEFAULT_MEMORY_TOP_K
     enable_duel: bool = True
-    state_max_turns: int = 3
-    max_base_repair_rounds: int = 2
-    max_duel_repair_rounds: int = 2
     duel_top_k: int = 5
     duel_max_cases: int = 128
 
@@ -97,33 +94,6 @@ class SingleAgentPolicy:
                     "mini_codex4lc_enable_duel",
                     default=True,
                 )
-            ),
-            state_max_turns=max(
-                1,
-                int(
-                    _val(
-                        "mini_codex4lc_state_max_turns",
-                        default=3,
-                    )
-                ),
-            ),
-            max_base_repair_rounds=max(
-                0,
-                int(
-                    _val(
-                        "mini_codex4lc_max_base_repair_rounds",
-                        default=2,
-                    )
-                ),
-            ),
-            max_duel_repair_rounds=max(
-                0,
-                int(
-                    _val(
-                        "mini_codex4lc_max_duel_repair_rounds",
-                        default=2,
-                    )
-                ),
             ),
             duel_top_k=max(
                 1,

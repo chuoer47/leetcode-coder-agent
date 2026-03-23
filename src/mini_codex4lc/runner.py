@@ -16,28 +16,13 @@ from .gateway import ToolGateway
 from .model import MiniCodexSettings, ReactTraceEntry, SingleAgentPolicy, SingleRunSummary
 from .react_loop_agent import ReActLoopAgent
 
-_ALLOWED_TOOL_NAMES = {
-    "workspace_write_solution",
-    "workspace_write_oracle",
-    "workspace_write_gen_cases",
-    "workspace_read_solution",
-    "workspace_read_oracle",
-    "workspace_read_gen_cases",
-    "workspace_apply_unified_diff",
-    "workspace_run_solution_tests",
-    "workspace_generate_duel_dataset",
-    "workspace_run_duel",
-    "workspace_leetcode_run",
-    "workspace_leetcode_submit",
-    "retrieve_memories",
-    "template_retrieve",
-}
-
 _LEGACY_TOOL_NAME_MAP = {
     "run_solution_tests": "workspace_run_solution_tests",
     "generate_duel_dataset": "workspace_generate_duel_dataset",
     "run_duel": "workspace_run_duel",
 }
+
+_DEFAULT_TOOL_ALLOWLIST_PATH = Path(__file__).resolve().parent / "resources" / "tool_allowlist.v2.json"
 
 
 class MiniCodexRunner:
@@ -71,6 +56,10 @@ class MiniCodexRunner:
 
         self.app_logger = setup_application_logger(settings, logger_namespace="mini_codex4lc")
         self._run_logger = NOOP_EVENT_LOGGER
+        self._base_allowed_tool_names = self._load_tool_allowlist(
+            profile=str(getattr(self.settings, "mini_codex4lc_tool_allowlist_profile", "default") or "default"),
+            config_path=str(getattr(self.settings, "mini_codex4lc_tool_allowlist_path", "") or ""),
+        )
 
     def _log(self, event_name: str, level: str = "INFO", **fields: Any) -> None:
         self._run_logger.event(event_name, level=level, **fields)
@@ -116,6 +105,46 @@ class MiniCodexRunner:
             ]
         )
 
+    @staticmethod
+    def _resolve_allowlist_path(config_path: str) -> Path:
+        raw = str(config_path or "").strip()
+        if raw:
+            return Path(raw).expanduser().resolve()
+        return _DEFAULT_TOOL_ALLOWLIST_PATH
+
+    @classmethod
+    def _load_tool_allowlist(cls, *, profile: str, config_path: str) -> set[str]:
+        path = cls._resolve_allowlist_path(config_path)
+        if not path.exists() or not path.is_file():
+            raise MiniCodexError(f"工具白名单配置不存在: {path}")
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise MiniCodexError(f"工具白名单配置解析失败: {path}: {exc}") from exc
+
+        if not isinstance(payload, dict):
+            raise MiniCodexError("工具白名单配置必须为 JSON 对象")
+        profiles = payload.get("profiles")
+        if not isinstance(profiles, dict):
+            raise MiniCodexError("工具白名单配置缺少 profiles 对象")
+
+        selected_profile = str(profile or payload.get("default_profile", "default")).strip() or "default"
+        selected = profiles.get(selected_profile)
+        if not isinstance(selected, dict):
+            raise MiniCodexError(f"工具白名单 profile 不存在: {selected_profile}")
+        raw_tools = selected.get("allowed_tools", [])
+        if not isinstance(raw_tools, list):
+            raise MiniCodexError("工具白名单 allowed_tools 必须为数组")
+
+        result: set[str] = set()
+        for item in raw_tools:
+            canonical = cls._canonical_tool_name(str(item))
+            if canonical:
+                result.add(canonical)
+        if not result:
+            raise MiniCodexError(f"工具白名单为空: profile={selected_profile}")
+        return result
+
     def _allowed_tool_catalog(self) -> list[dict[str, Any]]:
         allowed_tools = self._allowed_tool_names()
         selected: dict[str, dict[str, Any]] = {}
@@ -146,7 +175,7 @@ class MiniCodexRunner:
         return [selected[name] for name in sorted(selected.keys())]
 
     def _allowed_tool_names(self) -> set[str]:
-        allowed = set(_ALLOWED_TOOL_NAMES)
+        allowed = set(self._base_allowed_tool_names)
         if not bool(self.policy.enable_duel):
             allowed.discard("workspace_write_oracle")
             allowed.discard("workspace_read_oracle")
@@ -630,7 +659,7 @@ class MiniCodexRunner:
             )
             return
 
-    def run_problem(self, problem_path: Path) -> SingleRunSummary:
+    def run_problem(self, problem_path: Path, *, require_online_accept: bool = False) -> SingleRunSummary:
         problem = self.gateway.load_problem(problem_path)
         run_id = self._build_run_id(problem.slug)
         output_dir = self.settings.outputs_dir / problem.slug / run_id
@@ -668,6 +697,7 @@ class MiniCodexRunner:
                 "memory_top_k": self.policy.memory_top_k,
                 "enable_memory_retrieval": self.policy.enable_memory_retrieval,
                 "enable_duel": self.policy.enable_duel,
+                "require_online_accept": bool(require_online_accept),
             },
             debug_enabled=self._debug_enabled,
             log_prompt_mode=self.settings.log_prompt_mode,
@@ -708,6 +738,13 @@ class MiniCodexRunner:
             tool_errors = 0
             stopped_reason = "max_steps_reached"
             final_code = ""
+            risk_metrics: dict[str, Any] = {
+                "protocol_errors": 0,
+                "tool_not_allowed": 0,
+                "tool_normalize_errors": 0,
+                "submission_attempts": 0,
+                "sandbox_degrade_events": 0,
+            }
 
             for turn_index in range(1, self.policy.max_steps + 1):
                 allowed_tool_names = self._allowed_tool_names()
@@ -716,6 +753,7 @@ class MiniCodexRunner:
                     "tool_calls": tool_calls,
                     "tool_errors": tool_errors,
                     "steps_remaining": self.policy.max_steps - turn_index + 1,
+                    "require_online_accept": bool(require_online_accept),
                 }
 
                 try:
@@ -731,6 +769,7 @@ class MiniCodexRunner:
                     )
                 except ProtocolParseError as exc:
                     tool_errors += 1
+                    risk_metrics["protocol_errors"] = int(risk_metrics.get("protocol_errors", 0)) + 1
                     trace.append(
                         ReactTraceEntry(
                             turn_index=turn_index,
@@ -753,6 +792,7 @@ class MiniCodexRunner:
                     base_tool_name = self._canonical_tool_name(decision.tool_name)
                     if base_tool_name not in allowed_tool_names:
                         tool_errors += 1
+                        risk_metrics["tool_not_allowed"] = int(risk_metrics.get("tool_not_allowed", 0)) + 1
                         trace.append(
                             ReactTraceEntry(
                                 turn_index=turn_index,
@@ -795,6 +835,7 @@ class MiniCodexRunner:
                         call_args.setdefault("__call_id__", f"react-{turn_index}")
                     except Exception as exc:
                         tool_errors += 1
+                        risk_metrics["tool_normalize_errors"] = int(risk_metrics.get("tool_normalize_errors", 0)) + 1
                         trace.append(
                             ReactTraceEntry(
                                 turn_index=turn_index,
@@ -817,8 +858,14 @@ class MiniCodexRunner:
                         call_id=f"react-{turn_index}",
                     )
                     tool_calls += 1
+                    if base_tool_name == "workspace_leetcode_submit":
+                        risk_metrics["submission_attempts"] = int(risk_metrics.get("submission_attempts", 0)) + 1
 
                     if result.success:
+                        if isinstance(result.output, dict) and bool(result.output.get("sandbox_degraded", False)):
+                            risk_metrics["sandbox_degrade_events"] = int(
+                                risk_metrics.get("sandbox_degrade_events", 0)
+                            ) + 1
                         self._on_tool_success(base_tool_name, result.output, working_state)
                         trace.append(
                             ReactTraceEntry(
@@ -907,6 +954,37 @@ class MiniCodexRunner:
                         and isinstance(final_check_result.output, dict)
                         and bool(final_check_result.output.get("all_passed", False))
                     ):
+                        if require_online_accept:
+                            online = working_state.get("online_submission_summary", {})
+                            accepted = bool(online.get("accepted", False)) if isinstance(online, dict) else False
+                            if accepted:
+                                final_code = self._read_workspace_solution(output_dir)
+                                stopped_reason = "final_answer"
+                                break
+
+                            tool_errors += 1
+                            trace.append(
+                                ReactTraceEntry(
+                                    turn_index=turn_index,
+                                    action_type="final_answer_rejected",
+                                    tool_name="",
+                                    thought="本地样例通过，但在线未通过或未提交，继续修复。",
+                                    observation_summary=self._preview(
+                                        {
+                                            "reason": "OnlineNotAccepted",
+                                            "online_submission": online if isinstance(online, dict) else {},
+                                        },
+                                        max_chars=self.policy.observation_preview_chars,
+                                    ),
+                                    status="error",
+                                    metadata={"error_type": "OnlineNotAccepted"},
+                                )
+                            )
+                            if tool_errors > self.policy.max_tool_errors:
+                                stopped_reason = "max_tool_errors_exceeded"
+                                break
+                            continue
+
                         final_code = self._read_workspace_solution(output_dir)
                         stopped_reason = "final_answer"
                         break
@@ -964,6 +1042,9 @@ class MiniCodexRunner:
                 tests=problem.tests,
                 timeout_seconds=float(self.settings.timeout_seconds),
             )
+            online_summary = working_state.get("online_submission_summary", {})
+            if not isinstance(online_summary, dict):
+                online_summary = {}
 
             summary = SingleRunSummary(
                 run_id=run_id,
@@ -979,6 +1060,11 @@ class MiniCodexRunner:
                 tool_calls=tool_calls,
                 tool_errors=tool_errors,
                 stopped_reason=stopped_reason,
+                online_attempted=int(risk_metrics.get("submission_attempts", 0)) > 0,
+                online_accepted=bool(online_summary.get("accepted", False)),
+                online_status_msg=str(online_summary.get("status_msg", "") or ""),
+                online_submission_id=str(online_summary.get("submission_id", "") or ""),
+                risk_metrics={k: int(v) for k, v in risk_metrics.items()},
             )
 
             self._write_artifacts(
@@ -1002,6 +1088,9 @@ class MiniCodexRunner:
                 tool_calls=summary.tool_calls,
                 tool_errors=summary.tool_errors,
                 stopped_reason=summary.stopped_reason,
+                online_attempted=summary.online_attempted,
+                online_accepted=summary.online_accepted,
+                risk_metrics=summary.risk_metrics,
                 output_dir=summary.output_dir,
             )
             return summary

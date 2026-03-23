@@ -19,11 +19,10 @@ def _clear_env(monkeypatch) -> None:
         "MC4LC_MAX_STEPS",
         "MC4LC_MEMORY_TOP_K",
         "MC4LC_ENABLE_DUEL",
-        "MC4LC_STATE_MAX_TURNS",
-        "MC4LC_MAX_BASE_REPAIR_ROUNDS",
-        "MC4LC_MAX_DUEL_REPAIR_ROUNDS",
         "MC4LC_DUEL_TOP_K",
         "MC4LC_DUEL_MAX_CASES",
+        "MC4LC_TOOL_ALLOWLIST_PROFILE",
+        "MC4LC_TOOL_ALLOWLIST_PATH",
         "MC4LC_LEETCODE_COOKIE",
         "MC4LC_LEETCODE_CSRF_TOKEN",
         "MC4LC_LEETCODE_SUBMIT_TIMEOUT_SECONDS",
@@ -31,11 +30,10 @@ def _clear_env(monkeypatch) -> None:
         "LMA_MINI_CODEX4LC_MAX_STEPS",
         "LMA_MINI_CODEX4LC_MEMORY_TOP_K",
         "LMA_MINI_CODEX4LC_ENABLE_DUEL",
-        "LMA_MINI_CODEX4LC_STATE_MAX_TURNS",
-        "LMA_MINI_CODEX4LC_MAX_BASE_REPAIR_ROUNDS",
-        "LMA_MINI_CODEX4LC_MAX_DUEL_REPAIR_ROUNDS",
         "LMA_MINI_CODEX4LC_DUEL_TOP_K",
         "LMA_MINI_CODEX4LC_DUEL_MAX_CASES",
+        "LMA_MINI_CODEX4LC_TOOL_ALLOWLIST_PROFILE",
+        "LMA_MINI_CODEX4LC_TOOL_ALLOWLIST_PATH",
         "LMA_LEETCODE_COOKIE",
         "LMA_LEETCODE_CSRF_TOKEN",
         "LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS",
@@ -96,11 +94,10 @@ def test_load_settings_supports_lma_fallback_for_compat(monkeypatch, tmp_path: P
                 "LMA_MINI_CODEX4LC_MAX_STEPS=9",
                 "LMA_MINI_CODEX4LC_MEMORY_TOP_K=4",
                 "LMA_MINI_CODEX4LC_ENABLE_DUEL=0",
-                "LMA_MINI_CODEX4LC_STATE_MAX_TURNS=5",
-                "LMA_MINI_CODEX4LC_MAX_BASE_REPAIR_ROUNDS=1",
-                "LMA_MINI_CODEX4LC_MAX_DUEL_REPAIR_ROUNDS=1",
                 "LMA_MINI_CODEX4LC_DUEL_TOP_K=3",
                 "LMA_MINI_CODEX4LC_DUEL_MAX_CASES=64",
+                "LMA_MINI_CODEX4LC_TOOL_ALLOWLIST_PROFILE=online",
+                "LMA_MINI_CODEX4LC_TOOL_ALLOWLIST_PATH=custom-allowlist.json",
             ]
         ),
         encoding="utf-8",
@@ -112,11 +109,10 @@ def test_load_settings_supports_lma_fallback_for_compat(monkeypatch, tmp_path: P
     assert settings.mini_codex4lc_max_steps == 9
     assert settings.mini_codex4lc_memory_top_k == 4
     assert settings.mini_codex4lc_enable_duel is False
-    assert settings.mini_codex4lc_state_max_turns == 5
-    assert settings.mini_codex4lc_max_base_repair_rounds == 1
-    assert settings.mini_codex4lc_max_duel_repair_rounds == 1
     assert settings.mini_codex4lc_duel_top_k == 3
     assert settings.mini_codex4lc_duel_max_cases == 64
+    assert settings.mini_codex4lc_tool_allowlist_profile == "online"
+    assert settings.mini_codex4lc_tool_allowlist_path == "custom-allowlist.json"
 
 
 def test_load_settings_falls_back_to_local_dotenv_when_explicit_file_missing(monkeypatch, tmp_path: Path) -> None:

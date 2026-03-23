@@ -1,0 +1,42 @@
+{
+  "schema_version": "v2",
+  "default_profile": "default",
+  "profiles": {
+    "default": {
+      "allowed_tools": [
+        "workspace_write_solution",
+        "workspace_write_oracle",
+        "workspace_write_gen_cases",
+        "workspace_read_solution",
+        "workspace_read_oracle",
+        "workspace_read_gen_cases",
+        "workspace_apply_unified_diff",
+        "workspace_run_solution_tests",
+        "workspace_generate_duel_dataset",
+        "workspace_run_duel",
+        "workspace_leetcode_run",
+        "workspace_leetcode_submit",
+        "retrieve_memories",
+        "template_retrieve"
+      ]
+    },
+    "online": {
+      "allowed_tools": [
+        "workspace_write_solution",
+        "workspace_write_oracle",
+        "workspace_write_gen_cases",
+        "workspace_read_solution",
+        "workspace_read_oracle",
+        "workspace_read_gen_cases",
+        "workspace_apply_unified_diff",
+        "workspace_run_solution_tests",
+        "workspace_generate_duel_dataset",
+        "workspace_run_duel",
+        "workspace_leetcode_run",
+        "workspace_leetcode_submit",
+        "retrieve_memories",
+        "template_retrieve"
+      ]
+    }
+  }
+}
