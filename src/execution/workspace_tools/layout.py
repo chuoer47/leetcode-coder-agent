@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from .errors import WorkspaceNotInitializedError, WorkspaceValidationError
+
+_LOGGER = logging.getLogger(__name__)
 
 
 WorkspaceFileName = Literal["solution.py", "oracle.py", "gen_cases.py", "cases.json"]
@@ -69,13 +72,12 @@ class RunWorkspace:
         for p in (self.workspace_root, self.patches_dir, self.observations_dir):
             try:
                 p.chmod(0o755)
-            except Exception:
+            except Exception as exc:
                 # chmod 失败不阻断：有些文件系统/权限场景下不允许修改。
-                pass
+                _LOGGER.warning("workspace chmod skipped path=%s error=%s", str(p), exc)
 
     def resolve_workspace_file(self, filename: str) -> Path:
         clean = _safe_filename(filename)
         if clean not in ALLOWED_WORKSPACE_FILES:
             raise WorkspaceValidationError(f"不允许修改/访问的 workspace 文件: {clean}")
         return (self.workspace_root / clean).resolve()
-

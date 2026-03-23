@@ -36,6 +36,36 @@ def test_run_test_generator_script_ok(tmp_path: Path) -> None:
     assert result.tests[0]["input"] == {"a": 1}
 
 
+def test_run_test_generator_script_json_in_last_line(tmp_path: Path) -> None:
+    script = tmp_path / "gen_last_line.py"
+    script.write_text(
+        "import json\n"
+        "print('start generating')\n"
+        "print(json.dumps({'tests': [{'input': {'n': 1}, 'expected': 1}]}))\n",
+        encoding="utf-8",
+    )
+
+    result = execute_test_generator_script(script, timeout_seconds=2, settings=_ProcessSettings())
+    assert result.error is None
+    assert len(result.tests) == 1
+    assert result.tests[0]["input"] == {"n": 1}
+
+
+def test_run_test_generator_script_json_fenced_block(tmp_path: Path) -> None:
+    script = tmp_path / "gen_fenced.py"
+    script.write_text(
+        "print('```json')\n"
+        "print('[{\"input\": {\"n\": 2}, \"expected\": 4}]')\n"
+        "print('```')\n",
+        encoding="utf-8",
+    )
+
+    result = execute_test_generator_script(script, timeout_seconds=2, settings=_ProcessSettings())
+    assert result.error is None
+    assert len(result.tests) == 1
+    assert result.tests[0]["input"] == {"n": 2}
+
+
 def test_run_test_generator_script_timeout(tmp_path: Path) -> None:
     script = tmp_path / "slow.py"
     script.write_text("import time\ntime.sleep(2)\n", encoding="utf-8")
@@ -54,3 +84,20 @@ def test_run_test_generator_script_sandbox_config_error(tmp_path: Path) -> None:
     assert result.tests == []
     assert result.error is not None
     assert result.error.error_type == "sandbox_config"
+
+
+def test_run_test_generator_script_non_json_reports_stdout_and_stderr(tmp_path: Path) -> None:
+    script = tmp_path / "bad.py"
+    script.write_text(
+        "import sys\n"
+        "print('not json output')\n"
+        "print('trace hint', file=sys.stderr)\n",
+        encoding="utf-8",
+    )
+
+    result = execute_test_generator_script(script, timeout_seconds=2, settings=_ProcessSettings())
+    assert result.tests == []
+    assert result.error is not None
+    assert result.error.error_type == "runtime"
+    assert "stdout=" in result.error.message
+    assert "stderr=" in result.error.message

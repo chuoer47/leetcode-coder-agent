@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,8 @@ from ..service import SandboxExecutionService
 from . import audit
 from .errors import WorkspacePatchError, WorkspaceValidationError
 from .layout import ALLOWED_WORKSPACE_FILES, RunWorkspace
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _coerce_step(arguments: dict[str, Any]) -> int:
@@ -166,8 +169,8 @@ class WorkspaceToolService:
         path.write_text(str(content or ""), encoding="utf-8")
         try:
             path.chmod(0o644)
-        except Exception:
-            pass
+        except Exception as exc:
+            _LOGGER.warning("workspace file chmod skipped path=%s error=%s", str(path), exc)
         return len((content or "").encode("utf-8"))
 
     def _read_text(self, path: Path) -> str:

@@ -3,7 +3,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-ExecutionErrorType = Literal["sandbox_config", "timeout", "runtime"]
+ExecutionErrorType = Literal[
+    "sandbox_config",
+    "timeout",
+    "runtime",
+    "validation",
+    "io",
+    "network",
+    "auth",
+    "rate_limit",
+]
 
 
 @dataclass(frozen=True)
