@@ -133,6 +133,25 @@
       "description": "执行本次 run workspace/solution.py 的基础测试"
     },
     {
+      "name": "workspace_leetcode_run",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_leetcode_run",
+      "readonly": false,
+      "sandbox": "auto",
+      "timeout_seconds": 20,
+      "description": "在当前 workspace 运行 LeetCode 题目样例（本地）"
+    },
+    {
+      "name": "workspace_leetcode_submit",
+      "source": "builtin",
+      "handler": "tool_executor.adapters:workspace_leetcode_submit",
+      "readonly": false,
+      "approval_required": false,
+      "sandbox": "none",
+      "timeout_seconds": 30,
+      "description": "提交当前 workspace/solution.py 到 leetcode.cn，并可轮询返回在线结果"
+    },
+    {
       "name": "workspace_run_duel",
       "source": "builtin",
       "handler": "tool_executor.adapters:workspace_run_duel",

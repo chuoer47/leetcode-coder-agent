@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from execution.workspace_tools.layout import RunWorkspace
 from leetcode_core.model import LeetCodeCacheResult, PreparedSubmission
 from leetcode_multi_agent.model import RunRecord, ScoreCard, Settings, VoteResult
 from leetcode_multi_agent.storage import SQLiteStorage
@@ -145,6 +146,126 @@ def test_run_duel_adapter(tmp_path: Path) -> None:
     assert result["runtime_error_type"] == ""
     assert result["mismatch_total"] == 0
     assert result["all_passed"] is True
+
+
+def test_workspace_leetcode_run_adapter(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    run_root = tmp_path / "outputs" / "two-sum" / "demo-run"
+    run_root.mkdir(parents=True, exist_ok=True)
+    workspace = RunWorkspace.from_run_root(run_root)
+    workspace.ensure_layout()
+    workspace.resolve_workspace_file("solution.py").write_text(
+        "def two_sum(nums, target):\n"
+        "    seen = {}\n"
+        "    for i, x in enumerate(nums):\n"
+        "        y = target - x\n"
+        "        if y in seen:\n"
+        "            return [seen[y], i]\n"
+        "        seen[x] = i\n"
+        "    return []\n",
+        encoding="utf-8",
+    )
+
+    context = ToolRuntimeContext(
+        settings=settings,
+        allow_mutation=True,
+        metadata={
+            "run_root": str(run_root),
+            "problem_slug": "two-sum",
+            "problem_function_name": "two_sum",
+            "problem_tests": [
+                {"input": {"nums": [2, 7, 11, 15], "target": 9}, "expected": [0, 1], "unordered": True},
+            ],
+        },
+    )
+
+    result = adapters.workspace_leetcode_run({"timeout_seconds": 2.0}, context)
+    assert result["mode"] == "leetcode_local_run"
+    assert result["slug"] == "two-sum"
+    assert result["function_name"] == "two_sum"
+    assert result["all_passed"] is True
+    assert result["passed_count"] == 1
+
+
+def test_workspace_leetcode_submit_adapter(monkeypatch, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    run_root = tmp_path / "outputs" / "two-sum" / "demo-run"
+    run_root.mkdir(parents=True, exist_ok=True)
+    workspace = RunWorkspace.from_run_root(run_root)
+    workspace.ensure_layout()
+    workspace.resolve_workspace_file("solution.py").write_text(
+        "def two_sum(nums, target):\n"
+        "    seen = {}\n"
+        "    for i, x in enumerate(nums):\n"
+        "        y = target - x\n"
+        "        if y in seen:\n"
+        "            return [seen[y], i]\n"
+        "        seen[x] = i\n"
+        "    return []\n",
+        encoding="utf-8",
+    )
+
+    context = ToolRuntimeContext(
+        settings=settings,
+        allow_mutation=True,
+        metadata={
+            "run_root": str(run_root),
+            "problem_slug": "two-sum",
+            "problem_function_name": "two_sum",
+        },
+    )
+
+    def fake_fetch_question(*_args, **_kwargs):
+        return {
+            "questionId": "1",
+            "metaData": json.dumps({"name": "twoSum"}, ensure_ascii=False),
+        }
+
+    def fake_submit(*_args, **_kwargs):
+        return {"submission_id": "123", "state": "PENDING"}
+
+    def fake_check(*_args, **_kwargs):
+        return {
+            "submission_id": "123",
+            "finished": True,
+            "state": "SUCCESS",
+            "status_msg": "Accepted",
+            "status_runtime": "36 ms",
+            "status_memory": "16 MB",
+            "compare_result": "100.00%",
+            "raw_response": {
+                "last_testcase": "[2,7,11,15]\\n9",
+                "expected_output": "[0,1]",
+                "code_output": "[0,1]",
+                "total_correct": 57,
+                "total_testcases": 57,
+            },
+        }
+
+    monkeypatch.setattr(adapters, "fetch_leetcode_cn_question", fake_fetch_question)
+    monkeypatch.setattr(adapters, "submit_leetcode_cn_solution", fake_submit)
+    monkeypatch.setattr(adapters, "check_leetcode_cn_submission", fake_check)
+
+    result = adapters.workspace_leetcode_submit(
+        {
+            "wait": True,
+            "max_polls": 2,
+            "poll_interval_seconds": 0.01,
+            "timeout_seconds": 5.0,
+        },
+        context,
+    )
+    assert result["slug"] == "two-sum"
+    assert result["submission_id"] == "123"
+    assert result["finished"] is True
+    assert result["accepted"] is True
+    assert result["status_msg"] == "Accepted"
+    assert result["function_name"] == "twoSum"
+    assert result["poll_count"] == 1
+    artifact = Path(result["artifact_path"])
+    assert artifact.exists()
+    payload = json.loads(artifact.read_text(encoding="utf-8"))
+    assert payload["submission_id"] == "123"
 
 
 def test_storage_adapters(tmp_path: Path) -> None:

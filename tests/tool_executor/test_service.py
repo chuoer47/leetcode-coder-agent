@@ -184,3 +184,38 @@ def test_service_shell_wrappers(tmp_path: Path) -> None:
     assert searched["match_count"] == 1
     assert written["bytes_written"] == 4
     assert "python_version" in env_info["outputs"]
+
+
+def test_service_workspace_leetcode_wrappers(monkeypatch, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    service = ToolExecutionService.from_config(settings=settings)
+    called: list[tuple[str, dict]] = []
+
+    def fake_invoke_or_raise(tool_name, arguments=None, context=None, call_id=""):
+        _ = (context, call_id)
+        called.append((str(tool_name), dict(arguments or {})))
+        if tool_name == "workspace_leetcode_run":
+            return {"all_passed": True, "passed_count": 1}
+        if tool_name == "workspace_leetcode_submit":
+            return {"submission_id": "123", "accepted": True}
+        raise AssertionError(f"unexpected tool: {tool_name}")
+
+    monkeypatch.setattr(service, "invoke_or_raise", fake_invoke_or_raise)
+
+    run_payload = service.workspace_leetcode_run(
+        function_name="two_sum",
+        tests=[{"input": {"nums": [2, 7], "target": 9}, "expected": [0, 1], "unordered": True}],
+        timeout_seconds=2.0,
+    )
+    submit_payload = service.workspace_leetcode_submit(
+        slug="two-sum",
+        function_name="two_sum",
+        wait=False,
+        poll_interval_seconds=0.5,
+        max_polls=1,
+        timeout_seconds=8.0,
+    )
+
+    assert run_payload["all_passed"] is True
+    assert submit_payload["submission_id"] == "123"
+    assert [item[0] for item in called] == ["workspace_leetcode_run", "workspace_leetcode_submit"]

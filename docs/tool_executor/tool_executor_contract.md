@@ -105,7 +105,6 @@
 - `source`
 - `handler`
 - `readonly`
-- `enabled`
 
 ## 4. 执行策略
 
@@ -187,11 +186,23 @@
 - `prepare_submission`
 - `submit_solution`
 - `check_submission_status`
+- `workspace_leetcode_run`
+- `workspace_leetcode_submit`
 
 约束：
 
 - `submit_solution` 会触发真实提交。
 - Web 和 CLI 层都应显式区分“准备提交”和“真实提交”。
+- `workspace_leetcode_run` 依赖运行时上下文注入：
+  - `run_root`
+  - `problem_function_name`
+  - `problem_tests`
+- `workspace_leetcode_submit` 依赖运行时上下文注入：
+  - `run_root`
+  - `problem_slug`（可选，缺失时可由入参补）
+  - `problem_function_name`
+- `workspace_leetcode_submit` 默认会把在线提交结果落盘到：
+  - `<run_root>/online_submission_agent.json`
 
 ## 6. 兼容规则
 

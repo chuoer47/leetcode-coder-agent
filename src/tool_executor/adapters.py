@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -15,12 +16,14 @@ from execution import (
 from execution.workspace_tools import WorkspaceToolService
 from execution.workspace_tools.layout import RunWorkspace
 from leetcode_core.submit import (
+    build_confirm_token,
+    build_leetcode_submission_code,
     check_leetcode_cn_submission,
     extract_csrf_from_cookie,
     prepare_submission_from_output,
     submit_leetcode_cn_solution,
 )
-from leetcode_core.sync import fetch_normalize_and_cache
+from leetcode_core.sync import extract_leetcode_slug, fetch_leetcode_cn_question, fetch_normalize_and_cache
 from leetcode_multi_agent.config import load_settings
 from leetcode_multi_agent.model import Problem, TestCase
 from leetcode_multi_agent.storage import SQLiteStorage
@@ -162,6 +165,61 @@ def _required_text(arguments: dict[str, Any], key: str) -> str:
     if not text.strip():
         raise ValueError(f"{key} 不能为空")
     return text
+
+
+def _resolve_problem_slug(arguments: dict[str, Any], context: ToolRuntimeContext) -> str:
+    raw = (
+        str(arguments.get("url_or_slug", "")).strip()
+        or str(arguments.get("slug", "")).strip()
+        or str(context.metadata.get("problem_slug", "")).strip()
+    )
+    if not raw:
+        raise ValueError("缺少 slug/url_or_slug（可由 context.metadata.problem_slug 注入）")
+    return extract_leetcode_slug(raw)
+
+
+def _extract_submission_function_name(question: dict[str, Any]) -> str:
+    meta = question.get("metaData")
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except Exception:
+            meta = {}
+    if isinstance(meta, dict):
+        value = str(meta.get("name", "")).strip()
+        if value:
+            return value
+    return ""
+
+
+def _is_submission_accepted(status_payload: dict[str, Any]) -> bool:
+    status_msg = str(status_payload.get("status_msg", "")).strip().lower()
+    compare_result = str(status_payload.get("compare_result", "")).strip()
+    if status_msg in {"accepted", "accepted!", "通过"}:
+        return True
+    return compare_result == "100.00%"
+
+
+def _preview_submission_code(code: str, *, max_lines: int = 120, max_chars: int = 6000) -> str:
+    lines = str(code).splitlines()[: max(1, int(max_lines))]
+    text = "\n".join(lines)
+    if len(text) > max_chars:
+        text = text[:max_chars] + "\n... (已截断)"
+    return text
+
+
+def _extract_submission_diagnostics(status_payload: dict[str, Any]) -> dict[str, Any]:
+    raw = status_payload.get("raw_response")
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        "last_testcase": str(raw.get("last_testcase", ""))[:1000],
+        "expected_output": str(raw.get("expected_output", ""))[:1000],
+        "code_output": str(raw.get("code_output", ""))[:1000],
+        "std_output": str(raw.get("std_output", ""))[:1000],
+        "total_correct": int(raw.get("total_correct", 0) or 0),
+        "total_testcases": int(raw.get("total_testcases", 0) or 0),
+    }
 
 
 def load_problem(arguments: dict[str, Any], _context: ToolRuntimeContext) -> dict[str, Any]:
@@ -617,6 +675,151 @@ def workspace_run_solution_tests(arguments: dict[str, Any], context: ToolRuntime
         arguments=arguments,
     )
     return result.to_dict()
+
+
+def workspace_leetcode_run(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    """在当前 run 的 workspace/solution.py 上执行题目样例（本地）。"""
+    service = _resolve_workspace_tool_service(arguments, context)
+    function_name = _resolve_problem_function_name(arguments, context)
+    tests = _resolve_problem_tests(arguments, context)
+    timeout_seconds = float(arguments.get("timeout_seconds", 0) or 0) or None
+    result = service.run_solution_tests(
+        function_name=function_name,
+        tests=tests,
+        timeout_seconds=timeout_seconds,
+        arguments=arguments,
+    )
+    payload = result.to_dict()
+    payload["mode"] = "leetcode_local_run"
+    payload["slug"] = str(context.metadata.get("problem_slug", "")).strip()
+    payload["function_name"] = function_name
+    return payload
+
+
+def workspace_leetcode_submit(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+    """提交当前 workspace/solution.py 到 LeetCode，并可轮询结果。"""
+    settings = _resolve_settings(context)
+    run_root_raw = context.metadata.get("run_root") or context.metadata.get("output_dir")
+    if not str(run_root_raw or "").strip():
+        raise ValueError("workspace_leetcode_submit 缺少 run_root 上下文（context.metadata.run_root）")
+    run_root = Path(str(run_root_raw)).expanduser().resolve()
+    workspace = RunWorkspace.from_run_root(run_root)
+    workspace.ensure_layout()
+    solution_path = workspace.resolve_workspace_file("solution.py")
+    if not solution_path.exists() or not solution_path.is_file():
+        raise FileNotFoundError(f"缺少 solution.py: {solution_path}")
+
+    solution_code = solution_path.read_text(encoding="utf-8")
+    slug = _resolve_problem_slug(arguments, context)
+    local_function_name = _resolve_problem_function_name(arguments, context)
+    lang = str(arguments.get("lang", "python3")).strip() or "python3"
+    timeout_seconds = float(arguments.get("timeout_seconds", settings.leetcode_submit_timeout_seconds))
+    if timeout_seconds <= 0:
+        raise ValueError("timeout_seconds 必须 > 0")
+
+    wait = bool(arguments.get("wait", True))
+    poll_interval_seconds = max(0.2, float(arguments.get("poll_interval_seconds", 2.0)))
+    max_polls = max(1, int(arguments.get("max_polls", 30)))
+
+    cookie = str(arguments.get("cookie", settings.leetcode_cookie)).strip()
+    if not cookie:
+        raise ValueError("未提供 leetcode cookie")
+    csrf_token = str(arguments.get("csrf_token", settings.leetcode_csrf_token)).strip() or extract_csrf_from_cookie(cookie)
+    if not csrf_token:
+        raise ValueError("未提供 csrf_token，且无法从 cookie 中提取")
+
+    event_logger = _core_event_logger(context)
+    question = fetch_leetcode_cn_question(
+        slug=slug,
+        timeout_seconds=timeout_seconds,
+        event_logger=event_logger,
+    )
+    question_id = str(question.get("questionId") or "").strip()
+    if not question_id:
+        raise RuntimeError(f"无法获取 question_id: {slug}")
+    canonical_function_name = _extract_submission_function_name(question) or local_function_name
+    typed_code = build_leetcode_submission_code(
+        solution_code,
+        function_name=canonical_function_name,
+        source_function_names=[local_function_name],
+    )
+    typed_code_preview = _preview_submission_code(typed_code)
+    confirm_token = build_confirm_token(
+        slug=slug,
+        question_id=question_id,
+        typed_code=typed_code,
+    )
+
+    submitted = submit_leetcode_cn_solution(
+        slug=slug,
+        question_id=question_id,
+        typed_code=typed_code,
+        lang=lang,
+        cookie=cookie,
+        csrf_token=csrf_token,
+        timeout_seconds=timeout_seconds,
+        event_logger=event_logger,
+    )
+
+    status_history: list[dict[str, Any]] = []
+    poll_error_type = ""
+    poll_error_message = ""
+    final_status: dict[str, Any] = {}
+    if wait:
+        for idx in range(1, max_polls + 1):
+            try:
+                status = check_leetcode_cn_submission(
+                    slug=slug,
+                    submission_id=str(submitted["submission_id"]),
+                    cookie=cookie,
+                    csrf_token=csrf_token,
+                    timeout_seconds=timeout_seconds,
+                    event_logger=event_logger,
+                )
+            except Exception as exc:
+                poll_error_type = type(exc).__name__
+                poll_error_message = str(exc)
+                break
+            status_history.append(status)
+            final_status = status
+            if bool(status.get("finished", False)):
+                break
+            if idx < max_polls:
+                time.sleep(poll_interval_seconds)
+
+    accepted = _is_submission_accepted(final_status) if final_status else False
+    diagnostics = _extract_submission_diagnostics(final_status)
+    payload = {
+        "schema_version": "v1",
+        "slug": slug,
+        "question_id": question_id,
+        "function_name": canonical_function_name,
+        "lang": lang,
+        "confirm_token": confirm_token,
+        "typed_code_preview": typed_code_preview,
+        "submission_id": str(submitted.get("submission_id", "") or ""),
+        "wait": wait,
+        "poll_interval_seconds": poll_interval_seconds,
+        "max_polls": max_polls,
+        "poll_count": len(status_history),
+        "finished": bool(final_status.get("finished", False)),
+        "accepted": bool(accepted),
+        "state": str(final_status.get("state", "") or ""),
+        "status_msg": str(final_status.get("status_msg", "") or ""),
+        "status_runtime": str(final_status.get("status_runtime", "") or ""),
+        "status_memory": str(final_status.get("status_memory", "") or ""),
+        "compare_result": str(final_status.get("compare_result", "") or ""),
+        "poll_error_type": poll_error_type,
+        "poll_error_message": poll_error_message,
+        "diagnostics": diagnostics,
+        "raw_submit": submitted,
+        "raw_status_history": status_history,
+    }
+
+    artifact_path = run_root / "online_submission_agent.json"
+    artifact_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    payload["artifact_path"] = str(artifact_path)
+    return payload
 
 
 def workspace_run_duel(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:

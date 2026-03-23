@@ -5,6 +5,63 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-23（v2：prompt-tool 解耦 + LeetCode run/submit 工具闭环）
+
+### 本次目标
+
+- 完成 `mini_codex4lc` 的提示词-工具解耦，保留 A/B 实验空间。
+- 新增并接入 `workspace_leetcode_run`、`workspace_leetcode_submit` 两个工具。
+- 让单 Agent 循环可以拿到在线提交结果并继续决策。
+
+### 本次完成
+
+1. Prompt 组件化与兼容
+- `src/mini_codex4lc/prompts/config.json`
+  - 新增 `default`、`ab_compact_v1`、`legacy_single_prompt` 三个 profile。
+- `src/mini_codex4lc/prompts/loader.py`
+  - 新增 `load_prompt_optional`、`load_prompt_profile_map`。
+- `src/mini_codex4lc/prompts/__init__.py`
+  - 新增 `build_react_loop_system_prompt` 组件化拼装。
+  - 运行时自动注入 Runtime Tool Catalog。
+- `src/mini_codex4lc/react_loop_agent.py`
+  - 切换到新的 system prompt 构建函数。
+
+2. Tool Executor 新工具
+- `src/tool_executor/adapters.py`
+  - 新增 `workspace_leetcode_run`（本地运行）。
+  - 新增 `workspace_leetcode_submit`（在线提交 + 轮询 + 诊断摘要 + 落盘）。
+- `src/tool_executor/config/tools.v2.json`
+  - 注册两个新工具。
+- `src/tool_executor/service.py`
+  - 新增两个工具的 service wrapper。
+
+3. Runner 接入与工作态回灌
+- `src/mini_codex4lc/runner.py`
+  - 主 Agent 白名单加入新工具。
+  - 参数归一化、结果摘要、状态更新加入新工具处理逻辑。
+  - `working_state` 新增 `online_submission_summary`。
+  - `run_summary.json` 新增 `online_submission_path`。
+  - 运行时上下文注入新增 `problem_slug`。
+
+4. 测试补齐
+- 更新：
+  - `tests/mini_codex4lc/test_prompts_loader.py`
+  - `tests/mini_codex4lc/test_runner.py`
+  - `tests/tool_executor/test_loader.py`
+  - `tests/tool_executor/test_builtin_adapters.py`
+  - `tests/tool_executor/test_service.py`
+- 新增覆盖：
+  - Prompt 组件化拼装与 legacy 兼容。
+  - `workspace_leetcode_run` / `workspace_leetcode_submit` 适配器。
+  - runner 在线提交状态回灌。
+
+### 验证结果
+
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest tests/mini_codex4lc/test_prompts_loader.py tests/mini_codex4lc/test_runner.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
+- 结果：
+  - `36 passed in 0.90s`
+
 ## 2026-03-22（v2：mini_codex4lc 切换为单 ReAct loop）
 
 ### 本次目标

@@ -34,6 +34,19 @@
   - `generate_duel_cases`
   - `generate_duel_dataset`
   - `run_duel`
+- Workspace（run scoped）：
+  - `workspace_write_solution`
+  - `workspace_write_oracle`
+  - `workspace_write_gen_cases`
+  - `workspace_read_solution`
+  - `workspace_read_oracle`
+  - `workspace_read_gen_cases`
+  - `workspace_apply_unified_diff`
+  - `workspace_run_solution_tests`
+  - `workspace_leetcode_run`
+  - `workspace_leetcode_submit`
+  - `workspace_generate_duel_dataset`
+  - `workspace_run_duel`
 - 记忆与数据：
   - `retrieve_memories`
   - `list_runs`

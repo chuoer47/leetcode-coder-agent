@@ -583,6 +583,75 @@ class ToolExecutionService:
             raise ToolInvocationError("check_submission_status 返回结果格式异常")
         return payload
 
+    def workspace_leetcode_run(
+        self,
+        *,
+        function_name: str | None = None,
+        tests: list[dict[str, Any]] | list[TestCase] | None = None,
+        timeout_seconds: float | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {}
+        if function_name:
+            arguments["function_name"] = function_name
+        if tests is not None:
+            arguments["tests"] = [
+                item.to_dict() if isinstance(item, TestCase) else item
+                for item in tests
+            ]
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+        payload = self.invoke_or_raise(
+            tool_name="workspace_leetcode_run",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("workspace_leetcode_run 返回结果格式异常")
+        return payload
+
+    def workspace_leetcode_submit(
+        self,
+        *,
+        slug: str | None = None,
+        url_or_slug: str | None = None,
+        function_name: str | None = None,
+        lang: str = "python3",
+        wait: bool = True,
+        poll_interval_seconds: float = 2.0,
+        max_polls: int = 30,
+        timeout_seconds: float | None = None,
+        cookie: str | None = None,
+        csrf_token: str | None = None,
+        context: ToolRuntimeContext | None = None,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {
+            "lang": lang,
+            "wait": bool(wait),
+            "poll_interval_seconds": float(poll_interval_seconds),
+            "max_polls": int(max_polls),
+        }
+        if slug:
+            arguments["slug"] = slug
+        if url_or_slug:
+            arguments["url_or_slug"] = url_or_slug
+        if function_name:
+            arguments["function_name"] = function_name
+        if timeout_seconds is not None:
+            arguments["timeout_seconds"] = float(timeout_seconds)
+        if cookie:
+            arguments["cookie"] = cookie
+        if csrf_token:
+            arguments["csrf_token"] = csrf_token
+        payload = self.invoke_or_raise(
+            tool_name="workspace_leetcode_submit",
+            arguments=arguments,
+            context=context,
+        )
+        if not isinstance(payload, dict):
+            raise ToolInvocationError("workspace_leetcode_submit 返回结果格式异常")
+        return payload
+
     def _merge_context(self, override: ToolRuntimeContext | None) -> ToolRuntimeContext:
         base = self.default_context
         ext = override or ToolRuntimeContext()

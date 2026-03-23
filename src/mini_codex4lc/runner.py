@@ -27,6 +27,8 @@ _ALLOWED_TOOL_NAMES = {
     "workspace_run_solution_tests",
     "workspace_generate_duel_dataset",
     "workspace_run_duel",
+    "workspace_leetcode_run",
+    "workspace_leetcode_submit",
     "retrieve_memories",
     "template_retrieve",
 }
@@ -187,6 +189,23 @@ class MiniCodexRunner:
             payload.setdefault("timeout_seconds", float(self.settings.timeout_seconds))
             return payload
 
+        if base_name == "workspace_leetcode_run":
+            payload.setdefault("timeout_seconds", float(self.settings.timeout_seconds))
+            return payload
+
+        if base_name == "workspace_leetcode_submit":
+            payload.setdefault("slug", problem.slug)
+            payload.setdefault("function_name", problem.function_name)
+            payload.setdefault("lang", "python3")
+            payload.setdefault("wait", True)
+            payload.setdefault("poll_interval_seconds", 2.0)
+            payload.setdefault("max_polls", 30)
+            payload.setdefault(
+                "timeout_seconds",
+                float(getattr(self.settings, "leetcode_submit_timeout_seconds", self.settings.timeout_seconds)),
+            )
+            return payload
+
         if base_name == "workspace_generate_duel_dataset":
             # base_tests 默认从题目 tests 注入（仅 input 字段），用于生成对拍输入集。
             payload.setdefault("base_tests", [item.to_dict() for item in problem.tests])
@@ -232,6 +251,40 @@ class MiniCodexRunner:
 
         if base_name == "workspace_run_solution_tests" and isinstance(output, dict):
             return self._preview(self._compact_run_result(output), max_chars=max_chars)
+
+        if base_name == "workspace_leetcode_run" and isinstance(output, dict):
+            summary = self._compact_run_result(output)
+            summary["mode"] = str(output.get("mode", "") or "leetcode_local_run")
+            summary["slug"] = str(output.get("slug", ""))
+            return self._preview(summary, max_chars=max_chars)
+
+        if base_name == "workspace_leetcode_submit" and isinstance(output, dict):
+            diagnostics = output.get("diagnostics")
+            if not isinstance(diagnostics, dict):
+                diagnostics = {}
+            summary = {
+                "slug": output.get("slug"),
+                "submission_id": output.get("submission_id"),
+                "finished": output.get("finished"),
+                "accepted": output.get("accepted"),
+                "state": output.get("state"),
+                "status_msg": output.get("status_msg"),
+                "status_runtime": output.get("status_runtime"),
+                "status_memory": output.get("status_memory"),
+                "compare_result": output.get("compare_result"),
+                "poll_count": output.get("poll_count"),
+                "poll_error_type": output.get("poll_error_type"),
+                "poll_error_message": output.get("poll_error_message"),
+                "diagnostics": {
+                    "total_correct": diagnostics.get("total_correct"),
+                    "total_testcases": diagnostics.get("total_testcases"),
+                    "last_testcase": diagnostics.get("last_testcase"),
+                    "expected_output": diagnostics.get("expected_output"),
+                    "code_output": diagnostics.get("code_output"),
+                },
+                "artifact_path": output.get("artifact_path"),
+            }
+            return self._preview(summary, max_chars=max_chars)
 
         if base_name in {"workspace_write_solution", "workspace_write_oracle", "workspace_write_gen_cases"} and isinstance(output, dict):
             summary = {
@@ -358,6 +411,7 @@ class MiniCodexRunner:
             "time_complexity": str(working_state.get("time_complexity", "")),
             "space_complexity": str(working_state.get("space_complexity", "")),
             "base_run": working_state.get("base_run_summary", {}),
+            "online_submission": working_state.get("online_submission_summary", {}),
             "duel_cases_count": int(working_state.get("duel_cases_count", 0)),
             "duel_case_summary": working_state.get("duel_case_summary", {}),
             "duel_dataset_path": str(working_state.get("duel_dataset_path", "")),
@@ -403,6 +457,40 @@ class MiniCodexRunner:
         if base_name == "workspace_run_solution_tests":
             working_state["base_run"] = output
             working_state["base_run_summary"] = self._compact_run_result(output)
+            return
+
+        if base_name == "workspace_leetcode_run":
+            working_state["base_run"] = output
+            working_state["base_run_summary"] = self._compact_run_result(output)
+            return
+
+        if base_name == "workspace_leetcode_submit":
+            diagnostics = output.get("diagnostics")
+            if not isinstance(diagnostics, dict):
+                diagnostics = {}
+            working_state["online_submission_summary"] = {
+                "slug": str(output.get("slug", "") or ""),
+                "submission_id": str(output.get("submission_id", "") or ""),
+                "finished": bool(output.get("finished", False)),
+                "accepted": bool(output.get("accepted", False)),
+                "state": str(output.get("state", "") or ""),
+                "status_msg": str(output.get("status_msg", "") or ""),
+                "status_runtime": str(output.get("status_runtime", "") or ""),
+                "status_memory": str(output.get("status_memory", "") or ""),
+                "compare_result": str(output.get("compare_result", "") or ""),
+                "poll_count": int(output.get("poll_count", 0) or 0),
+                "poll_error_type": str(output.get("poll_error_type", "") or ""),
+                "poll_error_message": str(output.get("poll_error_message", "") or ""),
+                "diagnostics": {
+                    "total_correct": int(diagnostics.get("total_correct", 0) or 0),
+                    "total_testcases": int(diagnostics.get("total_testcases", 0) or 0),
+                    "last_testcase": str(diagnostics.get("last_testcase", ""))[:300],
+                    "expected_output": str(diagnostics.get("expected_output", ""))[:300],
+                    "code_output": str(diagnostics.get("code_output", ""))[:300],
+                },
+                "artifact_path": str(output.get("artifact_path", "") or ""),
+            }
+            working_state["online_submission_path"] = str(output.get("artifact_path", "") or "")
             return
 
         if base_name == "workspace_generate_duel_dataset":
@@ -478,6 +566,7 @@ class MiniCodexRunner:
                         "run_jsonl": str(output_dir / "logs" / "run.jsonl") if self.settings.log_jsonl_per_run else None,
                     },
                     "duel_dataset_path": str(working_state.get("duel_dataset_path", "")),
+                    "online_submission_path": str(working_state.get("online_submission_path", "")),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -516,6 +605,7 @@ class MiniCodexRunner:
             metadata = getattr(ctx, "metadata", None)
             if isinstance(metadata, dict):
                 metadata["run_root"] = str(output_dir)
+                metadata["problem_slug"] = problem.slug
                 metadata["problem_function_name"] = problem.function_name
                 metadata["problem_tests"] = [item.to_dict() for item in problem.tests]
                 metadata["problem_base_tests"] = [item.to_dict() for item in problem.tests]
@@ -590,6 +680,8 @@ class MiniCodexRunner:
                 "template_count": 0,
                 "template_message": "",
                 "base_run_summary": {},
+                "online_submission_summary": {},
+                "online_submission_path": "",
                 "duel_case_summary": {},
                 "duel_dataset_path": "",
                 "duel_run_summary": {},

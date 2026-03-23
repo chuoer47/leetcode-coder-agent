@@ -76,6 +76,8 @@ class _FakeGateway:
             {"name": "workspace_read_solution", "description": "read solution", "readonly": True},
             {"name": "workspace_apply_unified_diff", "description": "apply diff", "readonly": False},
             {"name": "workspace_run_solution_tests", "description": "run tests", "readonly": False},
+            {"name": "workspace_leetcode_run", "description": "leetcode local run", "readonly": False},
+            {"name": "workspace_leetcode_submit", "description": "leetcode submit", "readonly": False},
             {"name": "workspace_generate_duel_dataset", "description": "duel dataset", "readonly": False},
             {"name": "workspace_run_duel", "description": "duel run", "readonly": False},
             {"name": "retrieve_memories", "description": "memory", "readonly": True},
@@ -169,6 +171,62 @@ class _FakeGateway:
                 },
                 routed_source="builtin",
                 sandbox="process",
+            )
+
+        if tool_name == "workspace_leetcode_run":
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id=call_id or "react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "mode": "leetcode_local_run",
+                    "slug": "two-sum",
+                    "function_name": "two_sum",
+                    "total": 1,
+                    "passed_count": 1,
+                    "failed_count": 0,
+                    "pass_ratio": 1.0,
+                    "elapsed_ms": 1.2,
+                    "runtime_error_type": "",
+                    "runtime_error": "",
+                    "results": [{"index": 0, "passed": True}],
+                    "all_passed": True,
+                },
+                routed_source="builtin",
+                sandbox="process",
+            )
+
+        if tool_name == "workspace_leetcode_submit":
+            return ToolCallResult(
+                tool_name=tool_name,
+                call_id=call_id or "react-1",
+                success=True,
+                attempts=1,
+                output={
+                    "slug": "two-sum",
+                    "submission_id": "123",
+                    "finished": True,
+                    "accepted": True,
+                    "state": "SUCCESS",
+                    "status_msg": "Accepted",
+                    "status_runtime": "36 ms",
+                    "status_memory": "16 MB",
+                    "compare_result": "100.00%",
+                    "poll_count": 1,
+                    "poll_error_type": "",
+                    "poll_error_message": "",
+                    "diagnostics": {
+                        "total_correct": 57,
+                        "total_testcases": 57,
+                        "last_testcase": "[2,7,11,15]\\n9",
+                        "expected_output": "[0,1]",
+                        "code_output": "[0,1]",
+                    },
+                    "artifact_path": "outputs/mini_codex4lc/two-sum/demo/online_submission_agent.json",
+                },
+                routed_source="builtin",
+                sandbox="none",
             )
 
         if tool_name == "template_retrieve":
@@ -512,3 +570,54 @@ def test_runner_deduplicates_available_tools_by_canonical_name(tmp_path: Path) -
     assert names.count("workspace_run_solution_tests") == 1
     assert names.count("workspace_generate_duel_dataset") == 1
     assert names.count("workspace_run_duel") == 1
+
+
+def test_runner_can_record_online_submission_summary(tmp_path: Path) -> None:
+    backend = _FakeBackend(
+        responses=[
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先写入候选代码。",
+                "tool_name": "workspace_write_solution",
+                "tool_arguments": {
+                    "content": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n"
+                },
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "先做本地运行确认。",
+                "tool_name": "workspace_leetcode_run",
+                "tool_arguments": {},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "tool_call",
+                "thought": "在线提交并等待结果。",
+                "tool_name": "workspace_leetcode_submit",
+                "tool_arguments": {"wait": True, "max_polls": 1},
+            },
+            {
+                "schema_version": "v2",
+                "action_type": "final_answer",
+                "thought": "在线通过，结束。",
+            },
+        ]
+    )
+    gateway = _FakeGateway(problem=_problem(), fail_run_tests=False)
+    runner = MiniCodexRunner(
+        settings=_settings(tmp_path),
+        backend=backend,
+        tool_gateway=gateway,
+        policy=SingleAgentPolicy(max_steps=8, max_tool_errors=3, enable_duel=False),
+    )
+    summary = runner.run_problem(Path("dummy.json"))
+    assert summary.final_passed is True
+
+    run_summary_path = Path(summary.output_dir) / "run_summary.json"
+    payload = json.loads(run_summary_path.read_text(encoding="utf-8"))
+    ws = payload.get("working_state", {})
+    online = ws.get("online_submission", {})
+    assert online.get("accepted") is True
+    assert online.get("submission_id") == "123"
