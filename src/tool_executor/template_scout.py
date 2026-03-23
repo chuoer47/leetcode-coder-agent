@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -75,7 +74,6 @@ class TemplateScoutRunner:
         self.template_root = _template_library_root()
         self.tool_service = ToolExecutionService.from_config(settings=settings)
         self.tool_service.set_event_logger(self.event_logger.bind(agent="template-scout", component="tool_executor"))
-        self._index_bundle = self._load_index_bundle()
         self.backend = self._build_backend(settings=settings)
         self.backend.set_event_logger(self.event_logger.bind(agent="template-scout", component="llm"))
 
@@ -83,10 +81,6 @@ class TemplateScoutRunner:
         query_text = str(query or "").strip()
         if not query_text:
             return TemplateScoutResult(templates=[], message="").to_dict()
-
-        direct = self._retrieve_by_index(query_text)
-        if direct is not None:
-            return direct.to_dict()
 
         history: list[dict[str, Any]] = []
         read_cache: dict[str, str] = {}
@@ -215,7 +209,7 @@ class TemplateScoutRunner:
             [
                 "你是模板检索子代理（TemplateScout）。",
                 "任务：根据 query 在本地 templates 库里找相关 Python 模板。",
-                "优先路径：README -> index/routing_rules.json -> index/topic_map.json -> index/template_index.json -> 具体模板文件。",
+                "优先路径：README.md -> core/<type-folder>/ -> 具体模板文件。",
                 "你只能输出 JSON，不要输出解释文本。",
                 "动作协议：",
                 "1) tool_call：调用工具探索模板库。",
@@ -236,9 +230,7 @@ class TemplateScoutRunner:
             "step": step,
             "priority_reads": [
                 "README.md",
-                "index/routing_rules.json",
-                "index/topic_map.json",
-                "index/template_index.json",
+                "core/",
             ],
             "available_tools": [
                 {"name": "shell_list_directory"},
@@ -413,131 +405,3 @@ class TemplateScoutRunner:
         if not templates:
             return TemplateScoutResult(templates=[], message="")
         return TemplateScoutResult(templates=templates, message=message)
-
-    def _load_index_bundle(self) -> dict[str, Any]:
-        index_root = self.template_root / "index"
-        routing_path = index_root / "routing_rules.json"
-        topic_map_path = index_root / "topic_map.json"
-        template_index_path = index_root / "template_index.json"
-        try:
-            if not routing_path.exists() or not topic_map_path.exists() or not template_index_path.exists():
-                return {}
-            routing = json.loads(routing_path.read_text(encoding="utf-8"))
-            topic_map = json.loads(topic_map_path.read_text(encoding="utf-8"))
-            template_index = json.loads(template_index_path.read_text(encoding="utf-8"))
-            if not isinstance(routing, dict) or not isinstance(topic_map, dict) or not isinstance(template_index, dict):
-                return {}
-            return {
-                "routing": routing,
-                "topic_map": topic_map,
-                "template_index": template_index,
-            }
-        except Exception:
-            return {}
-
-    @staticmethod
-    def _query_tokens(query: str) -> set[str]:
-        raw = str(query or "").strip().lower()
-        parts = [x for x in re.split(r"[^a-z0-9_\u4e00-\u9fff]+", raw) if x]
-        tokens = set(parts)
-        tokens.add(raw)
-        return {x for x in tokens if x}
-
-    def _retrieve_by_index(self, query: str) -> TemplateScoutResult | None:
-        bundle = self._index_bundle
-        if not bundle:
-            return None
-
-        routing = bundle.get("routing", {})
-        topic_map = bundle.get("topic_map", {})
-        template_index = bundle.get("template_index", {})
-        rules = routing.get("rules", []) if isinstance(routing, dict) else []
-        topics = topic_map.get("topics", []) if isinstance(topic_map, dict) else []
-        templates = template_index.get("templates", []) if isinstance(template_index, dict) else []
-        if not isinstance(rules, list) or not isinstance(topics, list) or not isinstance(templates, list):
-            return None
-
-        tokens = self._query_tokens(query)
-        matched_topic_ids: list[str] = []
-        for item in rules:
-            if not isinstance(item, dict):
-                continue
-            topic_id = str(item.get("topic_id", "")).strip()
-            kws = item.get("keywords", [])
-            if not topic_id or not isinstance(kws, list):
-                continue
-            for kw in kws:
-                sk = str(kw).strip().lower()
-                if not sk:
-                    continue
-                if sk in tokens or any(sk in token for token in tokens):
-                    matched_topic_ids.append(topic_id)
-                    break
-
-        if not matched_topic_ids:
-            return None
-        topic_set = set(matched_topic_ids)
-
-        topic_to_templates: dict[str, list[str]] = {}
-        topic_titles: dict[str, str] = {}
-        for item in topics:
-            if not isinstance(item, dict):
-                continue
-            topic_id = str(item.get("topic_id", "")).strip()
-            if not topic_id or topic_id not in topic_set:
-                continue
-            tpls = item.get("template_ids", [])
-            if isinstance(tpls, list):
-                topic_to_templates[topic_id] = [str(x) for x in tpls if str(x).strip()]
-            title = str(item.get("title", "")).strip()
-            if title:
-                topic_titles[topic_id] = title
-
-        if not topic_to_templates:
-            return None
-
-        template_id_to_path: dict[str, str] = {}
-        for item in templates:
-            if not isinstance(item, dict):
-                continue
-            tid = str(item.get("template_id", "")).strip()
-            rel = str(item.get("rel_path", "")).strip()
-            if tid and rel:
-                template_id_to_path[tid] = rel
-
-        collected_codes: list[str] = []
-        seen_paths: set[str] = set()
-        for topic_id in matched_topic_ids:
-            for tid in topic_to_templates.get(topic_id, []):
-                rel = template_id_to_path.get(tid, "")
-                if not rel or rel in seen_paths:
-                    continue
-                seen_paths.add(rel)
-                abs_path = self.template_root / rel
-                if not abs_path.exists() or not abs_path.is_file():
-                    continue
-                if abs_path.suffix != ".py":
-                    continue
-                try:
-                    code = abs_path.read_text(encoding="utf-8")
-                except Exception:
-                    code = ""
-                if code.strip():
-                    collected_codes.append(code)
-
-        if not collected_codes:
-            return None
-
-        topic_names = [topic_titles.get(tid, tid) for tid in matched_topic_ids if tid in topic_to_templates]
-        dedup_topic_names: list[str] = []
-        for item in topic_names:
-            if item not in dedup_topic_names:
-                dedup_topic_names.append(item)
-        message = "模板类型：" + " / ".join(dedup_topic_names) if dedup_topic_names else ""
-        self.event_logger.event(
-            "template_scout.index_hit",
-            level="INFO",
-            matched_topics=dedup_topic_names,
-            template_count=len(collected_codes),
-        )
-        return TemplateScoutResult(templates=collected_codes, message=message)

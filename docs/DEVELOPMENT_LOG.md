@@ -2172,3 +2172,48 @@
 - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_core/test_sync.py`
 - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_core/test_sync.py tests/leetcode_core/test_contest_sync.py`
 - 全部通过。
+
+## 2026-03-23（v2：模板库目录收敛 + 中文化注释）
+
+### 目标
+
+- 按约束将 `templates` 根目录收敛为仅 `README.md` 与 `core/`。
+- 将模板导航 README 与模板头注释统一为中文。
+- 保证模板检索工具 `template_scout` 继续可用。
+
+### 变更
+
+1. 模板目录重构
+- 删除旧结构：`templates/index`、`templates/knowledge`、`templates/vendor` 与旧 `templates/core/*` 分类。
+- 新建并归并到 `templates/core/` 下 16 类目录，所有模板统一放在该层级。
+
+2. 中文导航 README
+- 重写 `templates/README.md`：
+  - 仅保留“阅读 -> 进入分类 -> 读取模板”的导航信息。
+  - 列出 16 类目录及当前模板数量。
+
+3. 模板头注释中文化
+- 批量统一 `templates/core/**/*.py` 文件头注释格式为：
+  - `[模板元信息 v1]`
+  - `模板ID`
+  - `模板名`
+  - `所属类别`
+  - `来源`
+  - `来源相对路径`
+  - `语言`
+
+4. 测试改造
+- `tests/templates/test_template_library.py` 改为校验新结构：
+  - 根目录仅 `README.md` + `core/`
+  - `core/` 下存在且仅存在 16 类目录
+  - 每类至少 1 个模板
+  - 模板头注释符合中文元信息规范
+  - 所有模板可编译
+- `tests/tool_executor/test_template_scout.py` 同步验证新结构下检索正常。
+
+### 测试
+
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/templates/test_template_library.py`
+  - `5 passed`
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
+  - `3 passed`

@@ -1,80 +1,73 @@
 from __future__ import annotations
 
-import json
+import re
 from pathlib import Path
+
+
+_EXPECTED_CATEGORY_DIRS = [
+    "01_engineering_and_utils",
+    "02_basic_data_structures",
+    "03_advanced_data_structures",
+    "04_graph_basic",
+    "05_graph_advanced",
+    "06_tree_algorithms",
+    "07_string_algorithms",
+    "08_dynamic_programming",
+    "09_math_number_theory",
+    "10_polynomial_and_transforms",
+    "11_computational_geometry",
+    "12_game_theory_and_construction",
+    "13_search_and_pruning",
+    "14_offline_and_query_optimization",
+    "15_randomized_and_approximation",
+    "16_python_competitive_impl",
+]
+
+_HEADER_PATTERN = re.compile(
+    r'^"""\n'
+    r'\[模板元信息 v1\]\n'
+    r'模板ID: .+\n'
+    r'模板名: .+\n'
+    r'所属类别: .+\n'
+    r'来源: .+\n'
+    r'来源相对路径: .+\n'
+    r'语言: python\n'
+    r'"""\n\n'
+)
 
 
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def _load_json(path: Path):
-    return json.loads(path.read_text(encoding="utf-8"))
+def test_templates_root_layout() -> None:
+    root = _repo_root() / "templates"
+    names = sorted(path.name for path in root.iterdir())
+    assert names == ["README.md", "core"]
 
 
-def test_template_library_phase_report_targets_met() -> None:
-    root = _repo_root()
-    report = _load_json(root / "templates" / "index" / "phase_report.json")
-    assert report["schema_version"] == "v2"
-    assert int(report["total_templates"]) >= 150
-    status = report.get("phase_status", {})
-    assert status.get("phase1") is True
-    assert status.get("phase2") is True
-    assert status.get("phase3") is True
-    assert status.get("phase4") is True
+def test_core_has_exact_16_categories() -> None:
+    core = _repo_root() / "templates" / "core"
+    dirs = sorted(path.name for path in core.iterdir() if path.is_dir())
+    assert dirs == _EXPECTED_CATEGORY_DIRS
 
 
-def test_template_index_paths_exist() -> None:
-    root = _repo_root()
-    payload = _load_json(root / "templates" / "index" / "template_index.json")
-    assert payload["schema_version"] == "v2"
-    templates = payload.get("templates", [])
-    assert isinstance(templates, list)
-    assert len(templates) >= 150
+def test_each_category_has_template_files() -> None:
+    core = _repo_root() / "templates" / "core"
+    for category in _EXPECTED_CATEGORY_DIRS:
+        files = sorted((core / category).glob("*.py"))
+        assert files, f"分类 {category} 下没有模板文件"
 
-    missing: list[str] = []
-    for item in templates:
-        rel_path = str(item.get("rel_path", "")).strip()
-        if not rel_path:
-            missing.append("<empty>")
-            continue
-        abs_path = root / "templates" / rel_path
-        if not abs_path.exists():
-            missing.append(rel_path)
-    assert not missing, f"missing template files: {missing[:10]}"
+
+def test_template_headers_are_chinese_meta_v1() -> None:
+    core = _repo_root() / "templates" / "core"
+    for file in sorted(core.rglob("*.py")):
+        content = file.read_text(encoding="utf-8")
+        assert _HEADER_PATTERN.match(content), f"模板头注释不符合规范: {file}"
 
 
 def test_template_library_python_files_compile() -> None:
-    root = _repo_root()
-    for file in sorted((root / "templates").rglob("*.py")):
-        if "__pycache__" in file.as_posix():
-            continue
+    core = _repo_root() / "templates" / "core"
+    for file in sorted(core.rglob("*.py")):
         source = file.read_text(encoding="utf-8")
         compile(source, str(file), "exec")
-
-
-def test_topic_map_and_knowledge_cards_consistent() -> None:
-    root = _repo_root()
-    topic_map = _load_json(root / "templates" / "index" / "topic_map.json")
-    topics = topic_map.get("topics", [])
-    assert isinstance(topics, list)
-    assert len(topics) >= 20
-
-    knowledge_root = root / "templates" / "knowledge" / "oi_wiki"
-    assert knowledge_root.exists()
-
-    for item in topics:
-        topic_id = str(item.get("topic_id", "")).strip()
-        assert topic_id
-        card = knowledge_root / f"{topic_id}.md"
-        assert card.exists(), f"missing knowledge card: {topic_id}"
-        content = card.read_text(encoding="utf-8")
-        assert "## 概念" in content
-        assert "## 映射模板" in content
-
-
-def test_vendor_license_files_exist() -> None:
-    root = _repo_root()
-    licenses_dir = root / "templates" / "vendor" / "licenses"
-    assert (licenses_dir / "pyrival_LICENSE.txt").exists()
-    assert (licenses_dir / "ac_library_python_LICENSE.txt").exists()

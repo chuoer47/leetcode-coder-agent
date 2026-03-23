@@ -35,15 +35,6 @@ class _FakeBackend:
         return self.responses.pop(0)
 
 
-class _NeverCallBackend:
-    def set_event_logger(self, _event_logger) -> None:
-        return None
-
-    def chat_json(self, *args, **kwargs):  # pragma: no cover - should not run
-        _ = args, kwargs
-        raise AssertionError("chat_json should not be called when index routing hits")
-
-
 class _FakeToolService:
     def __init__(self) -> None:
         self.called: list[tuple[str, dict[str, Any]]] = []
@@ -101,7 +92,7 @@ def test_template_scout_runner_returns_templates_from_selected_paths(monkeypatch
             },
             {
                 "action_type": "done",
-                "template_paths": ["arrays/prefix_sum_1d.py"],
+                "template_paths": ["core/01_engineering_and_utils/custom__arrays_prefix_sum_1d.py"],
                 "message": "模板类型：前缀和",
             },
         ]
@@ -115,7 +106,7 @@ def test_template_scout_runner_returns_templates_from_selected_paths(monkeypatch
 
     assert result["message"] == "模板类型：前缀和"
     assert len(result["templates"]) == 1
-    assert "from_arrays_prefix_sum_1d_py" in result["templates"][0]
+    assert "from_core_01_engineering_and_utils_custom__arrays_prefix_sum_1d_py" in result["templates"][0]
 
 
 def test_template_scout_runner_returns_empty_when_tool_protocol_invalid(monkeypatch, tmp_path: Path) -> None:
@@ -145,11 +136,11 @@ def test_template_scout_runner_accepts_action_type_as_tool_name(monkeypatch, tmp
         responses=[
             {
                 "action_type": "shell_read_file",
-                "tool_arguments": {"path": "data_structures/union_find.py"},
+                "tool_arguments": {"path": "core/02_basic_data_structures/custom__data_structures_union_find.py"},
             },
             {
                 "action_type": "done",
-                "template_paths": ["data_structures/union_find.py"],
+                "template_paths": ["core/02_basic_data_structures/custom__data_structures_union_find.py"],
                 "message": "并查集",
             },
         ]
@@ -163,17 +154,4 @@ def test_template_scout_runner_accepts_action_type_as_tool_name(monkeypatch, tmp
 
     assert result["message"] == "并查集"
     assert len(result["templates"]) == 1
-    assert "from_data_structures_union_find_py" in result["templates"][0]
-
-
-def test_template_scout_runner_can_hit_index_without_llm(monkeypatch, tmp_path: Path) -> None:
-    fake_tool_service = _FakeToolService()
-    monkeypatch.setattr("tool_executor.template_scout.ToolExecutionService.from_config", lambda settings: fake_tool_service)
-    monkeypatch.setattr(TemplateScoutRunner, "_build_backend", lambda self, settings: _NeverCallBackend())
-
-    runner = TemplateScoutRunner(settings=_settings(tmp_path), max_turns=2)
-    result = runner.run(query="dijkstra shortest path", context=ToolRuntimeContext(settings=_settings(tmp_path)))
-
-    assert str(result.get("message", "")).startswith("模板类型：")
-    assert isinstance(result.get("templates"), list)
-    assert len(result["templates"]) >= 1
+    assert "from_core_02_basic_data_structures_custom__data_structures_union_find_py" in result["templates"][0]

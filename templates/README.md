@@ -1,54 +1,30 @@
-# 算法竞赛模板库（全面版）
+# 算法模板库导航
 
-本目录用于支撑 Agent 的本地模板检索，覆盖竞赛常见算法与数据结构。
+本目录供 Agent 在解题时按需检索模板。
 
-## 统计
-- 模板总数：`151`
-- 本地自研模板：`31`
-- PyRival 同步模板：`103`
-- ac-library-python 同步模板：`17`
+建议检索顺序：
+1. 先阅读本文件，定位到最相关的类型目录。
+2. 进入 `core/<类型目录>` 列出候选模板文件。
+3. 按需读取 `.py` 模板源码并复用。
 
-## 目录导航
-- `core/`：手工维护的高频模板（优先阅读）
-- `vendor/pyrival/`：PyRival 全量模板镜像
-- `vendor/atcoder/`：ac-library-python 模板镜像
-- `knowledge/oi_wiki/`：OI Wiki 风格知识卡片
-- `index/template_index.json`：模板索引
-- `index/topic_map.json`：主题到模板映射
-- `index/routing_rules.json`：关键词路由规则
-- `tests/`：模板语法与索引一致性测试样例
+目录约定：
+- `templates` 根目录仅保留：`README.md` 与 `core/`
+- `core/` 下每个子目录代表一种模板类型
 
-## 检索建议（给 Agent）
-1. 先读取本文件，确认目录结构与统计。
-2. 读取 `index/routing_rules.json` 定位主题。
-3. 读取 `index/topic_map.json` 获取候选模板 ID。
-4. 在 `index/template_index.json` 查 `rel_path`，最后再读取具体 `.py`。
-
-## OI Wiki 主题覆盖
-- `array_prefix_sum` / 前缀和与差分: `12`
-- `binary_search` / 二分与答案二分: `8`
-- `dp_digit_interval` / 数位与区间 DP: `10`
-- `dp_linear_knapsack` / 线性 DP 与背包: `17`
-- `dp_optimization` / DP 优化: `4`
-- `fenwick_segment_tree` / 树状数组与线段树: `15`
-- `geometry` / 计算几何: `11`
-- `graph_connectivity` / 连通分量与割点桥: `4`
-- `graph_matching_flow` / 匹配与网络流: `7`
-- `graph_shortest_path` / 最短路: `4`
-- `graph_traversal` / 图遍历与拓扑: `9`
-- `math_linear_algebra` / 线性代数: `8`
-- `math_number_theory` / 数论基础: `17`
-- `math_polynomial` / 多项式与变换: `7`
-- `misc_engineering` / 竞赛工程工具: `39`
-- `ordered_structure` / 有序数据结构: `9`
-- `search_heuristic` / 搜索与启发式: `9`
-- `string_automaton` / 字符串自动机: `3`
-- `string_basic` / 字符串基础算法: `13`
-- `tree_dp` / 树形 DP: `15`
-- `tree_lca_hld` / 树上查询（LCA/HLD）: `13`
-- `union_find` / 并查集: `7`
-
-## 许可证说明
-- `vendor/pyrival/`：来源 PyRival（MIT）。
-- `vendor/atcoder/`：来源 ac-library-python（CC0-1.0）。
-- 许可证文本见 `vendor/licenses/`。
+类型目录（含当前模板数量）：
+- `core/01_engineering_and_utils`：基础工程与通用工具（32）
+- `core/02_basic_data_structures`：基础数据结构（15）
+- `core/03_advanced_data_structures`：高级数据结构（10）
+- `core/04_graph_basic`：图论基础（14）
+- `core/05_graph_advanced`：图论进阶（11）
+- `core/06_tree_algorithms`：树算法（6）
+- `core/07_string_algorithms`：字符串算法（13）
+- `core/08_dynamic_programming`：动态规划（7）
+- `core/09_math_number_theory`：数学与数论（10）
+- `core/10_polynomial_and_transforms`：多项式与变换（6）
+- `core/11_computational_geometry`：计算几何（4）
+- `core/12_game_theory_and_construction`：博弈与构造（1）
+- `core/13_search_and_pruning`：搜索与剪枝（3）
+- `core/14_offline_and_query_optimization`：离线与查询优化（1）
+- `core/15_randomized_and_approximation`：随机化与近似（2）
+- `core/16_python_competitive_impl`：Python 竞赛实现专项（3）
