@@ -45,6 +45,17 @@
 
 ## 4. 工具输入输出说明
 
+### 4.0 通用输出字段（所有 shell 工具）
+
+- `backend`
+  - 实际使用的执行后端（`process` / `nsjail`）。
+- `sandbox_degraded`
+  - 是否发生了 `auto -> process` 的降级执行。
+- `degrade_reason`
+  - 降级原因；未降级时为空字符串。
+- `elapsed_ms`
+  - 工具执行耗时（毫秒）。
+
 ### 4.1 `shell_list_directory`
 
 输入字段：
@@ -73,9 +84,13 @@
 - `truncated`
   - 是否因为 `max_entries` 被截断。
 - `backend`
-  - 实际使用的执行后端，例如 `process` 或 `nsjail`。
+  - 见“4.0 通用输出字段”。
+- `sandbox_degraded`
+  - 见“4.0 通用输出字段”。
+- `degrade_reason`
+  - 见“4.0 通用输出字段”。
 - `elapsed_ms`
-  - 本次执行耗时。
+  - 见“4.0 通用输出字段”。
 
 ### 4.2 `shell_read_file`
 
@@ -105,7 +120,11 @@
 - `truncated`
   - 是否因为 `max_chars` 或行范围被截断。
 - `backend`
-  - 实际执行后端。
+  - 见“4.0 通用输出字段”。
+- `sandbox_degraded`
+  - 见“4.0 通用输出字段”。
+- `degrade_reason`
+  - 见“4.0 通用输出字段”。
 
 ### 4.3 `shell_write_file`
 
@@ -129,9 +148,13 @@
 - `append`
   - 本次是否采用追加模式。
 - `backend`
-  - 实际执行后端。
+  - 见“4.0 通用输出字段”。
+- `sandbox_degraded`
+  - 见“4.0 通用输出字段”。
+- `degrade_reason`
+  - 见“4.0 通用输出字段”。
 - `elapsed_ms`
-  - 写入耗时。
+  - 见“4.0 通用输出字段”。
 
 ### 4.4 `shell_search_text`
 
@@ -160,9 +183,13 @@
 - `truncated`
   - 是否被 `max_matches` 截断。
 - `backend`
-  - 实际执行后端。
+  - 见“4.0 通用输出字段”。
+- `sandbox_degraded`
+  - 见“4.0 通用输出字段”。
+- `degrade_reason`
+  - 见“4.0 通用输出字段”。
 - `elapsed_ms`
-  - 搜索耗时。
+  - 见“4.0 通用输出字段”。
 
 ### 4.5 `shell_environment_info`
 

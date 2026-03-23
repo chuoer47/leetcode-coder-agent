@@ -5,6 +5,56 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-23（v2：execution 修复清单收敛）
+
+### 本次目标
+
+- 修复执行层中已识别的策略语义与可观测性问题。
+- 补齐降级行为、工具输出和测试脚本解析的回归测试。
+- 同步执行层协议文档，确保后续接入方可直接对齐。
+
+### 本次完成
+
+1. 沙盒降级策略可控化
+- 新增配置：`LMA_SANDBOX_FAIL_ON_DEGRADE`（默认 `0`）。
+- `backend=auto` 且 `nsjail` 不可用时：
+  - `fail_on_degrade=1`：直接抛错阻断。
+  - 否则降级到 `process` 并透传降级标记。
+
+2. 结果可观测性增强
+- `SandboxExecResult` 新增：
+  - `sandbox_degraded`
+  - `degrade_reason`
+- `shell_list_directory/read_file/search_text/write_file` 输出统一补齐这两个字段。
+
+3. 执行与解析稳健性
+- `search_text`：
+  - `rg` 可用时优先使用 `rg --json` 结构化解析；
+  - 不可用时回退 `grep`。
+- `test_script_runner`：
+  - 增加 JSON 提取容错（整体 JSON、最后一行 JSON、fenced block）。
+  - 非 JSON 错误信息附带 stdout/stderr 预览。
+
+4. 错误语义扩展与日志改进
+- `ExecutionErrorType` 扩展为：
+  - `sandbox_config/timeout/runtime/validation/io/network/auth/rate_limit`
+- workspace 工具中 `chmod` 失败从静默吞异常改为 `warning` 日志。
+
+5. 文档同步
+- 更新：
+  - `docs/execution/sandbox_contract.md`
+  - `docs/execution/shell_tools_contract.md`
+  - `docs/execution/runner_contract.md`
+  - `docs/execution/execution_service_contract.md`
+  - `docs/leetcode_multi_agent/ENV.md`
+
+### 验证结果
+
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution/test_sandbox_runner.py tests/execution/test_shell_tools.py tests/execution/test_test_script_runner.py tests/execution/workspace_tools/test_workspace_tools_service.py tests/tool_executor`
+- 结果：
+  - `58 passed in 1.44s`
+
 ## 2026-03-23（v2：竞赛级模板库四阶段落地）
 
 ### 目标

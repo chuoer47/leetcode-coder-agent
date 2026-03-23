@@ -25,6 +25,7 @@
 - `sandbox_max_open_files`
 - `sandbox_disable_network`
 - `sandbox_rootless_compat`
+- `sandbox_fail_on_degrade`
 - `sandbox_uid`
 - `sandbox_gid`
 
@@ -55,10 +56,15 @@
 - `stderr`
 - `elapsed_ms`
 - `timed_out`
+- `sandbox_degraded`
+  - `true` 表示策略为 `auto` 且 `nsjail` 不可用，本次已降级到 `process`。
+- `degrade_reason`
+  - 降级原因文本；未降级时为空字符串。
 
 ## 6. 失败语义
 
 - 配置错误：抛 `SandboxConfigError`
+- 降级阻断：当 `sandbox_backend=auto` 且 `sandbox_fail_on_degrade=1`，若 `nsjail` 不可用则抛 `SandboxConfigError`
 - 超时：`timed_out=true` 且 `returncode=124`
 - 子进程失败：`returncode!=0`，由调用方解释错误语义
 

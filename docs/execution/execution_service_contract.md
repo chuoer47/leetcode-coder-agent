@@ -118,10 +118,11 @@
 - `max_open_files`：打开文件数上限
 - `disable_network`：是否禁网
 - `rootless_compat`：是否 rootless 兼容
+- `fail_on_degrade`：`backend=auto` 时，若无法使用 `nsjail` 是否禁止降级到 `process`
 
 ## 5. 统一错误语义
 
-执行层对外只暴露三类高层错误：
+执行层对外当前标准错误类型：
 
 - `sandbox_config`
   - 沙盒配置错误，例如 `nsjail` 不存在。
@@ -129,6 +130,16 @@
   - 运行超时。
 - `runtime`
   - 脚本异常、编译异常、非预期返回值等。
+- `validation`
+  - 参数、输入结构或协议校验失败。
+- `io`
+  - 文件读写、路径访问等 I/O 错误。
+- `network`
+  - 网络依赖失败（外部请求不可达等）。
+- `auth`
+  - 鉴权失败。
+- `rate_limit`
+  - 限流触发。
 
 这些错误会进入：
 
