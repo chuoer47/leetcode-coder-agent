@@ -1,0 +1,546 @@
+{
+  "schema_version": "v2",
+  "topics": [
+    {
+      "topic_id": "array_prefix_sum",
+      "title": "前缀和与差分",
+      "keywords": [
+        "prefix",
+        "sum",
+        "diff",
+        "cumsum",
+        "difference",
+        "range"
+      ],
+      "template_ids": [
+        "core_arrays_prefix_sum_1d",
+        "core_arrays_prefix_sum_2d",
+        "core_data_structures_fenwick_prefix_max",
+        "core_data_structures_fenwick_sum",
+        "core_data_structures_segment_tree_range_add_sum",
+        "core_dynamic_programming_digit_dp_range",
+        "core_strings_kmp_prefix_function",
+        "vendor_pyrival_data_structures_rangequery",
+        "vendor_pyrival_geometry_polygons",
+        "vendor_pyrival_graphs_lca",
+        "vendor_pyrival_misc_cumsum2d",
+        "vendor_pyrival_strings_lcsubstr"
+      ]
+    },
+    {
+      "topic_id": "binary_search",
+      "title": "二分与答案二分",
+      "keywords": [
+        "binary",
+        "search",
+        "boundary",
+        "answer",
+        "bisect"
+      ],
+      "template_ids": [
+        "core_binary_search_binary_search_boundary",
+        "core_binary_search_binary_search_on_answer",
+        "core_graph_search_bfs_grid",
+        "core_graph_search_bidirectional_bfs",
+        "core_graph_search_dijkstra_heap",
+        "core_graph_search_topological_sort",
+        "core_trees_lca_binary_lifting",
+        "vendor_pyrival_numerical_search"
+      ]
+    },
+    {
+      "topic_id": "dp_digit_interval",
+      "title": "数位与区间 DP",
+      "keywords": [
+        "digit",
+        "bit",
+        "range",
+        "count",
+        "mask",
+        "sos"
+      ],
+      "template_ids": [
+        "core_data_structures_segment_tree_range_add_sum",
+        "core_dynamic_programming_digit_dp_range",
+        "core_dynamic_programming_sos_dp",
+        "vendor_atcoder_bit",
+        "vendor_pyrival_algebra_factors",
+        "vendor_pyrival_algebra_primitive_root",
+        "vendor_pyrival_data_structures_bitarray",
+        "vendor_pyrival_data_structures_rangequery",
+        "vendor_pyrival_graphs_lca",
+        "vendor_pyrival_misc_bit_hacks"
+      ]
+    },
+    {
+      "topic_id": "dp_linear_knapsack",
+      "title": "线性 DP 与背包",
+      "keywords": [
+        "linear",
+        "dp",
+        "knapsack",
+        "lis",
+        "memo",
+        "state"
+      ],
+      "template_ids": [
+        "core_dynamic_programming_digit_dp_range",
+        "core_dynamic_programming_linear_dp",
+        "core_dynamic_programming_lis_nlogn",
+        "core_dynamic_programming_memo_dfs",
+        "core_dynamic_programming_reroot_tree_distance",
+        "core_dynamic_programming_sos_dp",
+        "vendor_atcoder_maxflow",
+        "vendor_atcoder_mincostflow",
+        "vendor_pyrival_combinatorics_partitions",
+        "vendor_pyrival_data_structures_linkedlist",
+        "vendor_pyrival_data_structures_sortedlist",
+        "vendor_pyrival_linear_algebra_init",
+        "vendor_pyrival_linear_algebra_matrix",
+        "vendor_pyrival_linear_algebra_max_xor",
+        "vendor_pyrival_linear_algebra_multivariable_crt",
+        "vendor_pyrival_misc_lis",
+        "vendor_pyrival_misc_memoize"
+      ]
+    },
+    {
+      "topic_id": "dp_optimization",
+      "title": "DP 优化",
+      "keywords": [
+        "convex",
+        "hull",
+        "opt",
+        "divide",
+        "conquer",
+        "slope"
+      ],
+      "template_ids": [
+        "vendor_atcoder_maxflow",
+        "vendor_atcoder_mincostflow",
+        "vendor_pyrival_data_structures_convex_hull_trick",
+        "vendor_pyrival_geometry_convex_hull"
+      ]
+    },
+    {
+      "topic_id": "fenwick_segment_tree",
+      "title": "树状数组与线段树",
+      "keywords": [
+        "fenwick",
+        "segment",
+        "segtree",
+        "lazy",
+        "bit"
+      ],
+      "template_ids": [
+        "core_data_structures_fenwick_prefix_max",
+        "core_data_structures_fenwick_sum",
+        "core_data_structures_lazy_heap",
+        "core_data_structures_segment_tree_point_update",
+        "core_data_structures_segment_tree_range_add_sum",
+        "vendor_atcoder_bit",
+        "vendor_atcoder_fenwicktree",
+        "vendor_atcoder_lazysegtree",
+        "vendor_atcoder_segtree",
+        "vendor_pyrival_data_structures_bitarray",
+        "vendor_pyrival_data_structures_fenwicktree",
+        "vendor_pyrival_data_structures_lazysegmenttree",
+        "vendor_pyrival_data_structures_persistentsegtree",
+        "vendor_pyrival_data_structures_segmenttree",
+        "vendor_pyrival_misc_bit_hacks"
+      ]
+    },
+    {
+      "topic_id": "geometry",
+      "title": "计算几何",
+      "keywords": [
+        "geometry",
+        "convex",
+        "vector",
+        "line",
+        "polygon"
+      ],
+      "template_ids": [
+        "core_dynamic_programming_linear_dp",
+        "vendor_pyrival_data_structures_convex_hull_trick",
+        "vendor_pyrival_geometry_convex_hull",
+        "vendor_pyrival_geometry_init",
+        "vendor_pyrival_geometry_lines",
+        "vendor_pyrival_geometry_polygons",
+        "vendor_pyrival_geometry_vectors",
+        "vendor_pyrival_linear_algebra_init",
+        "vendor_pyrival_linear_algebra_matrix",
+        "vendor_pyrival_linear_algebra_max_xor",
+        "vendor_pyrival_linear_algebra_multivariable_crt"
+      ]
+    },
+    {
+      "topic_id": "graph_connectivity",
+      "title": "连通分量与割点桥",
+      "keywords": [
+        "scc",
+        "tarjan",
+        "kosaraju",
+        "bridge",
+        "articulation",
+        "component"
+      ],
+      "template_ids": [
+        "vendor_atcoder_scc",
+        "vendor_pyrival_data_structures_twosat",
+        "vendor_pyrival_graphs_components",
+        "vendor_pyrival_graphs_scc"
+      ]
+    },
+    {
+      "topic_id": "graph_matching_flow",
+      "title": "匹配与网络流",
+      "keywords": [
+        "hopcroft",
+        "matching",
+        "dinic",
+        "flow",
+        "mincost",
+        "twosat"
+      ],
+      "template_ids": [
+        "vendor_atcoder_maxflow",
+        "vendor_atcoder_mincostflow",
+        "vendor_atcoder_twosat",
+        "vendor_pyrival_data_structures_twosat",
+        "vendor_pyrival_graphs_dinic",
+        "vendor_pyrival_graphs_hopcroft_karp",
+        "vendor_pyrival_graphs_maximum_matching"
+      ]
+    },
+    {
+      "topic_id": "graph_shortest_path",
+      "title": "最短路",
+      "keywords": [
+        "dijkstra",
+        "bellman",
+        "floyd",
+        "shortest",
+        "spfa"
+      ],
+      "template_ids": [
+        "core_graph_search_dijkstra_heap",
+        "vendor_pyrival_graphs_bellman_ford",
+        "vendor_pyrival_graphs_dijkstra",
+        "vendor_pyrival_graphs_floyd_warshall"
+      ]
+    },
+    {
+      "topic_id": "graph_traversal",
+      "title": "图遍历与拓扑",
+      "keywords": [
+        "bfs",
+        "dfs",
+        "topo",
+        "toposort",
+        "cycle",
+        "component"
+      ],
+      "template_ids": [
+        "core_dynamic_programming_memo_dfs",
+        "core_graph_search_bfs_grid",
+        "core_graph_search_bidirectional_bfs",
+        "core_graph_search_topological_sort",
+        "vendor_pyrival_graphs_bfs",
+        "vendor_pyrival_graphs_components",
+        "vendor_pyrival_graphs_cycle_finding",
+        "vendor_pyrival_graphs_dfs",
+        "vendor_pyrival_graphs_toposort"
+      ]
+    },
+    {
+      "topic_id": "math_linear_algebra",
+      "title": "线性代数",
+      "keywords": [
+        "matrix",
+        "linear",
+        "xor",
+        "basis",
+        "gauss"
+      ],
+      "template_ids": [
+        "core_dynamic_programming_linear_dp",
+        "core_math_matrix_fast_power",
+        "core_math_xor_basis",
+        "vendor_pyrival_linear_algebra_init",
+        "vendor_pyrival_linear_algebra_matrix",
+        "vendor_pyrival_linear_algebra_max_xor",
+        "vendor_pyrival_linear_algebra_multivariable_crt",
+        "vendor_pyrival_misc_cumsum2d"
+      ]
+    },
+    {
+      "topic_id": "math_number_theory",
+      "title": "数论基础",
+      "keywords": [
+        "gcd",
+        "mod",
+        "inv",
+        "sieve",
+        "phi",
+        "crt",
+        "prime"
+      ],
+      "template_ids": [
+        "core_math_prime_sieve",
+        "vendor_atcoder_modint",
+        "vendor_pyrival_algebra_discrete_log",
+        "vendor_pyrival_algebra_gcd",
+        "vendor_pyrival_algebra_is_prime",
+        "vendor_pyrival_algebra_mod_sqrt",
+        "vendor_pyrival_algebra_modinv",
+        "vendor_pyrival_algebra_ntt",
+        "vendor_pyrival_algebra_phi",
+        "vendor_pyrival_algebra_sieve",
+        "vendor_pyrival_combinatorics_ncr_mod",
+        "vendor_pyrival_data_structures_fraction",
+        "vendor_pyrival_data_structures_heap",
+        "vendor_pyrival_linear_algebra_multivariable_crt",
+        "vendor_pyrival_misc_memoize",
+        "vendor_pyrival_misc_mod",
+        "vendor_pyrival_numerical_berlekamp_massey"
+      ]
+    },
+    {
+      "topic_id": "math_polynomial",
+      "title": "多项式与变换",
+      "keywords": [
+        "fft",
+        "ntt",
+        "fst",
+        "polynomial",
+        "convolution"
+      ],
+      "template_ids": [
+        "vendor_atcoder_convolution",
+        "vendor_pyrival_algebra_fft",
+        "vendor_pyrival_algebra_fst",
+        "vendor_pyrival_algebra_ntt",
+        "vendor_pyrival_data_structures_lazysegmenttree",
+        "vendor_pyrival_data_structures_segmenttree",
+        "vendor_pyrival_numerical_polynomial"
+      ]
+    },
+    {
+      "topic_id": "misc_engineering",
+      "title": "竞赛工程工具",
+      "keywords": [
+        "fastio",
+        "stress",
+        "random",
+        "interactive",
+        "bootstrap",
+        "memoize"
+      ],
+      "template_ids": [
+        "core_arrays_sliding_window",
+        "core_data_structures_monotonic_stack",
+        "core_math_fast_power",
+        "vendor_atcoder_init",
+        "vendor_atcoder_main",
+        "vendor_atcoder_math",
+        "vendor_pyrival_algebra_chinese_remainder",
+        "vendor_pyrival_algebra_init",
+        "vendor_pyrival_combinatorics_combinatorics",
+        "vendor_pyrival_combinatorics_init",
+        "vendor_pyrival_combinatorics_partitions",
+        "vendor_pyrival_data_structures_cfraction",
+        "vendor_pyrival_data_structures_init",
+        "vendor_pyrival_data_structures_node",
+        "vendor_pyrival_data_structures_treap",
+        "vendor_pyrival_graphs_euler_walk",
+        "vendor_pyrival_graphs_init",
+        "vendor_pyrival_graphs_is_bipartite",
+        "vendor_pyrival_graphs_prim",
+        "vendor_pyrival_init",
+        "vendor_pyrival_misc_as_integer_ratio",
+        "vendor_pyrival_misc_bootstrap",
+        "vendor_pyrival_misc_fastio",
+        "vendor_pyrival_misc_init",
+        "vendor_pyrival_misc_memoize",
+        "vendor_pyrival_misc_ostream",
+        "vendor_pyrival_misc_py3k",
+        "vendor_pyrival_misc_random",
+        "vendor_pyrival_misc_readnumbers",
+        "vendor_pyrival_misc_split",
+        "vendor_pyrival_numerical_init",
+        "vendor_pyrival_numerical_integrate",
+        "vendor_pyrival_numerical_interpolate",
+        "vendor_pyrival_numerical_iroot",
+        "vendor_pyrival_strings_hashing",
+        "vendor_pyrival_tools_init",
+        "vendor_pyrival_tools_interactive_runner",
+        "vendor_pyrival_tools_stress_tester",
+        "vendor_pyrival_version"
+      ]
+    },
+    {
+      "topic_id": "ordered_structure",
+      "title": "有序数据结构",
+      "keywords": [
+        "treap",
+        "sorted",
+        "heap",
+        "priority",
+        "order",
+        "statistic"
+      ],
+      "template_ids": [
+        "core_data_structures_lazy_heap",
+        "core_graph_search_dijkstra_heap",
+        "vendor_pyrival_data_structures_heap",
+        "vendor_pyrival_data_structures_sortedlist",
+        "vendor_pyrival_data_structures_treap",
+        "vendor_pyrival_graphs_dijkstra",
+        "vendor_pyrival_graphs_toposort",
+        "vendor_pyrival_misc_order_statistic",
+        "vendor_pyrival_misc_ordersort"
+      ]
+    },
+    {
+      "topic_id": "search_heuristic",
+      "title": "搜索与启发式",
+      "keywords": [
+        "search",
+        "hill",
+        "alpha",
+        "beta",
+        "branch",
+        "bound"
+      ],
+      "template_ids": [
+        "core_binary_search_binary_search_boundary",
+        "core_binary_search_binary_search_on_answer",
+        "core_graph_search_bfs_grid",
+        "core_graph_search_bidirectional_bfs",
+        "core_graph_search_dijkstra_heap",
+        "core_graph_search_topological_sort",
+        "vendor_pyrival_misc_alphabeta",
+        "vendor_pyrival_numerical_hill_climbing",
+        "vendor_pyrival_numerical_search"
+      ]
+    },
+    {
+      "topic_id": "string_automaton",
+      "title": "字符串自动机",
+      "keywords": [
+        "aho",
+        "automaton",
+        "sam",
+        "suffix",
+        "trie",
+        "palindrome"
+      ],
+      "template_ids": [
+        "core_strings_aho_corasick",
+        "vendor_pyrival_data_structures_trie",
+        "vendor_pyrival_strings_suffix_array"
+      ]
+    },
+    {
+      "topic_id": "string_basic",
+      "title": "字符串基础算法",
+      "keywords": [
+        "kmp",
+        "z_function",
+        "hash",
+        "rotation",
+        "suffix",
+        "string"
+      ],
+      "template_ids": [
+        "core_strings_aho_corasick",
+        "core_strings_kmp_prefix_function",
+        "core_strings_rolling_hash",
+        "core_strings_z_function",
+        "vendor_atcoder_string",
+        "vendor_pyrival_strings_hashing",
+        "vendor_pyrival_strings_init",
+        "vendor_pyrival_strings_kmp",
+        "vendor_pyrival_strings_lcs",
+        "vendor_pyrival_strings_lcsubstr",
+        "vendor_pyrival_strings_lpsubstr",
+        "vendor_pyrival_strings_min_rotation",
+        "vendor_pyrival_strings_suffix_array"
+      ]
+    },
+    {
+      "topic_id": "tree_dp",
+      "title": "树形 DP",
+      "keywords": [
+        "tree",
+        "dp",
+        "reroot",
+        "subtree"
+      ],
+      "template_ids": [
+        "core_data_structures_segment_tree_point_update",
+        "core_data_structures_segment_tree_range_add_sum",
+        "core_dynamic_programming_digit_dp_range",
+        "core_dynamic_programming_linear_dp",
+        "core_dynamic_programming_reroot_tree_distance",
+        "core_dynamic_programming_sos_dp",
+        "core_trees_lca_binary_lifting",
+        "vendor_atcoder_fenwicktree",
+        "vendor_atcoder_lazysegtree",
+        "vendor_atcoder_segtree",
+        "vendor_pyrival_data_structures_fenwicktree",
+        "vendor_pyrival_data_structures_lazysegmenttree",
+        "vendor_pyrival_data_structures_persistentsegtree",
+        "vendor_pyrival_data_structures_segmenttree",
+        "vendor_pyrival_data_structures_tree_repr"
+      ]
+    },
+    {
+      "topic_id": "tree_lca_hld",
+      "title": "树上查询（LCA/HLD）",
+      "keywords": [
+        "lca",
+        "tree",
+        "hld",
+        "heavy",
+        "light",
+        "reroot"
+      ],
+      "template_ids": [
+        "core_data_structures_segment_tree_point_update",
+        "core_data_structures_segment_tree_range_add_sum",
+        "core_dynamic_programming_reroot_tree_distance",
+        "core_trees_lca_binary_lifting",
+        "vendor_atcoder_fenwicktree",
+        "vendor_atcoder_lazysegtree",
+        "vendor_atcoder_segtree",
+        "vendor_pyrival_data_structures_fenwicktree",
+        "vendor_pyrival_data_structures_lazysegmenttree",
+        "vendor_pyrival_data_structures_persistentsegtree",
+        "vendor_pyrival_data_structures_segmenttree",
+        "vendor_pyrival_data_structures_tree_repr",
+        "vendor_pyrival_graphs_lca"
+      ]
+    },
+    {
+      "topic_id": "union_find",
+      "title": "并查集",
+      "keywords": [
+        "dsu",
+        "union",
+        "disjoint",
+        "find",
+        "connected"
+      ],
+      "template_ids": [
+        "core_data_structures_union_find",
+        "vendor_atcoder_dsu",
+        "vendor_pyrival_data_structures_disjointsetunion",
+        "vendor_pyrival_graphs_components",
+        "vendor_pyrival_graphs_cycle_finding",
+        "vendor_pyrival_graphs_find_path",
+        "vendor_pyrival_graphs_kruskal"
+      ]
+    }
+  ]
+}

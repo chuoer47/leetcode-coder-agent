@@ -1,0 +1,261 @@
+{
+  "schema_version": "v2",
+  "rules": [
+    {
+      "topic_id": "array_prefix_sum",
+      "keywords": [
+        "prefix",
+        "sum",
+        "diff",
+        "cumsum",
+        "difference",
+        "range"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "binary_search",
+      "keywords": [
+        "binary",
+        "search",
+        "boundary",
+        "answer",
+        "bisect"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "union_find",
+      "keywords": [
+        "dsu",
+        "union",
+        "disjoint",
+        "find",
+        "connected"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "fenwick_segment_tree",
+      "keywords": [
+        "fenwick",
+        "segment",
+        "segtree",
+        "lazy",
+        "bit"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "ordered_structure",
+      "keywords": [
+        "treap",
+        "sorted",
+        "heap",
+        "priority",
+        "order",
+        "statistic"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "graph_shortest_path",
+      "keywords": [
+        "dijkstra",
+        "bellman",
+        "floyd",
+        "shortest",
+        "spfa"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "graph_traversal",
+      "keywords": [
+        "bfs",
+        "dfs",
+        "topo",
+        "toposort",
+        "cycle",
+        "component"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "graph_connectivity",
+      "keywords": [
+        "scc",
+        "tarjan",
+        "kosaraju",
+        "bridge",
+        "articulation",
+        "component"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "graph_matching_flow",
+      "keywords": [
+        "hopcroft",
+        "matching",
+        "dinic",
+        "flow",
+        "mincost",
+        "twosat"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "tree_lca_hld",
+      "keywords": [
+        "lca",
+        "tree",
+        "hld",
+        "heavy",
+        "light",
+        "reroot"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "tree_dp",
+      "keywords": [
+        "tree",
+        "dp",
+        "reroot",
+        "subtree"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "string_basic",
+      "keywords": [
+        "kmp",
+        "z_function",
+        "hash",
+        "rotation",
+        "suffix",
+        "string"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "string_automaton",
+      "keywords": [
+        "aho",
+        "automaton",
+        "sam",
+        "suffix",
+        "trie",
+        "palindrome"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "dp_linear_knapsack",
+      "keywords": [
+        "linear",
+        "dp",
+        "knapsack",
+        "lis",
+        "memo",
+        "state"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "dp_digit_interval",
+      "keywords": [
+        "digit",
+        "bit",
+        "range",
+        "count",
+        "mask",
+        "sos"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "dp_optimization",
+      "keywords": [
+        "convex",
+        "hull",
+        "opt",
+        "divide",
+        "conquer",
+        "slope"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "math_number_theory",
+      "keywords": [
+        "gcd",
+        "mod",
+        "inv",
+        "sieve",
+        "phi",
+        "crt",
+        "prime"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "math_polynomial",
+      "keywords": [
+        "fft",
+        "ntt",
+        "fst",
+        "polynomial",
+        "convolution"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "math_linear_algebra",
+      "keywords": [
+        "matrix",
+        "linear",
+        "xor",
+        "basis",
+        "gauss"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "geometry",
+      "keywords": [
+        "geometry",
+        "convex",
+        "vector",
+        "line",
+        "polygon"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "search_heuristic",
+      "keywords": [
+        "search",
+        "hill",
+        "alpha",
+        "beta",
+        "branch",
+        "bound"
+      ],
+      "priority": 100
+    },
+    {
+      "topic_id": "misc_engineering",
+      "keywords": [
+        "fastio",
+        "stress",
+        "random",
+        "interactive",
+        "bootstrap",
+        "memoize"
+      ],
+      "priority": 100
+    }
+  ]
+}
