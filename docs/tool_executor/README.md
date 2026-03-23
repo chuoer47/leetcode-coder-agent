@@ -80,6 +80,7 @@
 ## 5. 文档入口
 
 - 协议细节：`docs/tool_executor/tool_executor_contract.md`
+- 模板库契约：`docs/tool_executor/template_library_contract.md`
 - 相关安全边界：
   - `docs/execution/shell_tools_contract.md`
   - `docs/execution/duel_tools_contract.md`
