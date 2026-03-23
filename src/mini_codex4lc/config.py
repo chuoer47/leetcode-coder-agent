@@ -187,6 +187,10 @@ def load_settings(
             _first_env("MC4LC_SANDBOX_ROOTLESS_COMPAT", "LMA_SANDBOX_ROOTLESS_COMPAT", default="1"),
             default=True,
         ),
+        sandbox_fail_on_degrade=_parse_bool(
+            _first_env("MC4LC_SANDBOX_FAIL_ON_DEGRADE", "LMA_SANDBOX_FAIL_ON_DEGRADE", default="0"),
+            default=False,
+        ),
         sandbox_uid=int(_first_env("MC4LC_SANDBOX_UID", "LMA_SANDBOX_UID", default="65534")),
         sandbox_gid=int(_first_env("MC4LC_SANDBOX_GID", "LMA_SANDBOX_GID", default="65534")),
         data_dir=data_dir,

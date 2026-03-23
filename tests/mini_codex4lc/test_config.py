@@ -27,6 +27,7 @@ def _clear_env(monkeypatch) -> None:
         "MC4LC_LEETCODE_COOKIE",
         "MC4LC_LEETCODE_CSRF_TOKEN",
         "MC4LC_LEETCODE_SUBMIT_TIMEOUT_SECONDS",
+        "MC4LC_SANDBOX_FAIL_ON_DEGRADE",
         "LMA_MINI_CODEX4LC_MAX_STEPS",
         "LMA_MINI_CODEX4LC_MEMORY_TOP_K",
         "LMA_MINI_CODEX4LC_ENABLE_DUEL",
@@ -38,6 +39,7 @@ def _clear_env(monkeypatch) -> None:
         "LMA_LEETCODE_COOKIE",
         "LMA_LEETCODE_CSRF_TOKEN",
         "LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS",
+        "LMA_SANDBOX_FAIL_ON_DEGRADE",
         "LLM_MODEL_ID",
         "LLM_API_KEY",
         "LLM_BASE_URL",
@@ -60,6 +62,7 @@ def test_load_settings_prefers_mc4lc_namespace(monkeypatch, tmp_path: Path) -> N
                 f"MC4LC_OUTPUTS_DIR={tmp_path / 'outputs_mc4lc'}",
                 "MC4LC_MAX_STEPS=11",
                 "MC4LC_MEMORY_TOP_K=5",
+                "MC4LC_SANDBOX_FAIL_ON_DEGRADE=1",
                 "MC4LC_LEETCODE_COOKIE=csrftoken=mini; session=mc4lc",
                 "MC4LC_LEETCODE_CSRF_TOKEN=mini",
             ]
@@ -74,6 +77,7 @@ def test_load_settings_prefers_mc4lc_namespace(monkeypatch, tmp_path: Path) -> N
     assert settings.outputs_dir == tmp_path / "outputs_mc4lc"
     assert settings.mini_codex4lc_max_steps == 11
     assert settings.mini_codex4lc_memory_top_k == 5
+    assert settings.sandbox_fail_on_degrade is True
     assert settings.mini_codex4lc_enable_duel is True
     assert settings.leetcode_cookie.startswith("csrftoken=mini")
     assert settings.leetcode_csrf_token == "mini"
