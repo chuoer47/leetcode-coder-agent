@@ -359,11 +359,13 @@ def _type_to_python(raw: str) -> str:
 
 def _html_to_text(raw_html: str) -> str:
     text = raw_html or ""
+    text = _rewrite_sup_tags(text)
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
     text = re.sub(r"</(p|div|li|h1|h2|h3|h4|h5|h6|pre)>", "\n", text, flags=re.IGNORECASE)
     text = re.sub(r"<li>", "- ", text, flags=re.IGNORECASE)
     text = re.sub(r"<[^>]+>", "", text)
     text = html.unescape(text)
+    text = _replace_unicode_superscripts(text)
     text = text.replace("\xa0", " ")
     lines = [line.strip() for line in text.splitlines()]
     compact: list[str] = []
@@ -377,6 +379,67 @@ def _html_to_text(raw_html: str) -> str:
         compact.append(line)
         prev_blank = False
     return "\n".join(compact).strip()
+
+
+def _rewrite_sup_tags(raw_html: str) -> str:
+    text = raw_html or ""
+
+    def _format_exponent(raw_inner: str) -> str:
+        inner = re.sub(r"<[^>]+>", "", raw_inner or "")
+        inner = html.unescape(inner).strip()
+        if not inner:
+            return ""
+        return f"^{inner}"
+
+    # 标准 <sup>9</sup>
+    text = re.sub(
+        r"<\s*sup\s*>(.*?)<\s*/\s*sup\s*>",
+        lambda m: _format_exponent(m.group(1)),
+        text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    # 兜底处理异常 HTML（例如 <sup>9<sup>）
+    text = re.sub(
+        r"<\s*sup\s*>([^<\n]+)<\s*sup\s*>",
+        lambda m: _format_exponent(m.group(1)),
+        text,
+        flags=re.IGNORECASE,
+    )
+    # 清理残留的 sup 标签，避免最终文本出现碎片
+    text = re.sub(r"</?\s*sup\s*>", "", text, flags=re.IGNORECASE)
+    return text
+
+
+_SUPERSCRIPT_MAP = {
+    "⁰": "0",
+    "¹": "1",
+    "²": "2",
+    "³": "3",
+    "⁴": "4",
+    "⁵": "5",
+    "⁶": "6",
+    "⁷": "7",
+    "⁸": "8",
+    "⁹": "9",
+    "⁺": "+",
+    "⁻": "-",
+}
+
+
+def _replace_unicode_superscripts(text: str) -> str:
+    if not text:
+        return text
+
+    pattern = "[" + "".join(re.escape(k) for k in _SUPERSCRIPT_MAP.keys()) + "]+"
+
+    def _convert(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        converted = "".join(_SUPERSCRIPT_MAP.get(ch, ch) for ch in raw).strip()
+        if not converted:
+            return raw
+        return f"^{converted}"
+
+    return re.sub(pattern, _convert, text)
 
 
 def _extract_constraints(description: str) -> list[str]:

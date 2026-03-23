@@ -46,3 +46,46 @@ def test_normalize_question_examples() -> None:
     assert len(normalized["tests"]) == 2
     assert normalized["tests"][0]["input"] == {"s": "42"}
     assert normalized["tests"][0]["expected"] == 42
+
+
+def test_normalize_question_constraints_supports_superscript_html() -> None:
+    question = {
+        "questionId": "9999",
+        "questionFrontendId": "9999",
+        "title": "Sup Constraint",
+        "translatedTitle": "上标约束解析",
+        "titleSlug": "sup-constraint",
+        "translatedContent": (
+            "<p><strong>示例 1：</strong></p>"
+            "<p><strong>输入：</strong>n = 1<br><strong>输出：</strong>1</p>"
+            "<p><strong>提示：</strong></p>"
+            "<ul>"
+            "<li>1 &lt;= n &lt;= 10<sup>9</sup></li>"
+            "<li>1 &lt;= m &lt;= 10<sup>5<sup></li>"
+            "<li>1 &lt;= k &lt;= 10⁶</li>"
+            "</ul>"
+        ),
+        "difficulty": "Easy",
+        "isPaidOnly": False,
+        "topicTags": [{"name": "Math", "translatedName": "数学"}],
+        "codeSnippets": [
+            {
+                "lang": "Python3",
+                "langSlug": "python3",
+                "code": "class Solution:\n    def solve(self, n: int) -> int:\n        pass\n",
+            }
+        ],
+        "sampleTestCase": "1",
+        "metaData": (
+            '{"name":"solve","params":[{"name":"n","type":"integer"}],'
+            '"return":{"type":"integer"}}'
+        ),
+        "hints": [],
+    }
+
+    normalized = normalize_leetcode_cn_question(question)
+    assert normalized["constraints"] == [
+        "1 <= n <= 10^9",
+        "1 <= m <= 10^5",
+        "1 <= k <= 10^6",
+    ]
