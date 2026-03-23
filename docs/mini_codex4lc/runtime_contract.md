@@ -16,6 +16,11 @@ leetcode-ma-mini run --problem <problem_json_path> [--backend openai] [--model <
 leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--model <id>] [--env-file <path>]
 ```
 
+说明：
+
+- `run` 与 `run-online` 共享同一运行器主链路（`MiniCodexRunner`）。
+- `run-online` 只在完成判定上增加“在线已通过”约束。
+
 ## 2. 单 ReAct Loop 行为
 
 运行时按以下循环执行，直到完成或预算耗尽：
@@ -31,6 +36,7 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
    - 若有 `final_code`，运行时会落盘到 `workspace/solution.py`。
    - 运行时总会执行一次 `workspace_run_solution_tests` 作为最薄完成性校验。
    - 若未通过，则写入失败摘要并继续循环修复。
+   - 若当前是 `run-online`，还要求最近一次在线提交 `accepted=true`，否则拒绝结束并继续循环。
 
 ## 3. 预算与停止原因
 
@@ -50,7 +56,9 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 
 ## 4. 工具白名单（主 Agent）
 
-主 Agent 仅允许以下工具：
+白名单来源：`src/mini_codex4lc/resources/tool_allowlist.v2.json`（可通过环境变量切换 profile/path）。
+
+默认 profile 允许以下工具：
 
 - `template_retrieve`
 - `workspace_write_solution`
@@ -83,6 +91,14 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 - `template_retrieval`
 
 `run_summary.json` 会记录 `working_state` 快照与 `online_submission_path`。
+
+此外会记录风险指标 `risk_metrics`，当前包含：
+
+- `protocol_errors`
+- `tool_not_allowed`
+- `tool_normalize_errors`
+- `submission_attempts`
+- `sandbox_degrade_events`
 
 ## 6. 容错策略
 

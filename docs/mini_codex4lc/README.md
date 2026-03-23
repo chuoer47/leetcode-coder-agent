@@ -17,9 +17,18 @@
 4. 若为 `final_answer`，做本地校验，失败则继续修复；
 5. 预算内循环直至结束。
 
+补充：
+
+- `run` 与 `run-online` 共享同一条 `MiniCodexRunner` 主链路。
+- `run-online` 会额外要求在线提交结果 `accepted=true` 才允许成功结束。
+
 ## 2. 主 Agent 工具白名单
 
-主 Agent 只允许以下工具：
+主 Agent 工具白名单已外置到配置文件，默认路径：
+
+- `src/mini_codex4lc/resources/tool_allowlist.v2.json`
+
+默认 profile（`default`）包含以下工具：
 
 - `template_retrieve`
 - `workspace_write_solution`
@@ -74,4 +83,5 @@
 - 运行契约：`docs/mini_codex4lc/runtime_contract.md`
 - Prompt 契约：`docs/mini_codex4lc/prompt_contract.md`
 - 环境变量：`docs/mini_codex4lc/ENV.md`
+- 回归矩阵：`docs/mini_codex4lc/regression_matrix.md`
 - Tool Executor：`docs/tool_executor/`

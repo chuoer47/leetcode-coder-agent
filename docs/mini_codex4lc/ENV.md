@@ -43,7 +43,17 @@ cp .env.mini_codex4lc.example .env.mini_codex4lc
 - `MC4LC_DUEL_TOP_K=5`
 - `MC4LC_DUEL_MAX_CASES=128`
 
-补充说明：
+## 6. 工具白名单配置
 
-- `MC4LC_STATE_MAX_TURNS` / `MC4LC_MAX_BASE_REPAIR_ROUNDS` / `MC4LC_MAX_DUEL_REPAIR_ROUNDS` 属于历史“状态机版本”遗留参数。
-- 当前 `mini_codex4lc` 已切换为“单 ReAct loop”，上述参数不会再影响运行行为，但仍保留环境变量解析以兼容旧配置文件。
+- `MC4LC_TOOL_ALLOWLIST_PROFILE`
+  - 工具白名单 profile，默认 `default`。
+- `MC4LC_TOOL_ALLOWLIST_PATH`
+  - 工具白名单配置文件路径，默认 `src/mini_codex4lc/resources/tool_allowlist.v2.json`。
+
+## 7. 沙盒降级策略
+
+- `MC4LC_SANDBOX_BACKEND`
+  - `auto/process/nsjail`，默认 `auto`。
+- `MC4LC_SANDBOX_FAIL_ON_DEGRADE`
+  - 默认 `0`。
+  - 设置为 `1` 时，`auto` 且 `nsjail` 不可用会直接失败，不允许降级到 `process`。

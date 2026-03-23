@@ -7,6 +7,59 @@
 
 ## 2026-03-23（v2：execution 修复清单收敛）
 
+## 2026-03-24（v2：mini_codex4lc 风险治理与主链路收敛）
+
+### 本次目标
+
+- 打通 `mini_codex4lc` 的沙盒“禁止降级”配置。
+- 清理关键路径吞异常。
+- 统一 `run` / `run-online` 主链路。
+- 清理状态机遗留死配置字段。
+- 工具白名单外置化。
+- 增加风险指标落盘。
+- Prompt 上下文先做“去重复”压缩（仅移除 user prompt 重复工具目录）。
+- 同步文档与回归矩阵。
+
+### 本次完成
+
+1. 沙盒禁止降级配置
+- `MiniCodexSettings` 新增 `sandbox_fail_on_degrade`。
+- `MC4LC_SANDBOX_FAIL_ON_DEGRADE` / `LMA_SANDBOX_FAIL_ON_DEGRADE` 已接入解析。
+
+2. 吞异常清理
+- `runner.py` 中 workspace 读写与 runtime context 注入异常改为 warning 事件日志，不再静默吞掉。
+
+3. 主链路统一
+- `leetcode-ma-mini run-online` 改为直接走 `MiniCodexRunner.run_problem(..., require_online_accept=True)`。
+- 不再走 benchmark runner 的旁路。
+
+4. 死配置清理
+- 移除 `state_max_turns/max_base_repair_rounds/max_duel_repair_rounds` 在 `mini_codex4lc` 的设置与策略字段。
+
+5. 工具白名单外置化
+- 新增 `src/mini_codex4lc/resources/tool_allowlist.v2.json`。
+- 新增 `mini_codex4lc_tool_allowlist_profile/path` 配置并在 runner 启动时加载。
+
+6. 风险指标落盘
+- `SingleRunSummary` 新增：
+  - `online_attempted/online_accepted/online_status_msg/online_submission_id`
+  - `risk_metrics`
+- 当前风险指标：
+  - `protocol_errors/tool_not_allowed/tool_normalize_errors/submission_attempts/sandbox_degrade_events`
+
+7. Prompt 去重复压缩
+- `user_prompt` 不再重复注入 `available_tools`。
+- 工具目录仅通过 `system prompt` 的 Runtime Tool Catalog 注入。
+
+8. 文档与回归矩阵
+- 更新：
+  - `docs/mini_codex4lc/README.md`
+  - `docs/mini_codex4lc/runtime_contract.md`
+  - `docs/mini_codex4lc/ENV.md`
+  - `docs/mini_codex4lc/prompt_contract.md`
+- 新增：
+  - `docs/mini_codex4lc/regression_matrix.md`
+
 ### 本次目标
 
 - 修复执行层中已识别的策略语义与可观测性问题。

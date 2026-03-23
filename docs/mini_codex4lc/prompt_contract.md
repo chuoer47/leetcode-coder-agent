@@ -46,7 +46,7 @@
 
 ## 3. Runtime Tool Catalog 注入
 
-运行时每轮会注入可调用工具列表（含 `name/readonly/description`），示例结构：
+运行时会在 **system prompt** 注入可调用工具列表（含 `name/readonly/description`），示例结构：
 
 ```json
 {
@@ -64,6 +64,7 @@
 
 - 模型只允许从该目录里选 `tool_name`；
 - 未出现在目录中的工具名，会被运行时拒绝。
+- `user_prompt` 不再重复携带 `available_tools`，避免上下文重复。
 
 ## 4. User Prompt 核心字段
 
@@ -75,7 +76,6 @@
 - `policy`: 预算参数
 - `problem`: 题目信息
 - `retrieved_memories`
-- `available_tools`
 - `working_state`
 - `loop_metrics`
 - `trace_tail`
