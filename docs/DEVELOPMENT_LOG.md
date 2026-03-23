@@ -2217,3 +2217,45 @@
   - `5 passed`
 - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
   - `3 passed`
+
+## 2026-03-23（v2：模板元信息精简 + 分类导航文件）
+
+### 变更目标
+
+- 模板头注释按新规范精简：
+  - 删除 `模板ID`、`来源`、`来源相对路径`
+  - `模板名` 改为语义化名称（去来源前缀），例如：`geometry_vectors`
+  - 新增 `说明` 字段（简要用途）
+- 在 `templates/core` 的 16 个分类目录下新增导航 `README.md`，便于 Agent 快速检索。
+
+### 实施内容
+
+1. 模板头注释统一重写（138 个 `.py`）
+- 新头注释统一为：
+  - `[模板元信息 v1]`
+  - `模板名`
+  - `所属类别`
+  - `说明`
+  - `语言`
+
+2. 分类导航文件
+- 为 16 个分类目录新增 `README.md`，包含：
+  - 分类说明
+  - 查找建议
+  - 模板清单（文件名 + 模板名 + 说明）
+
+3. 模板检索子代理优化
+- `template_scout` 检索优先路径改为：
+  - `README.md -> core/<type-folder>/README.md -> 具体模板文件`
+
+4. 测试更新
+- `tests/templates/test_template_library.py`
+  - 头注释校验切换到新字段
+  - 新增“每个分类目录必须有导航 README.md”测试
+
+### 测试
+
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/templates/test_template_library.py`
+  - `6 passed`
+- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
+  - `3 passed`

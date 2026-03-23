@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_custom_strings_z_function
-模板名: custom__strings_z_function
+模板名: strings_z_function
 所属类别: 07_string_algorithms
-来源: custom
-来源相对路径: core/strings/z_function.py
+说明: Z 函数模板，用于字符串前缀匹配统计。
 语言: python
 """
 

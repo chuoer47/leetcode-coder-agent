@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 05_graph_advanced_atcoder_atcoder_scc
-模板名: atcoder__atcoder_scc
+模板名: scc
 所属类别: 05_graph_advanced
-来源: atcoder
-来源相对路径: vendor/atcoder/_scc.py
+说明: 强连通分量模板，用于有向图缩点与环结构分析。
 语言: python
 """
 

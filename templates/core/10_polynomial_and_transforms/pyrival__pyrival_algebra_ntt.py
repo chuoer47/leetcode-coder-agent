@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 10_polynomial_and_transforms_pyrival_pyrival_algebra_ntt
-模板名: pyrival__pyrival_algebra_ntt
+模板名: algebra_ntt
 所属类别: 10_polynomial_and_transforms
-来源: pyrival
-来源相对路径: vendor/pyrival/algebra/ntt.py
+说明: NTT 模板，用于多项式卷积。
 语言: python
 """
 

@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 02_basic_data_structures_custom_graph_search_dijkstra_heap
-模板名: custom__graph_search_dijkstra_heap
+模板名: graph_search_dijkstra_heap
 所属类别: 02_basic_data_structures
-来源: custom
-来源相对路径: core/graph_search/dijkstra_heap.py
+说明: 堆结构模板，用于动态维护最值与优先级调度。
 语言: python
 """
 

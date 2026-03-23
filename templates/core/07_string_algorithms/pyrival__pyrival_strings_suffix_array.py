@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_pyrival_pyrival_strings_suffix_array
-模板名: pyrival__pyrival_strings_suffix_array
+模板名: strings_suffix_array
 所属类别: 07_string_algorithms
-来源: pyrival
-来源相对路径: vendor/pyrival/strings/suffix_array.py
+说明: 后缀数组模板，用于子串排序与 LCP 分析。
 语言: python
 """
 

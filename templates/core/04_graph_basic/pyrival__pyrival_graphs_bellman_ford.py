@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_pyrival_pyrival_graphs_bellman_ford
-模板名: pyrival__pyrival_graphs_bellman_ford
+模板名: graphs_bellman_ford
 所属类别: 04_graph_basic
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/bellman_ford.py
+说明: Bellman-Ford 模板，用于含负边图最短路与负环检测。
 语言: python
 """
 

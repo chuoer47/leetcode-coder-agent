@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 13_search_and_pruning_custom_binary_search_binary_search_on_answer
-模板名: custom__binary_search_binary_search_on_answer
+模板名: binary_search_binary_search_on_answer
 所属类别: 13_search_and_pruning
-来源: custom
-来源相对路径: core/binary_search/binary_search_on_answer.py
+说明: 搜索模板，用于状态空间探索与解空间定位。
 语言: python
 """
 

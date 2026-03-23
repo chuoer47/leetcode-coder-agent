@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 03_advanced_data_structures_atcoder_atcoder_modint
-模板名: atcoder__atcoder_modint
+模板名: modint
 所属类别: 03_advanced_data_structures
-来源: atcoder
-来源相对路径: vendor/atcoder/modint.py
+说明: 用于高级数据结构相关题目的 `modint` 模板实现。
 语言: python
 """
 

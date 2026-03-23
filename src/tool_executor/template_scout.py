@@ -209,7 +209,7 @@ class TemplateScoutRunner:
             [
                 "你是模板检索子代理（TemplateScout）。",
                 "任务：根据 query 在本地 templates 库里找相关 Python 模板。",
-                "优先路径：README.md -> core/<type-folder>/ -> 具体模板文件。",
+                "优先路径：README.md -> core/<type-folder>/README.md -> 具体模板文件。",
                 "你只能输出 JSON，不要输出解释文本。",
                 "动作协议：",
                 "1) tool_call：调用工具探索模板库。",
@@ -231,6 +231,7 @@ class TemplateScoutRunner:
             "priority_reads": [
                 "README.md",
                 "core/",
+                "core/<type-folder>/README.md",
             ],
             "available_tools": [
                 {"name": "shell_list_directory"},

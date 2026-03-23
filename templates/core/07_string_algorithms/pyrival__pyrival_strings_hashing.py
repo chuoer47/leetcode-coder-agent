@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_pyrival_pyrival_strings_hashing
-模板名: pyrival__pyrival_strings_hashing
+模板名: strings_hashing
 所属类别: 07_string_algorithms
-来源: pyrival
-来源相对路径: vendor/pyrival/strings/hashing.py
+说明: 字符串哈希模板，用于子串等价判定与快速比对。
 语言: python
 """
 

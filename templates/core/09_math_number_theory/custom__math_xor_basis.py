@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 09_math_number_theory_custom_math_xor_basis
-模板名: custom__math_xor_basis
+模板名: math_xor_basis
 所属类别: 09_math_number_theory
-来源: custom
-来源相对路径: core/math/xor_basis.py
+说明: 用于数学与数论相关题目的 `math_xor_basis` 模板实现。
 语言: python
 """
 

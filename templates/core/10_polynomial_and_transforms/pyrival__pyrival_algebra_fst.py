@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 10_polynomial_and_transforms_pyrival_pyrival_algebra_fst
-模板名: pyrival__pyrival_algebra_fst
+模板名: algebra_fst
 所属类别: 10_polynomial_and_transforms
-来源: pyrival
-来源相对路径: vendor/pyrival/algebra/fst.py
+说明: FWT 模板，用于 OR/AND/XOR 卷积。
 语言: python
 """
 

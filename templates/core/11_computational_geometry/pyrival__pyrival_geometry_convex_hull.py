@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 11_computational_geometry_pyrival_pyrival_geometry_convex_hull
-模板名: pyrival__pyrival_geometry_convex_hull
+模板名: geometry_convex_hull
 所属类别: 11_computational_geometry
-来源: pyrival
-来源相对路径: vendor/pyrival/geometry/convex_hull.py
+说明: 凸包模板，用于几何外壳与最远点分析。
 语言: python
 """
 

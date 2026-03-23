@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 14_offline_and_query_optimization_generated_placeholder
-模板名: generated_placeholder
+模板名: placeholder
 所属类别: 14_offline_and_query_optimization
-来源: generated
-来源相对路径: generated
+说明: 用于离线与查询优化相关题目的 `placeholder` 模板实现。
 语言: python
 """
 

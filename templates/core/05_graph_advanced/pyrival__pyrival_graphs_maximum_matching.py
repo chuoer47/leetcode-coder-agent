@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 05_graph_advanced_pyrival_pyrival_graphs_maximum_matching
-模板名: pyrival__pyrival_graphs_maximum_matching
+模板名: graphs_maximum_matching
 所属类别: 05_graph_advanced
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/maximum_matching.py
+说明: 匹配算法模板，用于图匹配问题求解。
 语言: python
 """
 

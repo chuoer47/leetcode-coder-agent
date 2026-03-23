@@ -26,11 +26,9 @@ _EXPECTED_CATEGORY_DIRS = [
 _HEADER_PATTERN = re.compile(
     r'^"""\n'
     r'\[模板元信息 v1\]\n'
-    r'模板ID: .+\n'
     r'模板名: .+\n'
     r'所属类别: .+\n'
-    r'来源: .+\n'
-    r'来源相对路径: .+\n'
+    r'说明: .+\n'
     r'语言: python\n'
     r'"""\n\n'
 )
@@ -57,6 +55,16 @@ def test_each_category_has_template_files() -> None:
     for category in _EXPECTED_CATEGORY_DIRS:
         files = sorted((core / category).glob("*.py"))
         assert files, f"分类 {category} 下没有模板文件"
+
+
+def test_each_category_has_navigation_readme() -> None:
+    core = _repo_root() / "templates" / "core"
+    for category in _EXPECTED_CATEGORY_DIRS:
+        readme = core / category / "README.md"
+        assert readme.exists(), f"分类 {category} 缺少导航 README.md"
+        content = readme.read_text(encoding="utf-8")
+        assert "模板导航" in content
+        assert "模板清单" in content
 
 
 def test_template_headers_are_chinese_meta_v1() -> None:

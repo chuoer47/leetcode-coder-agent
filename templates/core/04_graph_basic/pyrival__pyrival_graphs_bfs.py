@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_pyrival_pyrival_graphs_bfs
-模板名: pyrival__pyrival_graphs_bfs
+模板名: graphs_bfs
 所属类别: 04_graph_basic
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/bfs.py
+说明: BFS 模板，用于最短步数或分层遍历类问题。
 语言: python
 """
 

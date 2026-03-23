@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 05_graph_advanced_atcoder_atcoder_maxflow
-模板名: atcoder__atcoder_maxflow
+模板名: maxflow
 所属类别: 05_graph_advanced
-来源: atcoder
-来源相对路径: vendor/atcoder/maxflow.py
+说明: 最大流模板，用于流量约束优化问题。
 语言: python
 """
 

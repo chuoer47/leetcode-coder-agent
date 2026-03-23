@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 02_basic_data_structures_pyrival_pyrival_data_structures_segmenttree
-模板名: pyrival__pyrival_data_structures_segmenttree
+模板名: data_structures_segmenttree
 所属类别: 02_basic_data_structures
-来源: pyrival
-来源相对路径: vendor/pyrival/data_structures/SegmentTree.py
+说明: 树结构模板，用于树形数据维护与查询。
 语言: python
 """
 

@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 03_advanced_data_structures_custom_data_structures_monotonic_stack
-模板名: custom__data_structures_monotonic_stack
+模板名: data_structures_monotonic_stack
 所属类别: 03_advanced_data_structures
-来源: custom
-来源相对路径: core/data_structures/monotonic_stack.py
+说明: 单调栈模板，用于最近更大/更小元素与区间贡献统计。
 语言: python
 """
 

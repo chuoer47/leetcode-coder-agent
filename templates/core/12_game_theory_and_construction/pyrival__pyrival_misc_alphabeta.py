@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 12_game_theory_and_construction_pyrival_pyrival_misc_alphabeta
-模板名: pyrival__pyrival_misc_alphabeta
+模板名: misc_alphabeta
 所属类别: 12_game_theory_and_construction
-来源: pyrival
-来源相对路径: vendor/pyrival/misc/alphabeta.py
+说明: 用于博弈与构造相关题目的 `misc_alphabeta` 模板实现。
 语言: python
 """
 

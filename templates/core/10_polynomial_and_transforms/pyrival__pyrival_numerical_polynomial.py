@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 10_polynomial_and_transforms_pyrival_pyrival_numerical_polynomial
-模板名: pyrival__pyrival_numerical_polynomial
+模板名: numerical_polynomial
 所属类别: 10_polynomial_and_transforms
-来源: pyrival
-来源相对路径: vendor/pyrival/numerical/polynomial.py
+说明: 多项式模板，用于多项式运算与变换。
 语言: python
 """
 

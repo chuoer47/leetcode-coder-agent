@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 09_math_number_theory_pyrival_pyrival_algebra_gcd
-模板名: pyrival__pyrival_algebra_gcd
+模板名: algebra_gcd
 所属类别: 09_math_number_theory
-来源: pyrival
-来源相对路径: vendor/pyrival/algebra/gcd.py
+说明: gcd/exgcd 模板，用于整除关系与同余方程求解。
 语言: python
 """
 

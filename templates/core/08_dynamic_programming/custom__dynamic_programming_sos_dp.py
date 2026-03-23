@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 08_dynamic_programming_custom_dynamic_programming_sos_dp
-模板名: custom__dynamic_programming_sos_dp
+模板名: dynamic_programming_sos_dp
 所属类别: 08_dynamic_programming
-来源: custom
-来源相对路径: core/dynamic_programming/sos_dp.py
+说明: 动态规划模板，用于多阶段状态转移求解。
 语言: python
 """
 

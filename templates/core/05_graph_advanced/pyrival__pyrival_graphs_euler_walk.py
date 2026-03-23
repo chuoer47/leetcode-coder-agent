@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 05_graph_advanced_pyrival_pyrival_graphs_euler_walk
-模板名: pyrival__pyrival_graphs_euler_walk
+模板名: graphs_euler_walk
 所属类别: 05_graph_advanced
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/euler_walk.py
+说明: 欧拉路径/回路模板，用于边遍历覆盖类问题。
 语言: python
 """
 

@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 03_advanced_data_structures_custom_dynamic_programming_memo_dfs
-模板名: custom__dynamic_programming_memo_dfs
+模板名: dynamic_programming_memo_dfs
 所属类别: 03_advanced_data_structures
-来源: custom
-来源相对路径: core/dynamic_programming/memo_dfs.py
+说明: DFS 模板，用于图/树遍历、回溯与状态搜索。
 语言: python
 """
 

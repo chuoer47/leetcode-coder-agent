@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 01_engineering_and_utils_custom_math_fast_power
-模板名: custom__math_fast_power
+模板名: math_fast_power
 所属类别: 01_engineering_and_utils
-来源: custom
-来源相对路径: core/math/fast_power.py
+说明: 快速幂模板，用于高效幂运算与矩阵快速幂。
 语言: python
 """
 

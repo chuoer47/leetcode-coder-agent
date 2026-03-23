@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 03_advanced_data_structures_pyrival_pyrival_combinatorics_ncr_mod
-模板名: pyrival__pyrival_combinatorics_ncr_mod
+模板名: combinatorics_ncr_mod
 所属类别: 03_advanced_data_structures
-来源: pyrival
-来源相对路径: vendor/pyrival/combinatorics/nCr_mod.py
+说明: 用于高级数据结构相关题目的 `combinatorics_ncr_mod` 模板实现。
 语言: python
 """
 

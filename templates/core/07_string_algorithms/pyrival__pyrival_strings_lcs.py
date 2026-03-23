@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_pyrival_pyrival_strings_lcs
-模板名: pyrival__pyrival_strings_lcs
+模板名: strings_lcs
 所属类别: 07_string_algorithms
-来源: pyrival
-来源相对路径: vendor/pyrival/strings/lcs.py
+说明: 用于字符串算法相关题目的 `strings_lcs` 模板实现。
 语言: python
 """
 

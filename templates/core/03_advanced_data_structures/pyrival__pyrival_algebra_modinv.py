@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 03_advanced_data_structures_pyrival_pyrival_algebra_modinv
-模板名: pyrival__pyrival_algebra_modinv
+模板名: algebra_modinv
 所属类别: 03_advanced_data_structures
-来源: pyrival
-来源相对路径: vendor/pyrival/algebra/modinv.py
+说明: 用于高级数据结构相关题目的 `algebra_modinv` 模板实现。
 语言: python
 """
 

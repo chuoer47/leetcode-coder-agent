@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 06_tree_algorithms_atcoder_atcoder_segtree
-模板名: atcoder__atcoder_segtree
+模板名: segtree
 所属类别: 06_tree_algorithms
-来源: atcoder
-来源相对路径: vendor/atcoder/segtree.py
+说明: 线段树模板，用于区间信息维护与查询。
 语言: python
 """
 

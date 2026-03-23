@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 06_tree_algorithms_custom_trees_lca_binary_lifting
-模板名: custom__trees_lca_binary_lifting
+模板名: trees_lca_binary_lifting
 所属类别: 06_tree_algorithms
-来源: custom
-来源相对路径: core/trees/lca_binary_lifting.py
+说明: LCA 模板，用于树上最近公共祖先查询。
 语言: python
 """
 

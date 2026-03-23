@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 10_polynomial_and_transforms_atcoder_atcoder_convolution
-模板名: atcoder__atcoder_convolution
+模板名: convolution
 所属类别: 10_polynomial_and_transforms
-来源: atcoder
-来源相对路径: vendor/atcoder/convolution.py
+说明: 用于多项式与变换相关题目的 `convolution` 模板实现。
 语言: python
 """
 

@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 09_math_number_theory_pyrival_pyrival_linear_algebra_multivariable_crt
-模板名: pyrival__pyrival_linear_algebra_multivariable_crt
+模板名: linear_algebra_multivariable_crt
 所属类别: 09_math_number_theory
-来源: pyrival
-来源相对路径: vendor/pyrival/linear_algebra/multivariable_crt.py
+说明: CRT 模板，用于多同余方程合并。
 语言: python
 """
 

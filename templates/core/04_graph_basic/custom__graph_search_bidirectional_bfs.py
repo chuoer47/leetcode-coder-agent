@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_custom_graph_search_bidirectional_bfs
-模板名: custom__graph_search_bidirectional_bfs
+模板名: graph_search_bidirectional_bfs
 所属类别: 04_graph_basic
-来源: custom
-来源相对路径: core/graph_search/bidirectional_bfs.py
+说明: BFS 模板，用于最短步数或分层遍历类问题。
 语言: python
 """
 

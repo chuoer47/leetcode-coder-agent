@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 10_polynomial_and_transforms_pyrival_pyrival_numerical_interpolate
-模板名: pyrival__pyrival_numerical_interpolate
+模板名: numerical_interpolate
 所属类别: 10_polynomial_and_transforms
-来源: pyrival
-来源相对路径: vendor/pyrival/numerical/interpolate.py
+说明: 插值模板，用于拉格朗日或数值插值计算。
 语言: python
 """
 

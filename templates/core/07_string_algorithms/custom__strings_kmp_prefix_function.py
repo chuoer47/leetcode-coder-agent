@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_custom_strings_kmp_prefix_function
-模板名: custom__strings_kmp_prefix_function
+模板名: strings_kmp_prefix_function
 所属类别: 07_string_algorithms
-来源: custom
-来源相对路径: core/strings/kmp_prefix_function.py
+说明: KMP 模板，用于字符串模式匹配。
 语言: python
 """
 

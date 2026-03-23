@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_pyrival_pyrival_algebra_is_prime
-模板名: pyrival__pyrival_algebra_is_prime
+模板名: algebra_is_prime
 所属类别: 04_graph_basic
-来源: pyrival
-来源相对路径: vendor/pyrival/algebra/is_prime.py
+说明: Prim 模板，用于最小生成树构建。
 语言: python
 """
 

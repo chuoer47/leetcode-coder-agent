@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_pyrival_pyrival_graphs_dfs
-模板名: pyrival__pyrival_graphs_dfs
+模板名: graphs_dfs
 所属类别: 04_graph_basic
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/dfs.py
+说明: DFS 模板，用于图/树遍历、回溯与状态搜索。
 语言: python
 """
 

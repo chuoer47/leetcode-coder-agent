@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 01_engineering_and_utils_atcoder_atcoder_math_129
-模板名: atcoder__atcoder_math_129
+模板名: math_129
 所属类别: 01_engineering_and_utils
-来源: atcoder
-来源相对路径: vendor/atcoder/math.py
+说明: 用于基础工程与通用工具相关题目的 `math_129` 模板实现。
 语言: python
 """
 

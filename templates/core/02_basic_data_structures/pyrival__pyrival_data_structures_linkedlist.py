@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 02_basic_data_structures_pyrival_pyrival_data_structures_linkedlist
-模板名: pyrival__pyrival_data_structures_linkedlist
+模板名: data_structures_linkedlist
 所属类别: 02_basic_data_structures
-来源: pyrival
-来源相对路径: vendor/pyrival/data_structures/LinkedList.py
+说明: 用于基础数据结构相关题目的 `data_structures_linkedlist` 模板实现。
 语言: python
 """
 

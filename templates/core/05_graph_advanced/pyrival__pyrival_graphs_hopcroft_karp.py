@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 05_graph_advanced_pyrival_pyrival_graphs_hopcroft_karp
-模板名: pyrival__pyrival_graphs_hopcroft_karp
+模板名: graphs_hopcroft_karp
 所属类别: 05_graph_advanced
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/hopcroft_karp.py
+说明: Hopcroft-Karp 模板，用于二分图最大匹配。
 语言: python
 """
 

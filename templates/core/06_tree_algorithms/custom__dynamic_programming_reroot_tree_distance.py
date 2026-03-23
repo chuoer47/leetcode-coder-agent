@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 06_tree_algorithms_custom_dynamic_programming_reroot_tree_distance
-模板名: custom__dynamic_programming_reroot_tree_distance
+模板名: dynamic_programming_reroot_tree_distance
 所属类别: 06_tree_algorithms
-来源: custom
-来源相对路径: core/dynamic_programming/reroot_tree_distance.py
+说明: 树结构模板，用于树形数据维护与查询。
 语言: python
 """
 

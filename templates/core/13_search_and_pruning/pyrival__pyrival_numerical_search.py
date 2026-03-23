@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 13_search_and_pruning_pyrival_pyrival_numerical_search
-模板名: pyrival__pyrival_numerical_search
+模板名: numerical_search
 所属类别: 13_search_and_pruning
-来源: pyrival
-来源相对路径: vendor/pyrival/numerical/search.py
+说明: 搜索模板，用于状态空间探索与解空间定位。
 语言: python
 """
 

@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 01_engineering_and_utils_pyrival_pyrival_misc_fastio
-模板名: pyrival__pyrival_misc_fastio
+模板名: misc_fastio
 所属类别: 01_engineering_and_utils
-来源: pyrival
-来源相对路径: vendor/pyrival/misc/FastIO.py
+说明: 快速 I/O 模板，用于高吞吐输入输出场景。
 语言: python
 """
 

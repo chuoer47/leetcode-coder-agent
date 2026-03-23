@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 06_tree_algorithms_pyrival_pyrival_graphs_lca
-模板名: pyrival__pyrival_graphs_lca
+模板名: graphs_lca
 所属类别: 06_tree_algorithms
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/lca.py
+说明: LCA 模板，用于树上最近公共祖先查询。
 语言: python
 """
 

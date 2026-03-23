@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 08_dynamic_programming_pyrival_pyrival_data_structures_convex_hull_trick
-模板名: pyrival__pyrival_data_structures_convex_hull_trick
+模板名: data_structures_convex_hull_trick
 所属类别: 08_dynamic_programming
-来源: pyrival
-来源相对路径: vendor/pyrival/data_structures/convex_hull_trick.py
+说明: 凸包模板，用于几何外壳与最远点分析。
 语言: python
 """
 

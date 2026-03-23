@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_pyrival_pyrival_strings_kmp
-模板名: pyrival__pyrival_strings_kmp
+模板名: strings_kmp
 所属类别: 07_string_algorithms
-来源: pyrival
-来源相对路径: vendor/pyrival/strings/kmp.py
+说明: KMP 模板，用于字符串模式匹配。
 语言: python
 """
 

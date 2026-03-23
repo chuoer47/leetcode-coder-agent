@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 15_randomized_and_approximation_pyrival_pyrival_numerical_hill_climbing
-模板名: pyrival__pyrival_numerical_hill_climbing
+模板名: numerical_hill_climbing
 所属类别: 15_randomized_and_approximation
-来源: pyrival
-来源相对路径: vendor/pyrival/numerical/hill_climbing.py
+说明: 用于随机化与近似相关题目的 `numerical_hill_climbing` 模板实现。
 语言: python
 """
 

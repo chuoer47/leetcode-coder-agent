@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_custom_math_prime_sieve
-模板名: custom__math_prime_sieve
+模板名: math_prime_sieve
 所属类别: 04_graph_basic
-来源: custom
-来源相对路径: core/math/prime_sieve.py
+说明: Prim 模板，用于最小生成树构建。
 语言: python
 """
 

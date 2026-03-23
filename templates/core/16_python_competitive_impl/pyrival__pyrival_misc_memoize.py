@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 16_python_competitive_impl_pyrival_pyrival_misc_memoize
-模板名: pyrival__pyrival_misc_memoize
+模板名: misc_memoize
 所属类别: 16_python_competitive_impl
-来源: pyrival
-来源相对路径: vendor/pyrival/misc/memoize.py
+说明: 记忆化模板，用于缓存递归子问题结果。
 语言: python
 """
 

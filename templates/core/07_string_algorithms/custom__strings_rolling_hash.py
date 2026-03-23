@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_custom_strings_rolling_hash
-模板名: custom__strings_rolling_hash
+模板名: strings_rolling_hash
 所属类别: 07_string_algorithms
-来源: custom
-来源相对路径: core/strings/rolling_hash.py
+说明: 字符串哈希模板，用于子串等价判定与快速比对。
 语言: python
 """
 

@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 01_engineering_and_utils_custom_arrays_sliding_window
-模板名: custom__arrays_sliding_window
+模板名: arrays_sliding_window
 所属类别: 01_engineering_and_utils
-来源: custom
-来源相对路径: core/arrays/sliding_window.py
+说明: 用于基础工程与通用工具相关题目的 `arrays_sliding_window` 模板实现。
 语言: python
 """
 

@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 08_dynamic_programming_pyrival_pyrival_misc_lis
-模板名: pyrival__pyrival_misc_lis
+模板名: misc_lis
 所属类别: 08_dynamic_programming
-来源: pyrival
-来源相对路径: vendor/pyrival/misc/lis.py
+说明: 用于动态规划相关题目的 `misc_lis` 模板实现。
 语言: python
 """
 

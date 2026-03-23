@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 02_basic_data_structures_custom_data_structures_fenwick_sum
-模板名: custom__data_structures_fenwick_sum
+模板名: data_structures_fenwick_sum
 所属类别: 02_basic_data_structures
-来源: custom
-来源相对路径: core/data_structures/fenwick_sum.py
+说明: 树状数组模板，用于前缀统计与高效单点更新。
 语言: python
 """
 

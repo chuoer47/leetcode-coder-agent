@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 05_graph_advanced_atcoder_atcoder_twosat
-模板名: atcoder__atcoder_twosat
+模板名: twosat
 所属类别: 05_graph_advanced
-来源: atcoder
-来源相对路径: vendor/atcoder/twosat.py
+说明: 用于图论进阶相关题目的 `twosat` 模板实现。
 语言: python
 """
 

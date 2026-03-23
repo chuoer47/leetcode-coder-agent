@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 16_python_competitive_impl_pyrival_pyrival_misc_bootstrap
-模板名: pyrival__pyrival_misc_bootstrap
+模板名: misc_bootstrap
 所属类别: 16_python_competitive_impl
-来源: pyrival
-来源相对路径: vendor/pyrival/misc/bootstrap.py
+说明: 递归展开模板，用于规避 Python 递归深度限制。
 语言: python
 """
 

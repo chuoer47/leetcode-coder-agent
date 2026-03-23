@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 09_math_number_theory_pyrival_pyrival_algebra_factors
-模板名: pyrival__pyrival_algebra_factors
+模板名: algebra_factors
 所属类别: 09_math_number_theory
-来源: pyrival
-来源相对路径: vendor/pyrival/algebra/factors.py
+说明: 用于数学与数论相关题目的 `algebra_factors` 模板实现。
 语言: python
 """
 

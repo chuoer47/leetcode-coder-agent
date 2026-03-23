@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_pyrival_pyrival_graphs_dijkstra
-模板名: pyrival__pyrival_graphs_dijkstra
+模板名: graphs_dijkstra
 所属类别: 04_graph_basic
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/dijkstra.py
+说明: Dijkstra 模板，用于非负权图最短路计算。
 语言: python
 """
 

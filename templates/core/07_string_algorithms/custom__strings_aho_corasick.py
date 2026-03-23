@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_custom_strings_aho_corasick
-模板名: custom__strings_aho_corasick
+模板名: strings_aho_corasick
 所属类别: 07_string_algorithms
-来源: custom
-来源相对路径: core/strings/aho_corasick.py
+说明: AC 自动机模板，用于多模式串匹配。
 语言: python
 """
 

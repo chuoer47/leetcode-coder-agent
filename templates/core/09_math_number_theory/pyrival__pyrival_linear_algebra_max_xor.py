@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 09_math_number_theory_pyrival_pyrival_linear_algebra_max_xor
-模板名: pyrival__pyrival_linear_algebra_max_xor
+模板名: linear_algebra_max_xor
 所属类别: 09_math_number_theory
-来源: pyrival
-来源相对路径: vendor/pyrival/linear_algebra/max_xor.py
+说明: 用于数学与数论相关题目的 `linear_algebra_max_xor` 模板实现。
 语言: python
 """
 

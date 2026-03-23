@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 07_string_algorithms_atcoder_atcoder_string
-模板名: atcoder__atcoder_string
+模板名: string
 所属类别: 07_string_algorithms
-来源: atcoder
-来源相对路径: vendor/atcoder/string.py
+说明: 用于字符串算法相关题目的 `string` 模板实现。
 语言: python
 """
 

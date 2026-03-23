@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 11_computational_geometry_pyrival_pyrival_geometry_lines
-模板名: pyrival__pyrival_geometry_lines
+模板名: geometry_lines
 所属类别: 11_computational_geometry
-来源: pyrival
-来源相对路径: vendor/pyrival/geometry/lines.py
+说明: 计算几何模板，用于点线面基础运算。
 语言: python
 """
 

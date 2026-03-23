@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 02_basic_data_structures_atcoder_atcoder_dsu
-模板名: atcoder__atcoder_dsu
+模板名: dsu
 所属类别: 02_basic_data_structures
-来源: atcoder
-来源相对路径: vendor/atcoder/dsu.py
+说明: 并查集模板，用于维护动态连通关系。
 语言: python
 """
 

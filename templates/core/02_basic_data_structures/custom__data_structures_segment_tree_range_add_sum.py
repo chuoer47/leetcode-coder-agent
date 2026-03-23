@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 02_basic_data_structures_custom_data_structures_segment_tree_range_add_sum
-模板名: custom__data_structures_segment_tree_range_add_sum
+模板名: data_structures_segment_tree_range_add_sum
 所属类别: 02_basic_data_structures
-来源: custom
-来源相对路径: core/data_structures/segment_tree_range_add_sum.py
+说明: 线段树模板，用于区间查询与区间/单点更新。
 语言: python
 """
 

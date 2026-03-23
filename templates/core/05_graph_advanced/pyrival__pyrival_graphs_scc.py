@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 05_graph_advanced_pyrival_pyrival_graphs_scc
-模板名: pyrival__pyrival_graphs_scc
+模板名: graphs_scc
 所属类别: 05_graph_advanced
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/scc.py
+说明: 强连通分量模板，用于有向图缩点与环结构分析。
 语言: python
 """
 

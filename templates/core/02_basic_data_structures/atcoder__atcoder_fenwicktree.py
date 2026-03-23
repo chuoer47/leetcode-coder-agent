@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 02_basic_data_structures_atcoder_atcoder_fenwicktree
-模板名: atcoder__atcoder_fenwicktree
+模板名: fenwicktree
 所属类别: 02_basic_data_structures
-来源: atcoder
-来源相对路径: vendor/atcoder/fenwicktree.py
+说明: 树状数组模板，用于前缀统计与高效单点更新。
 语言: python
 """
 

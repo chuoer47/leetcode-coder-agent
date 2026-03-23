@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 10_polynomial_and_transforms_pyrival_pyrival_algebra_fft
-模板名: pyrival__pyrival_algebra_fft
+模板名: algebra_fft
 所属类别: 10_polynomial_and_transforms
-来源: pyrival
-来源相对路径: vendor/pyrival/algebra/fft.py
+说明: FFT 模板，用于多项式/信号卷积。
 语言: python
 """
 

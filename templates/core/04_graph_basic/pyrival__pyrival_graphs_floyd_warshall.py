@@ -1,10 +1,8 @@
 """
 [模板元信息 v1]
-模板ID: 04_graph_basic_pyrival_pyrival_graphs_floyd_warshall
-模板名: pyrival__pyrival_graphs_floyd_warshall
+模板名: graphs_floyd_warshall
 所属类别: 04_graph_basic
-来源: pyrival
-来源相对路径: vendor/pyrival/graphs/floyd_warshall.py
+说明: Floyd 模板，用于多源最短路与全点对距离计算。
 语言: python
 """
 
