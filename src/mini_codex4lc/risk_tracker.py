@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass
+class RiskTracker:
+    protocol_errors: int = 0
+    tool_not_allowed: int = 0
+    tool_normalize_errors: int = 0
+    submission_attempts: int = 0
+    sandbox_degrade_events: int = 0
+
+    def inc(self, key: str, delta: int = 1) -> None:
+        if not hasattr(self, key):
+            return
+        current = int(getattr(self, key, 0))
+        setattr(self, key, current + int(delta))
+
+    def to_dict(self) -> dict[str, int]:
+        return {
+            "protocol_errors": int(self.protocol_errors),
+            "tool_not_allowed": int(self.tool_not_allowed),
+            "tool_normalize_errors": int(self.tool_normalize_errors),
+            "submission_attempts": int(self.submission_attempts),
+            "sandbox_degrade_events": int(self.sandbox_degrade_events),
+        }
