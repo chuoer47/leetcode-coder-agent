@@ -85,3 +85,14 @@
 - 环境变量：`docs/mini_codex4lc/ENV.md`
 - 回归矩阵：`docs/mini_codex4lc/regression_matrix.md`
 - Tool Executor：`docs/tool_executor/`
+
+## 6. Runner 解耦结构
+
+`MiniCodexRunner` 当前只保留主循环编排职责，细分模块如下：
+
+- `tool_catalog.py`：工具名 canonical 化、allowlist 读取、可用工具目录构建。
+- `runtime_helpers.py`：参数归一化、working_state 更新、观测摘要压缩。
+- `runtime_io.py`：运行产物落盘、workspace 代码读写、runtime context 注入。
+- `risk_tracker.py`：风险指标累加与导出。
+
+这样做的目标是降低 `runner.py` 的修改半径，便于后续把工具策略、状态摘要和 IO 审计独立迭代。

@@ -113,6 +113,10 @@
 - 职责：单 Agent ReAct loop（无状态机）+ Tool Executor。
 - 关键代码：
   - `runner.py`
+  - `tool_catalog.py`
+  - `runtime_helpers.py`
+  - `runtime_io.py`
+  - `risk_tracker.py`
   - `react_loop_agent.py`
   - `gateway.py`
   - `protocol.py`

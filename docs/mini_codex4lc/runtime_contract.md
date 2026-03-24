@@ -106,3 +106,16 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 - 工具错误：记一次 `tool_call(error)`，继续循环。
 - `final_answer` 但本地样例失败：记一次 `final_answer_rejected`，继续循环。
 - 超过 `max_tool_errors` 或 `max_steps`：按停止原因落盘并退出。
+
+## 7. 运行器模块边界（解耦后）
+
+- `runner.py`
+  - 只负责 ReAct 主循环编排与停止条件控制。
+- `tool_catalog.py`
+  - 负责工具名 canonical 化、allowlist 读取、工具目录去重。
+- `runtime_helpers.py`
+  - 负责工具参数归一化、working_state 更新、观测摘要压缩。
+- `runtime_io.py`
+  - 负责运行产物落盘、workspace 文件读取、gateway runtime context 注入。
+- `risk_tracker.py`
+  - 负责风险指标计数（协议错误、工具越权、参数归一化异常、提交次数、沙盒降级事件）。

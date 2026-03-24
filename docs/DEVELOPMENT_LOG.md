@@ -5,6 +5,45 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
 
+## 2026-03-24（v2：mini_codex4lc runner 解耦收敛）
+
+### 本次目标
+
+- 继续拆分 `runner.py`，将工具目录、状态更新、IO、风险指标抽离为独立模块。
+- 保持行为不变，优先保证主链路可回归。
+
+### 本次完成
+
+1. `runner.py` 角色收敛
+- `runner.py` 保留主循环编排与结束判定，不再承载大段工具处理细节。
+- 行数从早期 1k+ 继续下降到当前约 600+ 量级。
+
+2. 新增模块并接入
+- 新增 `src/mini_codex4lc/tool_catalog.py`
+  - 负责工具名规范化（legacy -> workspace）与 allowlist 解析。
+- 新增 `src/mini_codex4lc/runtime_helpers.py`
+  - 负责参数归一化、working_state 回写、观测摘要。
+- 新增 `src/mini_codex4lc/runtime_io.py`
+  - 负责产物落盘、workspace 读取、runtime context 注入。
+- 新增 `src/mini_codex4lc/risk_tracker.py`
+  - 负责风险计数与导出。
+
+3. 风险计数统一
+- `runner.py` 从手写 `dict` 计数切换为 `RiskTracker`，避免散落的 key 字符串逻辑。
+
+4. 文档同步
+- 更新：
+  - `docs/SRC_MAP.md`
+  - `docs/mini_codex4lc/README.md`
+  - `docs/mini_codex4lc/runtime_contract.md`
+
+### 验证结果
+
+- 命令：
+  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc tests/mini_codex4lc_webui/test_services.py tests/execution/test_sandbox_runner.py`
+- 结果：
+  - `41 passed in 0.86s`
+
 ## 2026-03-23（v2：execution 修复清单收敛）
 
 ## 2026-03-24（v2：mini_codex4lc 风险治理与主链路收敛）
