@@ -37,6 +37,12 @@
 
 - `Intro.md`
   - 给新开发者和其他 AI 的总入口。
+- `docs/CAREER_PROJECT_GUIDE.md`
+  - 面向简历与面试的项目表达。
+  - 重点是“怎么讲项目”，不是代码接口说明。
+- `docs/TECH_EVOLUTION_AND_CORE_IMPLEMENTATION.md`
+  - 基于 `git` 历史梳理项目技术演化、问题与选型。
+  - 同时详细介绍各模块核心实现。
 - `docs/SRC_MAP.md`
   - `src -> docs -> tests` 导航表。
 - `docs/DEVELOPMENT_LOG.md`
