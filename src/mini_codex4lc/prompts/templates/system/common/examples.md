@@ -4,6 +4,18 @@
 {
   "schema_version": "v2",
   "action_type": "tool_call",
+  "thought": "先把候选代码写入 workspace。写文件时优先把完整代码放进 tool_arguments.content。",
+  "tool_name": "workspace_write_solution",
+  "tool_arguments": {
+    "content": "def solve(x):\n    return x\n"
+  }
+}
+```
+
+```json
+{
+  "schema_version": "v2",
+  "action_type": "tool_call",
   "thought": "先运行本地验证，确认当前实现是否通过样例。",
   "tool_name": "workspace_run_solution_tests",
   "tool_arguments": {}

@@ -95,6 +95,12 @@
 - `tool_name`
 - `tool_arguments`（对象）
 
+写文件类工具约束：
+
+- 规范写法：把完整代码正文放在 `tool_arguments.content`
+- 兼容字段：`code`、`final_code`、`candidate_code`、`oracle_code`、`source`、`text`
+- 运行时会优先折叠为标准字段 `content`，避免模型因字段名漂移导致首轮写入失败
+
 可选（用于记录工作态）：
 
 - `candidate_code`

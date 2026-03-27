@@ -591,3 +591,23 @@ def test_workspace_adapters_write_patch_test_and_duel(tmp_path: Path) -> None:
     assert "solution.py" in patch_result["changed_files"]
     assert (run_root / "patches" / "step_0006.diff").exists()
     assert (run_root / "observations" / "step_0006.json").exists()
+
+
+def test_workspace_write_solution_accepts_code_alias(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    run_root = tmp_path / "outputs" / "demo" / "run_alias"
+    run_root.mkdir(parents=True, exist_ok=True)
+    context = ToolRuntimeContext(
+        settings=settings,
+        allow_mutation=True,
+        metadata={"run_root": str(run_root)},
+    )
+
+    result = adapters.workspace_write_solution(
+        {"code": "def solve(x: int) -> int:\n    return x\n"},
+        context,
+    )
+
+    assert result["filename"] == "solution.py"
+    content = (run_root / "workspace" / "solution.py").read_text(encoding="utf-8")
+    assert "def solve" in content

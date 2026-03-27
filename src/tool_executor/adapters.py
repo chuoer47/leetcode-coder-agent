@@ -168,6 +168,23 @@ def _required_text(arguments: dict[str, Any], key: str) -> str:
     return text
 
 
+def _first_nonempty_argument(arguments: dict[str, Any], keys: tuple[str, ...]) -> str:
+    for key in keys:
+        raw = arguments.get(key)
+        text = "" if raw is None else str(raw)
+        if text.strip():
+            return text
+    return ""
+
+
+def _resolve_workspace_write_content(arguments: dict[str, Any], aliases: tuple[str, ...]) -> str:
+    text = _first_nonempty_argument(arguments, aliases)
+    if text.strip():
+        return text
+    accepted = ", ".join(aliases)
+    raise ValueError(f"content 不能为空，可兼容字段: {accepted}")
+
+
 def _resolve_problem_slug(arguments: dict[str, Any], context: ToolRuntimeContext) -> str:
     raw = (
         str(arguments.get("url_or_slug", "")).strip()
@@ -606,19 +623,22 @@ def shell_environment_info(arguments: dict[str, Any], context: ToolRuntimeContex
 
 def workspace_write_solution(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     service = _resolve_workspace_tool_service(arguments, context)
-    content = _required_text(arguments, "content")
+    content = _resolve_workspace_write_content(
+        arguments,
+        ("content", "code", "final_code", "candidate_code", "source", "text"),
+    )
     return service.write_workspace_file(filename="solution.py", content=content, arguments=arguments)
 
 
 def workspace_write_oracle(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     service = _resolve_workspace_tool_service(arguments, context)
-    content = _required_text(arguments, "content")
+    content = _resolve_workspace_write_content(arguments, ("content", "oracle_code", "code", "source", "text"))
     return service.write_workspace_file(filename="oracle.py", content=content, arguments=arguments)
 
 
 def workspace_write_gen_cases(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     service = _resolve_workspace_tool_service(arguments, context)
-    content = _required_text(arguments, "content")
+    content = _resolve_workspace_write_content(arguments, ("content", "gen_cases_code", "code", "source", "text"))
     return service.write_workspace_file(filename="gen_cases.py", content=content, arguments=arguments)
 
 

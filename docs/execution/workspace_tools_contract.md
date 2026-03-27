@@ -50,7 +50,21 @@ workspace 工具只允许读写以下文件（白名单）：
 
 入参核心字段：
 
-- `content`：完整文件文本
+- `content`：完整文件文本（规范字段）
+
+兼容字段：
+
+- `code`
+- `final_code`
+- `candidate_code`
+- `oracle_code`
+- `source`
+- `text`
+
+说明：
+
+- 对外推荐始终使用 `content`
+- 执行层会兼容常见别名，减少模型因字段漂移导致的写入失败
 
 输出核心字段：
 
@@ -152,4 +166,3 @@ workspace 工具只允许读写以下文件（白名单）：
 - `src/execution/workspace_tools/layout.py`
 - `src/execution/workspace_tools/audit.py`
 - `src/execution/workspace_tools/service.py`
-

@@ -8,6 +8,28 @@ from leetcode_multi_agent.model import Problem
 from .errors import MiniCodexError
 
 
+def _first_nonempty_text(payload: dict[str, Any], keys: tuple[str, ...]) -> str:
+    for key in keys:
+        value = str(payload.get(key, "") or "")
+        if value.strip():
+            return value
+    return ""
+
+
+def _normalize_workspace_write_content(base_name: str, payload: dict[str, Any]) -> dict[str, Any]:
+    alias_map = {
+        "workspace_write_solution": ("content", "code", "final_code", "candidate_code", "source", "text"),
+        "workspace_write_oracle": ("content", "oracle_code", "code", "source", "text"),
+        "workspace_write_gen_cases": ("content", "gen_cases_code", "code", "source", "text"),
+    }
+    content = _first_nonempty_text(payload, alias_map.get(base_name, ("content",)))
+    if not content:
+        accepted = ", ".join(alias_map.get(base_name, ("content",)))
+        raise MiniCodexError(f"{base_name} 缺少代码内容，可用字段: {accepted}")
+    payload["content"] = content
+    return payload
+
+
 def preview(value: Any, max_chars: int) -> str:
     try:
         text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -43,6 +65,7 @@ def normalize_tool_arguments(
     payload = dict(arguments)
 
     if base_name in {"workspace_write_solution", "workspace_write_oracle", "workspace_write_gen_cases"}:
+        payload = _normalize_workspace_write_content(base_name, payload)
         payload.setdefault("timeout_seconds", float(settings.timeout_seconds))
         return payload
 

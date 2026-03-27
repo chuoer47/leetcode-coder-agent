@@ -100,6 +100,20 @@ def test_normalize_template_retrieve_query_fallback() -> None:
     assert str(payload.get("query", "")).strip()
 
 
+def test_normalize_workspace_write_solution_accepts_code_alias() -> None:
+    payload = normalize_tool_arguments(
+        tool_name="workspace_write_solution",
+        arguments={"code": "def two_sum(nums, target):\n    return []\n"},
+        problem=_problem(),
+        working_state={},
+        settings=_DummySettings(),
+        policy=_DummyPolicy(),
+        canonicalize=canonical_tool_name,
+    )
+    assert payload["content"].startswith("def two_sum")
+    assert payload["timeout_seconds"] == _DummySettings.timeout_seconds
+
+
 def test_normalize_unknown_tool_raises() -> None:
     with pytest.raises(MiniCodexError):
         normalize_tool_arguments(

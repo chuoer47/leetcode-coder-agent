@@ -8,6 +8,8 @@
 2. `tool_call`
 - 必填：`tool_name`, `tool_arguments`(object)
 - 可选：`candidate_code`, `oracle_code`, `approach`, `time_complexity`, `space_complexity`
+- 对写文件类工具，规范写法是把完整代码放进 `tool_arguments.content`
+- 兼容链路允许把代码放在 `candidate_code` / `oracle_code`，运行时会尽量回填到 `content`
 
 3. `final_answer`
 - 若代码已写入 workspace，可省略 `final_code`
