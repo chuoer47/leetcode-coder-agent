@@ -30,6 +30,78 @@ def _normalize_workspace_write_content(base_name: str, payload: dict[str, Any]) 
     return payload
 
 
+def _safe_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except Exception:
+        return 0
+
+
+def _truncate_text(value: Any, max_chars: int = 300) -> str:
+    return str(value or "")[:max_chars]
+
+
+def _compact_submission_diagnostics(diagnostics: dict[str, Any]) -> dict[str, Any]:
+    total_correct = _safe_int(diagnostics.get("total_correct", 0))
+    total_testcases = _safe_int(diagnostics.get("total_testcases", 0))
+    correct_ratio = round(total_correct / total_testcases, 4) if total_testcases > 0 else 0.0
+    return {
+        "total_correct": total_correct,
+        "total_testcases": total_testcases,
+        "correct_ratio": correct_ratio,
+        "last_testcase": _truncate_text(diagnostics.get("last_testcase", "")),
+        "expected_output": _truncate_text(diagnostics.get("expected_output", "")),
+        "code_output": _truncate_text(diagnostics.get("code_output", "")),
+    }
+
+
+def _build_submission_hint(status_msg: str, diagnostics: dict[str, Any]) -> str:
+    normalized = str(status_msg or "").strip().lower()
+    total_correct = _safe_int(diagnostics.get("total_correct", 0))
+    total_testcases = _safe_int(diagnostics.get("total_testcases", 0))
+    progress = ""
+    if total_testcases > 0:
+        progress = f"已通过 {total_correct}/{total_testcases} 个在线用例。"
+
+    if normalized in {"accepted", "accepted!", "通过"}:
+        return "在线已通过，可准备结束。"
+    if "time limit" in normalized or normalized == "tle":
+        return f"{progress}在线超时，优先切换算法或复杂度级别，不要只做常数优化。".strip()
+    if "wrong answer" in normalized or normalized == "wa":
+        return f"{progress}在线答案错误，优先检查边界、特判和状态定义。".strip()
+    if "memory limit" in normalized or normalized == "mle":
+        return f"{progress}在线内存超限，优先压缩状态或避免构造大对象。".strip()
+    if "runtime error" in normalized or normalized == "re":
+        return f"{progress}在线运行错误，优先检查异常分支、下标与空输入。".strip()
+    if not normalized and not progress:
+        return ""
+    return f"{progress}在线状态：{status_msg}".strip()
+
+
+def compact_online_submission(output: dict[str, Any]) -> dict[str, Any]:
+    diagnostics = output.get("diagnostics")
+    if not isinstance(diagnostics, dict):
+        diagnostics = {}
+    compact_diagnostics = _compact_submission_diagnostics(diagnostics)
+    status_msg = str(output.get("status_msg", "") or "")
+    return {
+        "slug": str(output.get("slug", "") or ""),
+        "submission_id": str(output.get("submission_id", "") or ""),
+        "finished": bool(output.get("finished", False)),
+        "accepted": bool(output.get("accepted", False)),
+        "state": str(output.get("state", "") or ""),
+        "status_msg": status_msg,
+        "status_runtime": str(output.get("status_runtime", "") or ""),
+        "status_memory": str(output.get("status_memory", "") or ""),
+        "poll_count": _safe_int(output.get("poll_count", 0)),
+        "poll_error_type": str(output.get("poll_error_type", "") or ""),
+        "poll_error_message": _truncate_text(output.get("poll_error_message", "")),
+        "diagnostics": compact_diagnostics,
+        "hint": _build_submission_hint(status_msg, compact_diagnostics),
+        "artifact_path": str(output.get("artifact_path", "") or ""),
+    }
+
+
 def preview(value: Any, max_chars: int) -> str:
     try:
         text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -252,31 +324,7 @@ def on_tool_success(
         return
 
     if base_name == "workspace_leetcode_submit":
-        diagnostics = output.get("diagnostics")
-        if not isinstance(diagnostics, dict):
-            diagnostics = {}
-        working_state["online_submission_summary"] = {
-            "slug": str(output.get("slug", "") or ""),
-            "submission_id": str(output.get("submission_id", "") or ""),
-            "finished": bool(output.get("finished", False)),
-            "accepted": bool(output.get("accepted", False)),
-            "state": str(output.get("state", "") or ""),
-            "status_msg": str(output.get("status_msg", "") or ""),
-            "status_runtime": str(output.get("status_runtime", "") or ""),
-            "status_memory": str(output.get("status_memory", "") or ""),
-            "compare_result": str(output.get("compare_result", "") or ""),
-            "poll_count": int(output.get("poll_count", 0) or 0),
-            "poll_error_type": str(output.get("poll_error_type", "") or ""),
-            "poll_error_message": str(output.get("poll_error_message", "") or ""),
-            "diagnostics": {
-                "total_correct": int(diagnostics.get("total_correct", 0) or 0),
-                "total_testcases": int(diagnostics.get("total_testcases", 0) or 0),
-                "last_testcase": str(diagnostics.get("last_testcase", ""))[:300],
-                "expected_output": str(diagnostics.get("expected_output", ""))[:300],
-                "code_output": str(diagnostics.get("code_output", ""))[:300],
-            },
-            "artifact_path": str(output.get("artifact_path", "") or ""),
-        }
+        working_state["online_submission_summary"] = compact_online_submission(output)
         working_state["online_submission_path"] = str(output.get("artifact_path", "") or "")
         return
 
@@ -336,31 +384,7 @@ def summarize_tool_output(
         return preview(summary, max_chars=max_chars)
 
     if base_name == "workspace_leetcode_submit" and isinstance(output, dict):
-        diagnostics = output.get("diagnostics")
-        if not isinstance(diagnostics, dict):
-            diagnostics = {}
-        summary = {
-            "slug": output.get("slug"),
-            "submission_id": output.get("submission_id"),
-            "finished": output.get("finished"),
-            "accepted": output.get("accepted"),
-            "state": output.get("state"),
-            "status_msg": output.get("status_msg"),
-            "status_runtime": output.get("status_runtime"),
-            "status_memory": output.get("status_memory"),
-            "compare_result": output.get("compare_result"),
-            "poll_count": output.get("poll_count"),
-            "poll_error_type": output.get("poll_error_type"),
-            "poll_error_message": output.get("poll_error_message"),
-            "diagnostics": {
-                "total_correct": diagnostics.get("total_correct"),
-                "total_testcases": diagnostics.get("total_testcases"),
-                "last_testcase": diagnostics.get("last_testcase"),
-                "expected_output": diagnostics.get("expected_output"),
-                "code_output": diagnostics.get("code_output"),
-            },
-            "artifact_path": output.get("artifact_path"),
-        }
+        summary = compact_online_submission(output)
         return preview(summary, max_chars=max_chars)
 
     if base_name in {"workspace_write_solution", "workspace_write_oracle", "workspace_write_gen_cases"} and isinstance(output, dict):

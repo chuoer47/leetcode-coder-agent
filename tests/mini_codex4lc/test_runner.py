@@ -636,6 +636,8 @@ def test_runner_can_record_online_submission_summary(tmp_path: Path) -> None:
     online = ws.get("online_submission", {})
     assert online.get("accepted") is True
     assert online.get("submission_id") == "123"
+    assert "compare_result" not in online
+    assert online.get("hint") == "在线已通过，可准备结束。"
 
 
 def test_runner_requires_online_accept_when_enabled(tmp_path: Path) -> None:

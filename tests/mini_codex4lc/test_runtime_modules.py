@@ -7,7 +7,7 @@ import pytest
 
 from leetcode_multi_agent.model import Problem, TestCase as Case
 from mini_codex4lc.errors import MiniCodexError
-from mini_codex4lc.runtime_helpers import normalize_tool_arguments, on_tool_success
+from mini_codex4lc.runtime_helpers import compact_online_submission, normalize_tool_arguments, on_tool_success
 from mini_codex4lc.runtime_io import read_workspace_solution
 from mini_codex4lc.tool_catalog import (
     build_allowed_tool_catalog,
@@ -137,8 +137,9 @@ def test_on_tool_success_updates_online_summary() -> None:
             "finished": True,
             "accepted": False,
             "state": "SUCCESS",
-            "status_msg": "Wrong Answer",
-            "diagnostics": {"total_correct": 8, "total_testcases": 10},
+            "status_msg": "Time Limit Exceeded",
+            "compare_result": "1111100000",
+            "diagnostics": {"total_correct": 8, "total_testcases": 10, "last_testcase": "999999941"},
             "artifact_path": "outputs/mock/online_submission_agent.json",
         },
         working_state=working_state,
@@ -148,7 +149,36 @@ def test_on_tool_success_updates_online_summary() -> None:
     assert isinstance(summary, dict)
     assert summary.get("submission_id") == "1001"
     assert summary.get("accepted") is False
+    assert "compare_result" not in summary
+    assert summary.get("hint") == "已通过 8/10 个在线用例。在线超时，优先切换算法或复杂度级别，不要只做常数优化。"
+    diagnostics = summary.get("diagnostics")
+    assert isinstance(diagnostics, dict)
+    assert diagnostics.get("correct_ratio") == 0.8
     assert working_state.get("online_submission_path") == "outputs/mock/online_submission_agent.json"
+
+
+def test_compact_online_submission_omits_compare_result_noise() -> None:
+    summary = compact_online_submission(
+        {
+            "slug": "two-sum",
+            "submission_id": "2002",
+            "finished": True,
+            "accepted": False,
+            "state": "SUCCESS",
+            "status_msg": "Wrong Answer",
+            "compare_result": "111111111111111111111111111111111111111111111111",
+            "diagnostics": {
+                "total_correct": 9,
+                "total_testcases": 10,
+                "last_testcase": "[1,2,3]",
+                "expected_output": "7",
+                "code_output": "8",
+            },
+        }
+    )
+    assert "compare_result" not in summary
+    assert summary["diagnostics"]["correct_ratio"] == 0.9
+    assert summary["hint"] == "已通过 9/10 个在线用例。在线答案错误，优先检查边界、特判和状态定义。"
 
 
 def test_read_workspace_solution_warning_callback(tmp_path: Path) -> None:

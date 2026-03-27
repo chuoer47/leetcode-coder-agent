@@ -86,9 +86,17 @@ leetcode-ma-mini run-online --problem <problem_json_path> [--backend openai] [--
 
 - `workspace`：是否写入代码、是否生成对拍数据、补丁次数
 - `base_run`：最近一次本地运行摘要
-- `online_submission`：最近一次在线提交摘要（accepted/status_msg/diagnostics 等）
+- `online_submission`：最近一次在线提交摘要（accepted/status_msg/diagnostics/hint 等）
 - `duel_case_summary` / `duel_run`
 - `template_retrieval`
+
+其中 `online_submission` 会主动做高价值压缩：
+
+- 保留 `accepted/status_msg/status_runtime/status_memory`
+- 保留 `diagnostics.total_correct/total_testcases/correct_ratio`
+- 保留少量失败上下文：`last_testcase/expected_output/code_output`
+- 补充 `hint`，把评测状态转成下一步动作建议
+- 不再把冗长的 `compare_result` 原样回灌给模型，避免噪声污染上下文
 
 `run_summary.json` 会记录 `working_state` 快照与 `online_submission_path`。
 
