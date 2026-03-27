@@ -5,6 +5,7 @@
 - 使用轻量架构：`Flask + 原生 HTML/CSS/JS`。
 - 保持低耦合：Web 代码独立在 `src/leetcode_ma_webui/`，通过服务层调用 `leetcode_multi_agent` / `mini_codex4lc` / `leetcode_core` 能力。
 - 使用单一 Web 项目承载两个页面：`leetcode_multi_agent` 与 `mini_codex4lc`。
+- 门户页与两个子页面统一复用 `static/styles.css` 设计体系，避免样式分叉。
 - 覆盖现有能力：`run`、`run-leetcode`、`run-all`、`list-runs`、`score-trend`、`fetch-leetcode`。
 - 新增 LeetCode 自动提交：`prepare-submit`（可选预览）、`submit-leetcode-auto`、`submission-status`。
 
@@ -22,11 +23,10 @@ src/leetcode_ma_webui/
     ├── portal.html        # 统一导航页
     ├── index.html         # leetcode_multi_agent 页面
     ├── app.js             # leetcode_multi_agent 前端逻辑
-    ├── styles.css         # 门户页 + leetcode_multi_agent 样式
+    ├── styles.css         # 门户页 + 两个项目页面共享样式
     └── mini_codex4lc/
         ├── index.html     # mini_codex4lc 页面
-        ├── app.js         # mini_codex4lc 前端逻辑
-        └── styles.css     # mini_codex4lc 样式
+        └── app.js         # mini_codex4lc 前端逻辑
 ```
 
 ## 3. 启动方式

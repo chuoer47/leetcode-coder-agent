@@ -32,7 +32,7 @@ def test_index_and_static_assets() -> None:
 
     mini_resp = client.get("/mini-codex4lc/")
     assert mini_resp.status_code == 200
-    assert "单 Agent ReAct 运行台" in mini_resp.get_data(as_text=True)
+    assert "单 ReAct Agent 控制台" in mini_resp.get_data(as_text=True)
 
     mini_js = client.get("/static/mini_codex4lc/app.js")
     assert mini_js.status_code == 200

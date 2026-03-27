@@ -236,6 +236,12 @@ button:disabled {
   cursor: not-allowed;
 }
 
+button.secondary {
+  color: var(--c-text);
+  border-color: #bfd0e0;
+  background: rgba(255, 255, 255, 0.92);
+}
+
 button:hover:not(:disabled) {
   transform: translateY(-1px);
   filter: brightness(1.03);
