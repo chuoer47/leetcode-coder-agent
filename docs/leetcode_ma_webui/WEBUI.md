@@ -4,9 +4,9 @@
 
 - 使用轻量架构：`Flask + 原生 HTML/CSS/JS`。
 - 保持低耦合：Web 代码独立在 `src/leetcode_ma_webui/`，通过服务层调用 `leetcode_multi_agent` / `mini_codex4lc` / `leetcode_core` 能力。
-- 使用单一 Web 项目承载两个页面：`leetcode_multi_agent` 与 `mini_codex4lc`。
-- 门户页与两个子页面统一复用 `static/styles.css` 设计体系，避免样式分叉。
-- 覆盖现有能力：`run`、`run-leetcode`、`run-all`、`list-runs`、`score-trend`、`fetch-leetcode`。
+- 使用单一 Web 工作台承载全部核心能力，不再拆成 portal / multi / mini 三套前端页面。
+- 统一复用 `static/styles.css` 与 `static/app.js`，前端交互只保留一套主链路。
+- 覆盖现有能力：`run`、`run-leetcode`、`list-runs`、`score-trend`、`fetch-leetcode`、单题 `benchmark`。
 - 新增 LeetCode 自动提交：`prepare-submit`（可选预览）、`submit-leetcode-auto`、`submission-status`。
 
 ## 2. 目录结构
@@ -15,18 +15,16 @@
 src/leetcode_ma_webui/
 ├── app.py                 # Web 启动入口
 ├── api.py                 # 主应用路由与错误响应
+├── benchmark_services.py  # 单题 benchmark 服务层
+├── payload_utils.py       # Web payload 解析辅助
 ├── services.py            # leetcode_multi_agent 服务层
 ├── mini_codex4lc/
-│   ├── api.py             # mini_codex4lc 子页面路由
+│   ├── api.py             # mini_codex4lc API 路由
 │   └── services.py        # mini_codex4lc 服务层
 └── static/
-    ├── portal.html        # 统一导航页
-    ├── index.html         # leetcode_multi_agent 页面
-    ├── app.js             # leetcode_multi_agent 前端逻辑
-    ├── styles.css         # 门户页 + 两个项目页面共享样式
-    └── mini_codex4lc/
-        ├── index.html     # mini_codex4lc 页面
-        └── app.js         # mini_codex4lc 前端逻辑
+    ├── index.html         # 统一工作台页面
+    ├── app.js             # 统一前端逻辑
+    └── styles.css         # 统一样式
 ```
 
 ## 3. 启动方式
@@ -46,9 +44,12 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 3. 浏览器访问：
 
 - `http://127.0.0.1:17890/`
-- 门户页可分别跳转到：
+- 兼容旧入口：
   - `http://127.0.0.1:17890/leetcode-multi-agent/`
   - `http://127.0.0.1:17890/mini-codex4lc/`
+  - `http://127.0.0.1:17890/benchmark/`
+
+上述旧入口都会回到统一工作台，只是默认落在不同区域。
 
 LeetCode 提交配置（`.env`）：
 
@@ -65,19 +66,33 @@ LMA_ENV_FILE=.env.leetcode_multi_agent leetcode-ma-web --host 127.0.0.1 --port 1
 
 ## 4. 提供的功能
 
-- 单题运行：填写 `problem_path` 后发起 `POST /api/run`。
-- 拉题并运行：填写题目 URL/slug 后发起 `POST /api/run-leetcode`。
-- 批量运行：填写 `problems_dir` 后发起 `POST /api/run-all`。
-- LeetCode 拉题：发起 `POST /api/fetch-leetcode`。
+- 统一题目运行：
+  - 多 Agent：`POST /api/run`
+  - 单 ReAct Agent：`POST /mini-codex4lc/api/run`
+- 统一拉题即跑：
+  - 多 Agent：`POST /api/run-leetcode`
+  - 单 ReAct Agent：`POST /mini-codex4lc/api/run-leetcode`
+- 统一 LeetCode 拉题：
+  - 多 Agent：`POST /api/fetch-leetcode`
+  - 单 ReAct Agent：`POST /mini-codex4lc/api/fetch-leetcode`
 - LeetCode 自动提交：
-  - `POST /api/prepare-submit`：读取 `output_dir` 并生成提交代码（不提交）。
-  - `POST /api/submit-leetcode-auto`：自动准备并提交，可选轮询状态。
+  - 多 Agent：
+    - `POST /api/prepare-submit`
+    - `POST /api/submit-leetcode-auto`
+  - 单 ReAct Agent：
+    - `POST /mini-codex4lc/api/prepare-submit`
+    - `POST /mini-codex4lc/api/submit-leetcode-auto`
   - `POST /api/submit-leetcode`：直接按入参提交（无需 `confirm_token/confirm`）。
   - `GET /api/submission-status`：查询提交评测状态。
+- 单题 Benchmark：
+  - `POST /api/benchmark`
+  - 串行执行 baseline 与 agent，返回单题对比摘要与报告路径。
 - 记录查询：
   - `GET /api/list-runs`
   - `GET /api/score-trend`
-- 健康检查：`GET /api/health`。
+- 健康检查：
+  - `GET /api/health`
+  - `GET /mini-codex4lc/api/health`
 
 ## 5. 验证命令
 

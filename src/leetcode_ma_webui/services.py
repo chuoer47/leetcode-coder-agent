@@ -10,30 +10,7 @@ from leetcode_multi_agent.config import Settings, load_settings
 from leetcode_multi_agent.orchestrator import MultiAgentOrchestrator, ProblemRunSummary
 from tool_executor import ToolExecutionService
 
-
-def _to_optional_int(value: Any) -> int | None:
-    if value is None or value == "":
-        return None
-    return int(value)
-
-
-def _to_optional_bool(value: Any) -> bool | None:
-    if value is None or value == "":
-        return None
-    if isinstance(value, bool):
-        return value
-    text = str(value).strip().lower()
-    if text in {"1", "true", "yes", "on"}:
-        return True
-    if text in {"0", "false", "no", "off"}:
-        return False
-    raise ValueError(f"无法解析布尔值: {value}")
-
-
-def _to_optional_float(value: Any) -> float | None:
-    if value is None or value == "":
-        return None
-    return float(value)
+from .payload_utils import to_optional_bool, to_optional_float, to_optional_int
 
 
 def _parse_profiles(value: str | list[str] | None) -> list[str] | None:
@@ -96,11 +73,11 @@ def run_problem(payload: dict[str, Any]) -> dict[str, Any]:
     settings = _apply_overrides(
         settings,
         profiles=payload.get("profiles"),
-        rag_top_k=_to_optional_int(payload.get("rag_top_k")),
-        llm_parallel=_to_optional_bool(payload.get("llm_parallel")),
-        max_test_rounds=_to_optional_int(payload.get("max_test_rounds")),
-        disable_score_agent=bool(_to_optional_bool(payload.get("disable_score_agent"))),
-        debug=bool(_to_optional_bool(payload.get("debug"))),
+        rag_top_k=to_optional_int(payload.get("rag_top_k")),
+        llm_parallel=to_optional_bool(payload.get("llm_parallel")),
+        max_test_rounds=to_optional_int(payload.get("max_test_rounds")),
+        disable_score_agent=bool(to_optional_bool(payload.get("disable_score_agent"))),
+        debug=bool(to_optional_bool(payload.get("debug"))),
     )
     orchestrator = MultiAgentOrchestrator(settings)
     summary = orchestrator.run_problem(problem_path)
@@ -119,11 +96,11 @@ def run_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
     settings = _apply_overrides(
         settings,
         profiles=payload.get("profiles"),
-        rag_top_k=_to_optional_int(payload.get("rag_top_k")),
-        llm_parallel=_to_optional_bool(payload.get("llm_parallel")),
-        max_test_rounds=_to_optional_int(payload.get("max_test_rounds")),
-        disable_score_agent=bool(_to_optional_bool(payload.get("disable_score_agent"))),
-        debug=bool(_to_optional_bool(payload.get("debug"))),
+        rag_top_k=to_optional_int(payload.get("rag_top_k")),
+        llm_parallel=to_optional_bool(payload.get("llm_parallel")),
+        max_test_rounds=to_optional_int(payload.get("max_test_rounds")),
+        disable_score_agent=bool(to_optional_bool(payload.get("disable_score_agent"))),
+        debug=bool(to_optional_bool(payload.get("debug"))),
     )
 
     timeout = float(payload.get("timeout", 30.0))
@@ -164,11 +141,11 @@ def run_all(payload: dict[str, Any]) -> dict[str, Any]:
     settings = _apply_overrides(
         settings,
         profiles=payload.get("profiles"),
-        rag_top_k=_to_optional_int(payload.get("rag_top_k")),
-        llm_parallel=_to_optional_bool(payload.get("llm_parallel")),
-        max_test_rounds=_to_optional_int(payload.get("max_test_rounds")),
-        disable_score_agent=bool(_to_optional_bool(payload.get("disable_score_agent"))),
-        debug=bool(_to_optional_bool(payload.get("debug"))),
+        rag_top_k=to_optional_int(payload.get("rag_top_k")),
+        llm_parallel=to_optional_bool(payload.get("llm_parallel")),
+        max_test_rounds=to_optional_int(payload.get("max_test_rounds")),
+        disable_score_agent=bool(to_optional_bool(payload.get("disable_score_agent"))),
+        debug=bool(to_optional_bool(payload.get("debug"))),
     )
 
     orchestrator = MultiAgentOrchestrator(settings)
@@ -236,7 +213,7 @@ def prepare_submit(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("output_dir 不能为空")
 
     settings = load_settings()
-    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    timeout = to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
     service = _tool_service(settings)
@@ -270,7 +247,7 @@ def submit_leetcode(payload: dict[str, Any]) -> dict[str, Any]:
     if not csrf:
         raise ValueError("未配置 LMA_LEETCODE_CSRF_TOKEN，且无法从 Cookie 自动提取 csrftoken")
 
-    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    timeout = to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
     service = _tool_service(settings)
@@ -292,14 +269,14 @@ def submit_leetcode_auto(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("output_dir 不能为空")
 
     settings = load_settings()
-    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    timeout = to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
     lang = str(payload.get("lang", "python3")).strip() or "python3"
     url_or_slug = str(payload.get("url_or_slug", payload.get("url", ""))).strip() or None
-    wait = bool(_to_optional_bool(payload.get("wait")))
-    poll_interval = max(0.2, _to_optional_float(payload.get("poll_interval")) or 2.0)
-    max_polls = max(1, _to_optional_int(payload.get("max_polls")) or 30)
+    wait = bool(to_optional_bool(payload.get("wait")))
+    poll_interval = max(0.2, to_optional_float(payload.get("poll_interval")) or 2.0)
+    max_polls = max(1, to_optional_int(payload.get("max_polls")) or 30)
 
     service = _tool_service(settings)
     prepared = service.prepare_submission(
@@ -358,7 +335,7 @@ def submission_status(payload: dict[str, Any]) -> dict[str, Any]:
     if not csrf:
         raise ValueError("未配置 LMA_LEETCODE_CSRF_TOKEN，且无法从 Cookie 自动提取 csrftoken")
 
-    timeout = _to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
+    timeout = to_optional_float(payload.get("timeout")) or settings.leetcode_submit_timeout_seconds
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
     service = _tool_service(settings)

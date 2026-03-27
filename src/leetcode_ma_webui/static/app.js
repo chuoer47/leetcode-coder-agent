@@ -2,9 +2,51 @@ const output = document.getElementById("output");
 const submitPreview = document.getElementById("submit-preview");
 const submitOutputDirInput = document.getElementById("submit-output-dir");
 const submitAutoBtn = document.getElementById("btn-submit-auto");
+const benchmarkSummary = document.getElementById("benchmark-summary");
+const benchmarkReportPreview = document.getElementById("benchmark-report-preview");
 
-let preparedSubmission = null;
-let lastSubmission = null;
+const RUNTIME_API = {
+  multi: {
+    run: "/api/run",
+    runLeetcode: "/api/run-leetcode",
+    fetch: "/api/fetch-leetcode",
+    prepareSubmit: "/api/prepare-submit",
+    submitAuto: "/api/submit-leetcode-auto",
+    health: "/api/health",
+  },
+  mini: {
+    run: "/mini-codex4lc/api/run",
+    runLeetcode: "/mini-codex4lc/api/run-leetcode",
+    fetch: "/mini-codex4lc/api/fetch-leetcode",
+    prepareSubmit: "/mini-codex4lc/api/prepare-submit",
+    submitAuto: "/mini-codex4lc/api/submit-leetcode-auto",
+    health: "/mini-codex4lc/api/health",
+  },
+};
+
+const NUMBER_KEYS = [
+  "rag_top_k",
+  "max_test_rounds",
+  "timeout",
+  "limit",
+  "poll_interval",
+  "max_polls",
+  "max_steps",
+  "max_tool_errors",
+  "observation_window",
+  "observation_preview_chars",
+  "memory_top_k",
+];
+
+const BOOL_KEYS = [
+  "llm_parallel",
+  "disable_score_agent",
+  "debug",
+  "refresh",
+  "wait",
+  "enable_duel",
+  "disable_memory",
+];
 
 function printResult(title, payload) {
   const now = new Date().toLocaleString();
@@ -26,17 +68,14 @@ function parseForm(form) {
     payload[key] = value;
   }
 
-  const numberKeys = ["rag_top_k", "max_test_rounds", "timeout", "limit"];
-  numberKeys.push("poll_interval", "max_polls");
-  for (const key of numberKeys) {
+  for (const key of NUMBER_KEYS) {
     if (payload[key] !== undefined) {
       payload[key] = Number(payload[key]);
     }
   }
 
-  const boolKeys = ["llm_parallel", "disable_score_agent", "debug", "refresh", "wait"];
-  for (const key of boolKeys) {
-    const node = form.querySelector(`input[name=\"${key}\"]`);
+  for (const key of BOOL_KEYS) {
+    const node = form.querySelector(`input[name="${key}"]`);
     if (node) {
       payload[key] = node.checked;
     }
@@ -70,32 +109,14 @@ async function requestJSON(method, url, payload) {
   return json.data;
 }
 
-function updateSubmitOutputDir(value) {
+function updateSubmitOutputDir(value, runtime) {
   if (!value) {
     return;
   }
   submitOutputDirInput.value = value;
-}
-
-function onRunSuccess(result) {
-  if (result?.output_dir) {
-    updateSubmitOutputDir(result.output_dir);
-  }
-}
-
-function onRunAllSuccess(result) {
-  if (!result?.items || result.items.length === 0) {
-    return;
-  }
-  const last = result.items[result.items.length - 1];
-  if (last?.output_dir) {
-    updateSubmitOutputDir(last.output_dir);
-  }
-}
-
-function onRunLeetcodeSuccess(result) {
-  if (result?.summary?.output_dir) {
-    updateSubmitOutputDir(result.summary.output_dir);
+  const runtimeSelect = document.querySelector('#prepare-submit-form select[name="runtime"]');
+  if (runtime && runtimeSelect) {
+    runtimeSelect.value = runtime;
   }
 }
 
@@ -114,61 +135,112 @@ function renderSubmissionPreview(data) {
   submitPreview.textContent = lines.join("\n");
 }
 
-async function submitForm(form, method, url, title, callback) {
+function renderBenchmarkSummary(data) {
+  const comparison = data.comparison || {};
+  benchmarkSummary.innerHTML = [
+    '<div class="benchmark-cards">',
+    `<article class="metric-card"><h4>Baseline</h4><p>本地：${comparison.baseline_local || "-"}</p><p>在线：${comparison.baseline_online || "-"}</p><p>耗时：${comparison.baseline_wall_clock_ms ?? "-"} ms</p><p>Tokens：${comparison.baseline_total_tokens ?? "-"}</p></article>`,
+    `<article class="metric-card"><h4>Agent</h4><p>本地：${comparison.agent_local || "-"}</p><p>在线：${comparison.agent_online || "-"}</p><p>耗时：${comparison.agent_wall_clock_ms ?? "-"} ms</p><p>Tokens：${comparison.agent_total_tokens ?? "-"}</p></article>`,
+    `<article class="metric-card"><h4>实验信息</h4><p>slug：${comparison.slug || "-"}</p><p>难度：${comparison.difficulty || "-"}</p><p>experiment_id：${data.experiment_id || "-"}</p><p>报告：${data.report_path || "-"}</p></article>`,
+    "</div>",
+  ].join("");
+  benchmarkReportPreview.textContent = data.report_preview || "未生成报告内容。";
+}
+
+function setRuntimeFields(form, runtime) {
+  const groups = form.querySelectorAll("[data-runtime]");
+  groups.forEach((group) => {
+    const shouldShow = group.dataset.runtime === runtime;
+    group.hidden = !shouldShow;
+    group.querySelectorAll("input, select, textarea, button").forEach((node) => {
+      if (node.name && node.closest("[data-runtime]") === group) {
+        node.disabled = !shouldShow;
+      }
+    });
+  });
+}
+
+function bindRuntimeSelects() {
+  document.querySelectorAll("form").forEach((form) => {
+    const select = form.querySelector(".runtime-select");
+    if (!select) {
+      return;
+    }
+    const apply = () => setRuntimeFields(form, select.value);
+    select.addEventListener("change", apply);
+    apply();
+  });
+}
+
+function applyPathPreset() {
+  const path = window.location.pathname;
+  const defaultRuntime = path.startsWith("/mini-codex4lc") ? "mini" : "multi";
+  document.querySelectorAll('select[name="runtime"]').forEach((select) => {
+    if (!path.startsWith("/benchmark")) {
+      select.value = defaultRuntime;
+    }
+  });
+  bindRuntimeSelects();
+
+  if (path.startsWith("/benchmark")) {
+    window.location.hash = "#benchmark";
+  } else if (path.startsWith("/mini-codex4lc")) {
+    window.location.hash = "#run";
+  } else if (path.startsWith("/leetcode-multi-agent")) {
+    window.location.hash = "#run";
+  }
+}
+
+async function submitRuntimeForm(form, title, endpointKey, onSuccess) {
   try {
     const payload = parseForm(form);
+    const runtime = payload.runtime || "multi";
+    const url = RUNTIME_API[runtime][endpointKey];
     printResult(`${title} (请求中)`, payload);
-    const result = await requestJSON(method, url, payload);
+    const result = await requestJSON("POST", url, payload);
     printResult(`${title} (完成)`, result);
-    if (callback) {
-      callback(result);
+    if (onSuccess) {
+      onSuccess(result, runtime);
     }
   } catch (err) {
     printError(err);
   }
 }
 
-const runForm = document.getElementById("run-form");
-const runAllForm = document.getElementById("run-all-form");
-const fetchForm = document.getElementById("fetch-form");
-const runLeetcodeForm = document.getElementById("run-leetcode-form");
-const queryForm = document.getElementById("query-form");
+document.getElementById("run-problem-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await submitRuntimeForm(event.currentTarget, "run-problem", "run", (result, runtime) => {
+    updateSubmitOutputDir(result.output_dir, runtime);
+  });
+});
+
+document.getElementById("run-leetcode-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await submitRuntimeForm(event.currentTarget, "run-leetcode", "runLeetcode", (result, runtime) => {
+    updateSubmitOutputDir(result.summary?.output_dir || "", runtime);
+  });
+});
+
+document.getElementById("fetch-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await submitRuntimeForm(event.currentTarget, "fetch-leetcode", "fetch");
+});
+
 const prepareSubmitForm = document.getElementById("prepare-submit-form");
-
-runForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  await submitForm(event.currentTarget, "POST", "/api/run", "run", onRunSuccess);
-});
-
-runAllForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  await submitForm(event.currentTarget, "POST", "/api/run-all", "run-all", onRunAllSuccess);
-});
-
-fetchForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  await submitForm(event.currentTarget, "POST", "/api/fetch-leetcode", "fetch-leetcode");
-});
-
-runLeetcodeForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  await submitForm(event.currentTarget, "POST", "/api/run-leetcode", "run-leetcode", onRunLeetcodeSuccess);
-});
-
 prepareSubmitForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
     const payload = parseForm(event.currentTarget);
+    const runtime = payload.runtime || "multi";
     printResult("prepare-submit (请求中)", payload);
-    const result = await requestJSON("POST", "/api/prepare-submit", payload);
-    preparedSubmission = result;
-    lastSubmission = null;
+    const result = await requestJSON("POST", RUNTIME_API[runtime].prepareSubmit, payload);
     renderSubmissionPreview(result);
     submitAutoBtn.disabled = false;
     printResult("prepare-submit (完成)", {
+      runtime,
       slug: result.slug,
       question_id: result.question_id,
-      output_dir: result.output_dir,
+      output_dir: payload.output_dir,
       submit_endpoint: result.submit_endpoint,
     });
   } catch (err) {
@@ -177,23 +249,16 @@ prepareSubmitForm.addEventListener("submit", async (event) => {
 });
 
 submitAutoBtn.addEventListener("click", async () => {
-  const payload = parseForm(prepareSubmitForm);
-  if (!payload.output_dir) {
-    printError(new Error("请先填写 output_dir"));
-    return;
-  }
-
   try {
-    printResult("submit-leetcode-auto (请求中)", {
-      output_dir: payload.output_dir,
-      url_or_slug: payload.url_or_slug || "",
-      lang: payload.lang || "python3",
-      wait: payload.wait !== false,
-    });
-    const result = await requestJSON("POST", "/api/submit-leetcode-auto", payload);
-    lastSubmission = result.submitted || null;
+    const payload = parseForm(prepareSubmitForm);
+    const runtime = payload.runtime || "multi";
+    if (!payload.output_dir) {
+      printError(new Error("请先填写 output_dir"));
+      return;
+    }
+    printResult("submit-leetcode-auto (请求中)", payload);
+    const result = await requestJSON("POST", RUNTIME_API[runtime].submitAuto, payload);
     if (result.prepared) {
-      preparedSubmission = result.prepared;
       renderSubmissionPreview(result.prepared);
     }
     printResult("submit-leetcode-auto (完成)", result);
@@ -202,10 +267,26 @@ submitAutoBtn.addEventListener("click", async () => {
   }
 });
 
+document.getElementById("benchmark-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const payload = parseForm(event.currentTarget);
+    printResult("benchmark (请求中)", payload);
+    const result = await requestJSON("POST", "/api/benchmark", payload);
+    renderBenchmarkSummary(result);
+    printResult("benchmark (完成)", result.comparison || result);
+  } catch (err) {
+    printError(err);
+  }
+});
+
 document.getElementById("btn-health").addEventListener("click", async () => {
   try {
-    const data = await requestJSON("GET", "/api/health");
-    printResult("health", data);
+    const [multiHealth, miniHealth] = await Promise.all([
+      requestJSON("GET", RUNTIME_API.multi.health),
+      requestJSON("GET", RUNTIME_API.mini.health),
+    ]);
+    printResult("health", { multi: multiHealth, mini: miniHealth });
   } catch (err) {
     printError(err);
   }
@@ -213,7 +294,7 @@ document.getElementById("btn-health").addEventListener("click", async () => {
 
 document.getElementById("btn-runs").addEventListener("click", async () => {
   try {
-    const payload = parseForm(queryForm);
+    const payload = parseForm(document.getElementById("query-form"));
     const data = await requestJSON("GET", `/api/list-runs?limit=${payload.limit || 20}`);
     printResult("list-runs", data);
   } catch (err) {
@@ -223,7 +304,7 @@ document.getElementById("btn-runs").addEventListener("click", async () => {
 
 document.getElementById("btn-trend").addEventListener("click", async () => {
   try {
-    const payload = parseForm(queryForm);
+    const payload = parseForm(document.getElementById("query-form"));
     const data = await requestJSON("GET", `/api/score-trend?limit=${payload.limit || 20}`);
     printResult("score-trend", data);
   } catch (err) {
@@ -234,3 +315,5 @@ document.getElementById("btn-trend").addEventListener("click", async () => {
 document.getElementById("btn-clear").addEventListener("click", () => {
   output.textContent = "已清空。";
 });
+
+applyPathPreset();

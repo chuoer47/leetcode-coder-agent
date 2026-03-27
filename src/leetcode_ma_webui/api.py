@@ -6,7 +6,7 @@ from flask import Flask, jsonify, request
 
 from .mini_codex4lc import create_blueprint as create_mini_blueprint
 
-from . import services
+from . import benchmark_services, services
 
 
 def _ok(data: Any, status_code: int = 200):
@@ -33,14 +33,22 @@ def create_app() -> Flask:
     app.config["JSON_AS_ASCII"] = False
     app.register_blueprint(create_mini_blueprint())
 
+    def _app_shell():
+        return app.send_static_file("index.html")
+
     @app.get("/")
     def index():
-        return app.send_static_file("portal.html")
+        return _app_shell()
 
     @app.get("/leetcode-multi-agent")
     @app.get("/leetcode-multi-agent/")
     def lma_index():
-        return app.send_static_file("index.html")
+        return _app_shell()
+
+    @app.get("/benchmark")
+    @app.get("/benchmark/")
+    def benchmark_index():
+        return _app_shell()
 
     @app.get("/api/health")
     def health():
@@ -145,6 +153,16 @@ def create_app() -> Flask:
         }
         try:
             return _ok(services.submission_status(payload))
+        except (ValueError, FileNotFoundError) as exc:
+            return _error(exc, 400)
+        except Exception as exc:
+            return _error(exc, 500)
+
+    @app.post("/api/benchmark")
+    def benchmark_api():
+        payload = request.get_json(silent=True) or {}
+        try:
+            return _ok(benchmark_services.run_single_benchmark(payload))
         except (ValueError, FileNotFoundError) as exc:
             return _error(exc, 400)
         except Exception as exc:

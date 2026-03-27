@@ -14,17 +14,21 @@ def _make_client():
 def test_index_and_static_assets() -> None:
     client = _make_client()
 
-    portal_resp = client.get("/")
-    assert portal_resp.status_code == 200
-    assert "选择运行面板" in portal_resp.get_data(as_text=True)
+    root_resp = client.get("/")
+    assert root_resp.status_code == 200
+    assert "统一刷题工作台" in root_resp.get_data(as_text=True)
 
     index_resp = client.get("/leetcode-multi-agent/")
     assert index_resp.status_code == 200
-    assert "LeetCode Multi-Agent Studio" in index_resp.get_data(as_text=True)
+    assert "LeetCode Agent Web Studio" in index_resp.get_data(as_text=True)
+
+    benchmark_resp = client.get("/benchmark/")
+    assert benchmark_resp.status_code == 200
+    assert "单题 Benchmark" in benchmark_resp.get_data(as_text=True)
 
     js_resp = client.get("/static/app.js")
     assert js_resp.status_code == 200
-    assert "requestJSON" in js_resp.get_data(as_text=True)
+    assert "RUNTIME_API" in js_resp.get_data(as_text=True)
 
     css_resp = client.get("/static/styles.css")
     assert css_resp.status_code == 200
@@ -32,11 +36,7 @@ def test_index_and_static_assets() -> None:
 
     mini_resp = client.get("/mini-codex4lc/")
     assert mini_resp.status_code == 200
-    assert "单 ReAct Agent 控制台" in mini_resp.get_data(as_text=True)
-
-    mini_js = client.get("/static/mini_codex4lc/app.js")
-    assert mini_js.status_code == 200
-    assert 'const API_BASE = "/mini-codex4lc/api"' in mini_js.get_data(as_text=True)
+    assert "统一刷题工作台" in mini_resp.get_data(as_text=True)
 
 
 def test_health_api() -> None:
@@ -344,3 +344,29 @@ def test_submission_status_api(monkeypatch) -> None:
     payload = resp.get_json()
     assert payload["ok"] is True
     assert payload["data"]["state"] == "SUCCESS"
+
+
+def test_benchmark_api(monkeypatch) -> None:
+    client = _make_client()
+
+    def fake_run_single_benchmark(payload):
+        assert payload["problem_path"] == "examples/problems/two_sum.json"
+        return {
+            "experiment_id": "bench_demo",
+            "report_path": "data/leetcode_benchmark/reports/bench_demo/comparison_report.md",
+            "comparison": {
+                "slug": "two-sum",
+                "baseline_local": "4/4",
+                "agent_local": "4/4",
+                "baseline_online": "AC",
+                "agent_online": "AC",
+            },
+        }
+
+    monkeypatch.setattr(api_module.benchmark_services, "run_single_benchmark", fake_run_single_benchmark)
+
+    resp = client.post("/api/benchmark", json={"problem_path": "examples/problems/two_sum.json"})
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["ok"] is True
+    assert payload["data"]["comparison"]["slug"] == "two-sum"

@@ -31,7 +31,7 @@ def create_blueprint() -> Blueprint:
 
     @bp.get("/")
     def index():
-        return current_app.send_static_file("mini_codex4lc/index.html")
+        return current_app.send_static_file("index.html")
 
     @bp.get("/api/health")
     def health():

@@ -38,15 +38,7 @@ body {
 .masthead {
   position: relative;
   text-align: center;
-  padding: 24px 16px 8px;
-}
-
-.nav-link {
-  display: inline-block;
-  margin-bottom: 10px;
-  color: var(--c-main);
-  text-decoration: none;
-  font-weight: 700;
+  padding: 28px 16px 10px;
 }
 
 .tag {
@@ -67,6 +59,37 @@ body {
   color: var(--c-soft);
 }
 
+.top-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  width: min(1280px, calc(100vw - 22px));
+  margin: 0 auto 12px;
+  padding: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+}
+
+.top-nav a {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--c-text);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.top-nav a:hover {
+  background: rgba(29, 126, 215, 0.1);
+  color: var(--c-main);
+}
+
 .layout {
   position: relative;
   width: min(1280px, calc(100vw - 22px));
@@ -76,62 +99,8 @@ body {
   grid-template-columns: 1.3fr 1fr;
 }
 
-.portal-head {
-  padding-top: 48px;
-}
-
-.portal-layout {
-  position: relative;
-  width: min(1080px, calc(100vw - 24px));
-  margin: 24px auto 36px;
-  display: grid;
-  gap: 18px;
+.layout-unified {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.portal-card {
-  display: block;
-  padding: 28px 24px;
-  border-radius: 24px;
-  border: 1px solid var(--c-line);
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: var(--shadow);
-  color: var(--c-text);
-  text-decoration: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.portal-card.alt {
-  background: linear-gradient(160deg, rgba(255, 248, 240, 0.97), rgba(243, 252, 248, 0.95));
-}
-
-.portal-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 48px rgba(21, 48, 71, 0.18);
-}
-
-.portal-kicker {
-  margin: 0 0 10px;
-  letter-spacing: 0.16em;
-  font-size: 0.76rem;
-  color: #2a6ea9;
-  font-weight: 700;
-}
-
-.portal-card h2 {
-  margin: 0 0 8px;
-  font-size: clamp(1.4rem, 3vw, 2.2rem);
-}
-
-.portal-card p {
-  margin: 0 0 18px;
-  line-height: 1.6;
-  color: var(--c-soft);
-}
-
-.portal-card span {
-  font-weight: 700;
-  color: var(--c-main);
 }
 
 .panel {
@@ -156,6 +125,10 @@ body {
   grid-column: 2 / 3;
 }
 
+.panel-full {
+  grid-column: 1 / -1;
+}
+
 .panel-console {
   grid-column: 1 / -1;
 }
@@ -164,6 +137,10 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.panel-grid-wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .mini-card {
@@ -181,6 +158,23 @@ body {
 .form {
   display: grid;
   gap: 8px;
+}
+
+.runtime-fields {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px;
+  border: 1px solid #d7e3ef;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.group-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--c-main);
 }
 
 .form label {
@@ -270,6 +264,7 @@ button:hover:not(:disabled) {
   grid-template-columns: 1fr 1fr;
 }
 
+#benchmark-report-preview,
 #submit-preview,
 #output {
   margin: 0;
@@ -280,6 +275,7 @@ button:hover:not(:disabled) {
   font-size: 0.82rem;
 }
 
+#benchmark-report-preview,
 #submit-preview {
   min-height: 220px;
   max-height: 42vh;
@@ -287,6 +283,34 @@ button:hover:not(:disabled) {
   border: 1px solid #d7e6f7;
   color: #1f3242;
   padding: 12px;
+}
+
+.benchmark-summary {
+  min-height: 160px;
+}
+
+.benchmark-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metric-card {
+  border: 1px solid #d7e3ef;
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px;
+}
+
+.metric-card h4 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.metric-card p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+  color: var(--c-soft);
 }
 
 .output-head {
@@ -313,10 +337,6 @@ button.danger {
     grid-template-columns: 1fr;
   }
 
-  .portal-layout {
-    grid-template-columns: 1fr;
-  }
-
   .panel-workflow,
   .panel-submit,
   .panel-console {
@@ -329,6 +349,7 @@ button.danger {
     grid-template-columns: 1fr;
   }
 
+  .benchmark-cards,
   .row-btn,
   .submit-actions {
     grid-template-columns: 1fr;
@@ -336,5 +357,10 @@ button.danger {
 
   .masthead {
     padding-top: 18px;
+  }
+
+  .top-nav {
+    border-radius: 22px;
+    justify-content: flex-start;
   }
 }
