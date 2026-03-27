@@ -81,26 +81,39 @@
   - 工具错误总次数。
 - `agent_metrics.stopped_reason`
   - ReAct loop 停止原因（历史状态机版本也复用该字段）。
-- `agent_metrics.base_repairs_used`
-  - 状态机版本遗留字段；当前 `mini_codex4lc` 单 loop 版本通常为 `0`。
-- `agent_metrics.duel_repairs_used`
-  - 状态机版本遗留字段；当前 `mini_codex4lc` 单 loop 版本通常为 `0`。
 - `agent_metrics.duel_cases_count`
   - 对拍样例数。
 - `agent_metrics.duel_mismatch_total`
   - 对拍不一致样例数。
 - `agent_metrics.memory_hits`
   - RAG / 记忆检索命中条数。
-- `agent_metrics.template_read_calls`
-  - `shell_read_file` 读取模板次数。
-- `agent_metrics.template_search_calls`
-  - `shell_search_text` 搜索模板次数。
-- `agent_metrics.state_done_count`
-  - 状态机版本遗留字段；当前 `mini_codex4lc` 单 loop 版本通常为 `0`。
-- `agent_metrics.tool_call_successes`
-  - 成功工具调用数。
-- `agent_metrics.tool_call_failures`
-  - 失败工具调用数。
+- `agent_metrics.tool_stats`
+  - 工具调用简要统计字典。
+  - 以工具名为 key，value 统一记录：
+    - `calls`
+    - `ok`
+    - `error`
+  - 示例：
+
+```json
+{
+  "workspace_write_solution": {
+    "calls": 2,
+    "ok": 2,
+    "error": 0
+  },
+  "workspace_leetcode_submit": {
+    "calls": 1,
+    "ok": 1,
+    "error": 0
+  }
+}
+```
+
+说明：
+
+- `mode=agent` 已删除历史状态机遗留字段，不再记录 `base_repairs_used / duel_repairs_used / state_history_count / state_done_count`。
+- 模板检索相关统计统一并入 `tool_stats`，不再单独保留 `template_read_calls / template_search_calls`。
 
 ## 4. Baseline 专属指标
 

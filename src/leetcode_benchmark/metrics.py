@@ -90,7 +90,6 @@ def local_eval_from_payload(payload: dict[str, Any], failed_top_k: int = 3) -> L
 
 def agent_metrics_from_output(output_dir: Path) -> AgentMetrics:
     summary_path = output_dir / "run_summary.json"
-    state_path = output_dir / "state_machine.json"
     trace_path = output_dir / "react_trace.json"
     if not summary_path.exists():
         return AgentMetrics()
@@ -102,51 +101,34 @@ def agent_metrics_from_output(output_dir: Path) -> AgentMetrics:
     trace = read_json(trace_path) if trace_path.exists() else []
     if not isinstance(trace, list):
         trace = []
-    state_machine = read_json(state_path) if state_path.exists() else {}
-    if not isinstance(state_machine, dict):
-        state_machine = {}
 
-    template_read_calls = 0
-    template_search_calls = 0
-    state_done_count = 0
-    tool_call_successes = 0
-    tool_call_failures = 0
+    tool_stats: dict[str, dict[str, int]] = {}
     for item in trace:
         if not isinstance(item, dict):
             continue
         action_type = str(item.get("action_type", "")).strip()
         tool_name = str(item.get("tool_name", "")).strip()
         status = str(item.get("status", "")).strip()
-        if action_type == "state_done":
-            state_done_count += 1
-        if action_type == "tool_call" and status == "ok":
-            tool_call_successes += 1
-        if action_type == "tool_call" and status == "error":
-            tool_call_failures += 1
-        if tool_name == "shell_read_file":
-            template_read_calls += 1
-        if tool_name == "shell_search_text":
-            template_search_calls += 1
+        if action_type != "tool_call" or not tool_name:
+            continue
+        stats = tool_stats.setdefault(tool_name, {"calls": 0, "ok": 0, "error": 0})
+        stats["calls"] += 1
+        if status == "ok":
+            stats["ok"] += 1
+        elif status == "error":
+            stats["error"] += 1
 
     duel_run = working_state.get("duel_run") if isinstance(working_state.get("duel_run"), dict) else {}
-    history = state_machine.get("history") if isinstance(state_machine.get("history"), list) else []
 
     return AgentMetrics(
         steps_taken=int(summary.get("steps_taken", 0) or 0),
         tool_calls=int(summary.get("tool_calls", 0) or 0),
         tool_errors=int(summary.get("tool_errors", 0) or 0),
         stopped_reason=str(summary.get("stopped_reason", "") or ""),
-        base_repairs_used=int(state_machine.get("base_repairs_used", 0) or 0),
-        duel_repairs_used=int(state_machine.get("duel_repairs_used", 0) or 0),
         duel_cases_count=int(working_state.get("duel_cases_count", 0) or 0),
         duel_mismatch_total=int(duel_run.get("mismatch_total", 0) or 0),
-        state_history_count=len(history),
         memory_hits=len(retrieved_memories),
-        template_read_calls=template_read_calls,
-        template_search_calls=template_search_calls,
-        state_done_count=state_done_count,
-        tool_call_successes=tool_call_successes,
-        tool_call_failures=tool_call_failures,
+        tool_stats=tool_stats,
     )
 
 

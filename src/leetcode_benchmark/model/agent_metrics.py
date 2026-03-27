@@ -10,33 +10,29 @@ class AgentMetrics:
     tool_calls: int = 0
     tool_errors: int = 0
     stopped_reason: str = ""
-    base_repairs_used: int = 0
-    duel_repairs_used: int = 0
     duel_cases_count: int = 0
     duel_mismatch_total: int = 0
-    state_history_count: int = 0
     memory_hits: int = 0
-    template_read_calls: int = 0
-    template_search_calls: int = 0
-    state_done_count: int = 0
-    tool_call_successes: int = 0
-    tool_call_failures: int = 0
+    tool_stats: dict[str, dict[str, int]] | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        tool_stats: dict[str, dict[str, int]] = {}
+        if isinstance(self.tool_stats, dict):
+            for tool_name, stats in self.tool_stats.items():
+                if not isinstance(stats, dict):
+                    continue
+                tool_stats[str(tool_name)] = {
+                    "calls": int(stats.get("calls", 0) or 0),
+                    "ok": int(stats.get("ok", 0) or 0),
+                    "error": int(stats.get("error", 0) or 0),
+                }
         return {
             "steps_taken": self.steps_taken,
             "tool_calls": self.tool_calls,
             "tool_errors": self.tool_errors,
             "stopped_reason": self.stopped_reason,
-            "base_repairs_used": self.base_repairs_used,
-            "duel_repairs_used": self.duel_repairs_used,
             "duel_cases_count": self.duel_cases_count,
             "duel_mismatch_total": self.duel_mismatch_total,
-            "state_history_count": self.state_history_count,
             "memory_hits": self.memory_hits,
-            "template_read_calls": self.template_read_calls,
-            "template_search_calls": self.template_search_calls,
-            "state_done_count": self.state_done_count,
-            "tool_call_successes": self.tool_call_successes,
-            "tool_call_failures": self.tool_call_failures,
+            "tool_stats": tool_stats,
         }

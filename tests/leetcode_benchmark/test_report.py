@@ -28,12 +28,23 @@ def _record(mode: str, slug: str, accepted: bool) -> ExperimentRunRecord:
         llm_metrics=LLMMetrics(calls=1, total_duration_ms=800.0, total_tokens=120),
         local_eval=LocalEvalMetrics(total_tests=3, passed_tests=3 if accepted else 1, failed_tests=0 if accepted else 2, pass_ratio=1.0 if accepted else 0.3333, all_passed=accepted),
         online_submission=OnlineSubmissionMetrics(attempted=True, prepared=True, finished=True, accepted=accepted, status_msg="Accepted" if accepted else "Wrong Answer"),
-        agent_metrics=AgentMetrics(steps_taken=4, tool_calls=2) if mode == "agent" else None,
+        agent_metrics=(
+            AgentMetrics(
+                steps_taken=4,
+                tool_calls=2,
+                tool_stats={
+                    "workspace_write_solution": {"calls": 1, "ok": 1, "error": 0},
+                    "workspace_run_solution_tests": {"calls": 1, "ok": 1, "error": 0},
+                },
+            )
+            if mode == "agent"
+            else None
+        ),
     )
 
 
 def test_load_record_file_roundtrip(tmp_path: Path) -> None:
-    record = _record("baseline", "two-sum", True)
+    record = _record("agent", "two-sum", True)
     path = tmp_path / "record.json"
     write_json(path, record.to_dict())
 
@@ -42,6 +53,11 @@ def test_load_record_file_roundtrip(tmp_path: Path) -> None:
     assert loaded.slug == "two-sum"
     assert loaded.online_submission.accepted is True
     assert loaded.llm_metrics.total_tokens == 120
+    assert loaded.agent_metrics is not None
+    assert loaded.agent_metrics.tool_stats == {
+        "workspace_write_solution": {"calls": 1, "ok": 1, "error": 0},
+        "workspace_run_solution_tests": {"calls": 1, "ok": 1, "error": 0},
+    }
 
 
 def test_write_experiment_report(tmp_path: Path) -> None:

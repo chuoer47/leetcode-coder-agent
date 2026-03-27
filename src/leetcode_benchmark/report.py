@@ -82,17 +82,22 @@ def load_record_file(path: Path) -> ExperimentRunRecord:
                 tool_calls=int(agent_raw.get("tool_calls", 0) or 0),
                 tool_errors=int(agent_raw.get("tool_errors", 0) or 0),
                 stopped_reason=str(agent_raw.get("stopped_reason", "") or ""),
-                base_repairs_used=int(agent_raw.get("base_repairs_used", 0) or 0),
-                duel_repairs_used=int(agent_raw.get("duel_repairs_used", 0) or 0),
                 duel_cases_count=int(agent_raw.get("duel_cases_count", 0) or 0),
                 duel_mismatch_total=int(agent_raw.get("duel_mismatch_total", 0) or 0),
-                state_history_count=int(agent_raw.get("state_history_count", 0) or 0),
                 memory_hits=int(agent_raw.get("memory_hits", 0) or 0),
-                template_read_calls=int(agent_raw.get("template_read_calls", 0) or 0),
-                template_search_calls=int(agent_raw.get("template_search_calls", 0) or 0),
-                state_done_count=int(agent_raw.get("state_done_count", 0) or 0),
-                tool_call_successes=int(agent_raw.get("tool_call_successes", 0) or 0),
-                tool_call_failures=int(agent_raw.get("tool_call_failures", 0) or 0),
+                tool_stats=(
+                    {
+                        str(tool_name): {
+                            "calls": int((stats or {}).get("calls", 0) or 0),
+                            "ok": int((stats or {}).get("ok", 0) or 0),
+                            "error": int((stats or {}).get("error", 0) or 0),
+                        }
+                        for tool_name, stats in agent_raw.get("tool_stats", {}).items()
+                        if isinstance(stats, dict)
+                    }
+                    if isinstance(agent_raw.get("tool_stats"), dict)
+                    else {}
+                ),
             )
             if agent_raw is not None
             else None
