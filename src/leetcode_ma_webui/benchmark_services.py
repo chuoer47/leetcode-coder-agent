@@ -81,6 +81,29 @@ def _comparison_payload(
     }
 
 
+def run_single_baseline(payload: dict[str, Any]) -> dict[str, Any]:
+    problem_path_raw = str(payload.get("problem_path", "")).strip()
+    if not problem_path_raw:
+        raise ValueError("problem_path 不能为空")
+    problem_path = Path(problem_path_raw)
+    if not problem_path.exists() or not problem_path.is_file():
+        raise FileNotFoundError(f"题目文件不存在: {problem_path}")
+
+    settings = load_settings(
+        env_file=payload.get("env_file") or None,
+        backend_override=payload.get("backend") or None,
+        model_override=payload.get("model") or None,
+    )
+    runner = BenchmarkSuiteRunner(settings=settings)
+    experiment_id = str(payload.get("experiment_id", "")).strip() or build_run_id("web-baseline", problem_path.stem)
+    baseline = runner.run_baseline_single(problem_path=problem_path, experiment_id=experiment_id)
+    return {
+        "experiment_id": experiment_id,
+        "problem_path": str(problem_path),
+        "baseline": _record_snapshot(baseline),
+    }
+
+
 def run_single_benchmark(payload: dict[str, Any]) -> dict[str, Any]:
     problem_path_raw = str(payload.get("problem_path", "")).strip()
     if not problem_path_raw:

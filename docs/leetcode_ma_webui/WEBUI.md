@@ -6,7 +6,7 @@
 - 保持低耦合：Web 代码独立在 `src/leetcode_ma_webui/`，通过服务层调用 `leetcode_multi_agent` / `mini_codex4lc` / `leetcode_core` 能力。
 - 使用单一 Web 工作台承载全部核心能力，不再拆成 portal / multi / mini 三套前端页面。
 - 统一复用 `static/styles.css` 与 `static/app.js`，前端交互只保留一套主链路。
-- 覆盖现有能力：`run`、`run-leetcode`、`list-runs`、`score-trend`、`fetch-leetcode`、单题 `benchmark`。
+- 覆盖现有能力：`run`、`run-leetcode`、`list-runs`、`score-trend`、`fetch-leetcode`、单题 `baseline`、单题 `benchmark`。
 - 新增 LeetCode 自动提交：`prepare-submit`（可选预览）、`submit-leetcode-auto`、`submission-status`。
 
 ## 2. 目录结构
@@ -87,6 +87,9 @@ LMA_ENV_FILE=.env.leetcode_multi_agent leetcode-ma-web --host 127.0.0.1 --port 1
 - 单题 Benchmark：
   - `POST /api/benchmark`
   - 串行执行 baseline 与 agent，返回单题对比摘要与报告路径。
+- 单题 Baseline：
+  - `POST /api/baseline`
+  - 只执行 baseline one-shot，返回本地测试、在线提交与产物路径。
 - 记录查询：
   - `GET /api/list-runs`
   - `GET /api/score-trend`

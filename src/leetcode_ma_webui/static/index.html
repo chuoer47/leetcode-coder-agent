@@ -19,6 +19,7 @@
     <a href="#run">题目运行</a>
     <a href="#fetch">拉题归一化</a>
     <a href="#submit">自动提交</a>
+    <a href="#baseline">单题 Baseline</a>
     <a href="#benchmark">单题 Benchmark</a>
     <a href="#records">记录查询</a>
     <a href="#console">控制台</a>
@@ -165,6 +166,35 @@
 
       <h3>提交代码预览（截断展示）</h3>
       <pre id="submit-preview">尚未准备提交。</pre>
+    </section>
+
+    <section class="panel panel-full" id="baseline">
+      <h2>单题 Baseline</h2>
+      <p class="hint">该入口只运行 one-shot baseline，不做 agent 对比。适合快速看“直接把题目丢给模型”的单题表现。</p>
+      <div class="panel-grid panel-grid-wide">
+        <article class="mini-card">
+          <h3>Baseline 配置</h3>
+          <form id="baseline-form" class="form">
+            <label>题目 JSON 路径<input name="problem_path" value="examples/problems/two_sum.json" required /></label>
+            <label>Backend
+              <select name="backend">
+                <option value="openai">openai</option>
+              </select>
+            </label>
+            <label>模型名（可空）<input name="model" placeholder="qwen3-coder-next:latest" /></label>
+            <label>实验 ID（可空）<input name="experiment_id" placeholder="自动生成" /></label>
+            <button type="submit">执行单题 Baseline</button>
+          </form>
+        </article>
+
+        <article class="mini-card">
+          <h3>Baseline 摘要</h3>
+          <div id="baseline-summary" class="benchmark-summary">
+            <p>等待 baseline 结果。</p>
+          </div>
+          <pre id="baseline-detail-preview">尚未生成 baseline 详情。</pre>
+        </article>
+      </div>
     </section>
 
     <section class="panel panel-full" id="benchmark">

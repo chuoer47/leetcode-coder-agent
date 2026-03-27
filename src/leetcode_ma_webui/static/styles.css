@@ -295,6 +295,10 @@ button:hover:not(:disabled) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.benchmark-cards-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .metric-card {
   border: 1px solid #d7e3ef;
   border-radius: 14px;

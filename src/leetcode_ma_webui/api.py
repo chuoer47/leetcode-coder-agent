@@ -50,6 +50,11 @@ def create_app() -> Flask:
     def benchmark_index():
         return _app_shell()
 
+    @app.get("/baseline")
+    @app.get("/baseline/")
+    def baseline_index():
+        return _app_shell()
+
     @app.get("/api/health")
     def health():
         return _ok({"status": "up", "schema_version": "v2"})
@@ -163,6 +168,16 @@ def create_app() -> Flask:
         payload = request.get_json(silent=True) or {}
         try:
             return _ok(benchmark_services.run_single_benchmark(payload))
+        except (ValueError, FileNotFoundError) as exc:
+            return _error(exc, 400)
+        except Exception as exc:
+            return _error(exc, 500)
+
+    @app.post("/api/baseline")
+    def baseline_api():
+        payload = request.get_json(silent=True) or {}
+        try:
+            return _ok(benchmark_services.run_single_baseline(payload))
         except (ValueError, FileNotFoundError) as exc:
             return _error(exc, 400)
         except Exception as exc:

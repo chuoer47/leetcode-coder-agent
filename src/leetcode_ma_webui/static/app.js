@@ -2,6 +2,8 @@ const output = document.getElementById("output");
 const submitPreview = document.getElementById("submit-preview");
 const submitOutputDirInput = document.getElementById("submit-output-dir");
 const submitAutoBtn = document.getElementById("btn-submit-auto");
+const baselineSummary = document.getElementById("baseline-summary");
+const baselineDetailPreview = document.getElementById("baseline-detail-preview");
 const benchmarkSummary = document.getElementById("benchmark-summary");
 const benchmarkReportPreview = document.getElementById("benchmark-report-preview");
 
@@ -147,6 +149,20 @@ function renderBenchmarkSummary(data) {
   benchmarkReportPreview.textContent = data.report_preview || "未生成报告内容。";
 }
 
+function renderBaselineSummary(data) {
+  const baseline = data.baseline || {};
+  const local = baseline.local_eval || {};
+  const online = baseline.online_submission || {};
+  const llm = baseline.llm_metrics || {};
+  baselineSummary.innerHTML = [
+    '<div class="benchmark-cards benchmark-cards-two">',
+    `<article class="metric-card"><h4>Baseline 结果</h4><p>本地：${local.passed_tests ?? "-"}/${local.total_tests ?? "-"}</p><p>在线：${online.accepted ? "AC" : (online.status_msg || "-")}</p><p>耗时：${baseline.wall_clock_ms ?? "-"} ms</p><p>Tokens：${llm.total_tokens ?? "-"}</p></article>`,
+    `<article class="metric-card"><h4>运行信息</h4><p>slug：${baseline.slug || "-"}</p><p>difficulty：${baseline.difficulty || "-"}</p><p>experiment_id：${data.experiment_id || "-"}</p><p>output_dir：${baseline.output_dir || "-"}</p></article>`,
+    "</div>",
+  ].join("");
+  baselineDetailPreview.textContent = JSON.stringify(data, null, 2);
+}
+
 function setRuntimeFields(form, runtime) {
   const groups = form.querySelectorAll("[data-runtime]");
   groups.forEach((group) => {
@@ -184,6 +200,8 @@ function applyPathPreset() {
 
   if (path.startsWith("/benchmark")) {
     window.location.hash = "#benchmark";
+  } else if (path.startsWith("/baseline")) {
+    window.location.hash = "#baseline";
   } else if (path.startsWith("/mini-codex4lc")) {
     window.location.hash = "#run";
   } else if (path.startsWith("/leetcode-multi-agent")) {
@@ -275,6 +293,19 @@ document.getElementById("benchmark-form").addEventListener("submit", async (even
     const result = await requestJSON("POST", "/api/benchmark", payload);
     renderBenchmarkSummary(result);
     printResult("benchmark (完成)", result.comparison || result);
+  } catch (err) {
+    printError(err);
+  }
+});
+
+document.getElementById("baseline-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const payload = parseForm(event.currentTarget);
+    printResult("baseline (请求中)", payload);
+    const result = await requestJSON("POST", "/api/baseline", payload);
+    renderBaselineSummary(result);
+    printResult("baseline (完成)", result.baseline || result);
   } catch (err) {
     printError(err);
   }

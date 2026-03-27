@@ -97,3 +97,38 @@ def test_run_single_benchmark(monkeypatch, tmp_path: Path) -> None:
     assert result["baseline"]["llm_metrics"]["total_tokens"] == 111
     assert result["agent"]["agent_metrics"]["steps_taken"] == 9
     assert result["report_preview"].startswith("# report")
+
+
+def test_run_single_baseline(monkeypatch, tmp_path: Path) -> None:
+    settings = BenchmarkSettings(
+        runtime_settings=MiniCodexSettings(),
+        reports_dir=tmp_path / "reports",
+        outputs_dir=tmp_path / "outputs",
+        data_dir=tmp_path / "data",
+    )
+    problem_path = tmp_path / "two_sum.json"
+    problem_path.write_text("{}", encoding="utf-8")
+
+    class _FakeRunner:
+        def __init__(self, settings, policy=None) -> None:
+            self.settings = settings
+            self.policy = policy
+
+        def run_baseline_single(self, *, problem_path: Path, experiment_id: str):
+            assert experiment_id == "baseline_demo"
+            return _record("baseline", output_dir=str(tmp_path / "outputs" / "baseline"))
+
+    monkeypatch.setattr(benchmark_services, "load_settings", lambda *args, **kwargs: settings)
+    monkeypatch.setattr(benchmark_services, "BenchmarkSuiteRunner", _FakeRunner)
+
+    result = benchmark_services.run_single_baseline(
+        {
+            "problem_path": str(problem_path),
+            "experiment_id": "baseline_demo",
+        }
+    )
+
+    assert result["experiment_id"] == "baseline_demo"
+    assert result["baseline"]["slug"] == "two-sum"
+    assert result["baseline"]["local_eval"]["passed_tests"] == 4
+    assert result["baseline"]["online_submission"]["accepted"] is True

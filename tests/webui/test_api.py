@@ -26,6 +26,10 @@ def test_index_and_static_assets() -> None:
     assert benchmark_resp.status_code == 200
     assert "单题 Benchmark" in benchmark_resp.get_data(as_text=True)
 
+    baseline_resp = client.get("/baseline/")
+    assert baseline_resp.status_code == 200
+    assert "单题 Baseline" in baseline_resp.get_data(as_text=True)
+
     js_resp = client.get("/static/app.js")
     assert js_resp.status_code == 200
     assert "RUNTIME_API" in js_resp.get_data(as_text=True)
@@ -370,3 +374,26 @@ def test_benchmark_api(monkeypatch) -> None:
     payload = resp.get_json()
     assert payload["ok"] is True
     assert payload["data"]["comparison"]["slug"] == "two-sum"
+
+
+def test_baseline_api(monkeypatch) -> None:
+    client = _make_client()
+
+    def fake_run_single_baseline(payload):
+        assert payload["problem_path"] == "examples/problems/two_sum.json"
+        return {
+            "experiment_id": "baseline_demo",
+            "baseline": {
+                "slug": "two-sum",
+                "local_eval": {"passed_tests": 4, "total_tests": 4},
+                "online_submission": {"accepted": True, "status_msg": "Accepted"},
+            },
+        }
+
+    monkeypatch.setattr(api_module.benchmark_services, "run_single_baseline", fake_run_single_baseline)
+
+    resp = client.post("/api/baseline", json={"problem_path": "examples/problems/two_sum.json"})
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["ok"] is True
+    assert payload["data"]["baseline"]["slug"] == "two-sum"
