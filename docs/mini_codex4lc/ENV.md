@@ -33,15 +33,23 @@ cp .env.mini_codex4lc.example .env.mini_codex4lc
 
 ## 5. 单 Loop 与对拍关键参数
 
-- `MC4LC_MAX_STEPS=16`
+- `MC4LC_MAX_STEPS=24`
 - `MC4LC_MAX_TOOL_ERRORS=4`
 - `MC4LC_OBSERVATION_WINDOW=8`
 - `MC4LC_OBSERVATION_PREVIEW_CHARS=260`
+- `MC4LC_MAX_OUTPUT_TOKENS=8192`
+- `MC4LC_API_TIMEOUT_SECONDS=240`
 - `MC4LC_ENABLE_MEMORY_RETRIEVAL=1`
 - `MC4LC_MEMORY_TOP_K=3`
 - `MC4LC_ENABLE_DUEL=1`
 - `MC4LC_DUEL_TOP_K=5`
 - `MC4LC_DUEL_MAX_CASES=128`
+
+说明：
+
+- `MC4LC_MAX_STEPS`：单题最多可决策的 ReAct 轮数。
+- `MC4LC_MAX_OUTPUT_TOKENS`：单次模型请求允许的最大输出 token 数。
+- `MC4LC_API_TIMEOUT_SECONDS`：单次模型请求的等待上限，适合本地 Ollama 大模型慢响应场景。
 
 ## 6. 工具白名单配置
 

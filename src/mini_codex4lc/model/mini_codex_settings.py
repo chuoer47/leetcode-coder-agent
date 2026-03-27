@@ -12,12 +12,13 @@ class MiniCodexSettings:
     base_url: str = "http://localhost:11434/v1"
     temperature: float = 0.2
     timeout_seconds: float = 8.0
-    api_timeout_seconds: float = 60.0
+    api_timeout_seconds: float = 240.0
     api_max_retries: int = 1
+    max_output_tokens: int = 8192
 
     mini_codex4lc_prompt_profile: str = "default"
     mini_codex4lc_prompt_config_path: str = ""
-    mini_codex4lc_max_steps: int = 16
+    mini_codex4lc_max_steps: int = 24
     mini_codex4lc_max_tool_errors: int = 4
     mini_codex4lc_observation_window: int = 8
     mini_codex4lc_observation_preview_chars: int = 260

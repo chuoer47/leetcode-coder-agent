@@ -79,11 +79,22 @@ def load_settings(
         base_url=_first_env("MC4LC_BASE_URL", "LLM_BASE_URL", "OPENAI_BASE_URL", default="http://localhost:11434/v1").strip(),
         temperature=float(_first_env("MC4LC_TEMPERATURE", "LMA_TEMPERATURE", default="0.2")),
         timeout_seconds=float(_first_env("MC4LC_TIMEOUT_SECONDS", "LMA_TIMEOUT_SECONDS", default="8")),
-        api_timeout_seconds=float(_first_env("MC4LC_API_TIMEOUT_SECONDS", "LMA_API_TIMEOUT_SECONDS", default="60")),
+        api_timeout_seconds=float(_first_env("MC4LC_API_TIMEOUT_SECONDS", "LMA_API_TIMEOUT_SECONDS", default="240")),
         api_max_retries=int(_first_env("MC4LC_API_MAX_RETRIES", "LMA_API_MAX_RETRIES", default="1")),
+        max_output_tokens=max(
+            1,
+            int(
+                _first_env(
+                    "MC4LC_MAX_OUTPUT_TOKENS",
+                    "LMA_MINI_CODEX4LC_MAX_OUTPUT_TOKENS",
+                    "LMA_MAX_OUTPUT_TOKENS",
+                    default="8192",
+                )
+            ),
+        ),
         mini_codex4lc_prompt_profile=_first_env("MC4LC_PROMPT_PROFILE", "LMA_MINI_CODEX4LC_PROMPT_PROFILE", default="default").strip() or "default",
         mini_codex4lc_prompt_config_path=_first_env("MC4LC_PROMPT_CONFIG_PATH", "LMA_MINI_CODEX4LC_PROMPT_CONFIG_PATH", default="").strip(),
-        mini_codex4lc_max_steps=max(1, int(_first_env("MC4LC_MAX_STEPS", "LMA_MINI_CODEX4LC_MAX_STEPS", default="16"))),
+        mini_codex4lc_max_steps=max(1, int(_first_env("MC4LC_MAX_STEPS", "LMA_MINI_CODEX4LC_MAX_STEPS", default="24"))),
         mini_codex4lc_max_tool_errors=max(0, int(_first_env("MC4LC_MAX_TOOL_ERRORS", "LMA_MINI_CODEX4LC_MAX_TOOL_ERRORS", default="4"))),
         mini_codex4lc_observation_window=max(
             1,

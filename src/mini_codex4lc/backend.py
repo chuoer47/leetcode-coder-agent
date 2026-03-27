@@ -15,6 +15,7 @@ def build_backend(settings: MiniCodexSettings) -> BaseLLMBackend:
         model=settings.model,
         timeout_seconds=settings.api_timeout_seconds,
         max_retries=settings.api_max_retries,
+        max_output_tokens=settings.max_output_tokens,
         prompt_log_mode=settings.log_prompt_mode,
         code_log_mode=settings.log_code_mode,
         log_preview_chars=settings.log_preview_chars,
