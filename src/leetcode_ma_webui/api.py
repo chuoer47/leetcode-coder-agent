@@ -4,7 +4,7 @@ from typing import Any
 
 from flask import Flask, jsonify, request
 
-from mini_codex4lc_webui import create_blueprint as create_mini_blueprint
+from .mini_codex4lc import create_blueprint as create_mini_blueprint
 
 from . import services
 

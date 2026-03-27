@@ -47,9 +47,8 @@
 - `src/execution/`：独立执行与沙盒包（代码评测、脚本执行、`nsjail/process`、统一错误语义）。
 - `src/leetcode_core/`：LeetCode 业务核心（拉题、归一化、半自动提交）。
 - `src/leetcode_multi_agent/`：核心业务包（多 Agent 编排、评分、RAG、存储、CLI）。
-- `src/leetcode_ma_webui/`：Web UI 包（Flask API + 原生前端页面）。
+- `src/leetcode_ma_webui/`：统一 Web UI 包（导航页 + 多 Agent 页面 + mini_codex4lc 页面）。
 - `src/mini_codex4lc/`：单 Agent MVP 包（单 ReAct loop/工具路由）。
-- `src/mini_codex4lc_webui/`：单 Agent Web UI 包。
 - `templates/`：仓库级算法模板库，供 `template_retrieve` 子代理在受限只读权限下探索与返回模板代码。
 
 依赖方向：
@@ -280,7 +279,6 @@ LeetCode 缓存目录：
 - 技术栈：`Flask + 原生 HTML/CSS/JS`
 - 代码目录：
   - `src/leetcode_ma_webui/`
-  - `src/mini_codex4lc_webui/`
 - 页面入口：
   - `/`：门户页
   - `/leetcode-multi-agent/`
@@ -320,7 +318,6 @@ LeetCode 提交需要在 `.env` 配置：
 - `docs/execution/`（执行与沙盒相关文档）
 - `docs/leetcode_core/`（LeetCode 核心文档）
 - `docs/leetcode_ma_webui/`（WebUI 文档）
-- `docs/mini_codex4lc_webui/`（单 Agent WebUI 文档）
 - `docs/leetcode_multi_agent/`（核心业务与接口文档）
 - `docs/DEVELOPMENT_LOG.md`
 - `docs/RUN_REPORT.md`

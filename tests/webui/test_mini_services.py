@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import mini_codex4lc_webui.services as services
+import leetcode_ma_webui.mini_codex4lc.services as services
 from mini_codex4lc.model import MiniCodexSettings, SingleRunSummary
 
 

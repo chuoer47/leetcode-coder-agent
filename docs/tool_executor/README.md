@@ -74,8 +74,8 @@
   - 主 Agent 仅调用 `template_retrieve`，不直接暴露模板 shell 工具。
   - `template_retrieve` 在 `tool_executor` 内部通过受限只读 shell 工具探索 `templates/`。
   - 旧的独立模板工具兼容链路已移除，不再保留双套工具名。
-- `leetcode_ma_webui` / `mini_codex4lc_webui`
-  - Web 侧的拉题、提交、查询链路统一走 `ToolExecutionService`。
+- `leetcode_ma_webui`
+  - 统一 Web 门户下的拉题、提交、查询链路统一走 `ToolExecutionService`。
 
 ## 5. 文档入口
 

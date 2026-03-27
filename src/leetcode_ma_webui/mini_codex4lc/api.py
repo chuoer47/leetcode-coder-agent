@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 
 from . import services
 
@@ -27,17 +27,11 @@ def _error(exc: Exception, status_code: int = 500):
 
 
 def create_blueprint() -> Blueprint:
-    bp = Blueprint(
-        "mini_codex4lc_webui",
-        __name__,
-        url_prefix="/mini-codex4lc",
-        static_folder="static",
-        static_url_path="/static",
-    )
+    bp = Blueprint("mini_codex4lc", __name__, url_prefix="/mini-codex4lc")
 
     @bp.get("/")
     def index():
-        return bp.send_static_file("index.html")
+        return current_app.send_static_file("mini_codex4lc/index.html")
 
     @bp.get("/api/health")
     def health():

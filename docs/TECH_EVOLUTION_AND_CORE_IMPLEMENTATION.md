@@ -20,7 +20,7 @@
 | `leetcode_multi_agent` | 多 Agent 主业务 | 保留多角色协作主线 |
 | `mini_codex4lc` | 单 Agent ReAct loop | 用于验证 Codex 风格的工具闭环 |
 | `leetcode_benchmark` | baseline / agent 实验与报告 | 统一沉淀指标，不让实验逻辑污染主业务 |
-| `leetcode_ma_webui` / `mini_codex4lc_webui` | Web 门户与运行入口 | 保持 Web 层尽量薄，只做接口编排与展示 |
+| `leetcode_ma_webui` | 统一 Web 门户与运行入口 | 保持 Web 层尽量薄，只做接口编排与展示 |
 | `templates` | 模板库与导航 | 作为模型检索的稳定知识底座 |
 
 项目最终形态不是单一 Agent 程序，而是一套围绕“Agent + Tool + Execution + Evaluation”搭建的实验平台。
@@ -552,10 +552,14 @@
 
 ### 3.8 Web UI：为什么保持很薄
 
-项目里有两个 Web：
+项目里现在保留一个统一 Web 项目：
 
 - `leetcode_ma_webui`
-- `mini_codex4lc_webui`
+
+其中承载两个页面：
+
+- `leetcode_multi_agent`
+- `mini_codex4lc`
 
 共同原则：
 

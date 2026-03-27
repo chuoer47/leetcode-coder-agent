@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import leetcode_ma_webui.api as api_module
-import mini_codex4lc_webui.api as mini_api_module
+import leetcode_ma_webui.mini_codex4lc.api as mini_api_module
 from leetcode_ma_webui.api import create_app
 
 
@@ -32,9 +32,9 @@ def test_index_and_static_assets() -> None:
 
     mini_resp = client.get("/mini-codex4lc/")
     assert mini_resp.status_code == 200
-    assert "单 Agent 状态机运行台" in mini_resp.get_data(as_text=True)
+    assert "单 Agent ReAct 运行台" in mini_resp.get_data(as_text=True)
 
-    mini_js = client.get("/mini-codex4lc/static/app.js")
+    mini_js = client.get("/static/mini_codex4lc/app.js")
     assert mini_js.status_code == 200
     assert 'const API_BASE = "/mini-codex4lc/api"' in mini_js.get_data(as_text=True)
 

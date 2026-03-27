@@ -53,6 +53,6 @@
 ```bash
 /home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
   tests/mini_codex4lc \
-  tests/mini_codex4lc_webui/test_services.py \
+  tests/webui/test_mini_services.py \
   tests/execution/test_sandbox_runner.py
 ```

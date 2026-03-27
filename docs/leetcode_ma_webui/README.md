@@ -6,7 +6,8 @@
 
 - 提供仓库统一 Web 门户页。
 - 承载 `leetcode_multi_agent` 的 Web 页面和接口。
-- 作为两个 Web 项目的导航入口。
+- 承载 `mini_codex4lc` 的 Web 页面和接口。
+- 启动入口统一为一个 Web 项目，一个导航页。
 
 ## 2. 页面路径
 
@@ -15,7 +16,7 @@
 - `/leetcode-multi-agent/`
   - `leetcode_multi_agent` Web 页面。
 - `/mini-codex4lc/`
-  - 跳转到 `mini_codex4lc` Web 页面（接口实现在 `mini_codex4lc_webui`）。
+  - `mini_codex4lc` Web 页面。
 
 ## 3. 文档内容
 
@@ -23,6 +24,8 @@
   - 页面结构与交互说明。
 - `webui_contract.md`
   - 门户和 `leetcode_multi_agent` Web 接口协议。
+- `mini_codex4lc_contract.md`
+  - `mini_codex4lc` 子页面接口协议。
 
 ## 4. 测试对应
 

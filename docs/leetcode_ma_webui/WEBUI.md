@@ -3,7 +3,8 @@
 ## 1. 设计目标
 
 - 使用轻量架构：`Flask + 原生 HTML/CSS/JS`。
-- 保持低耦合：Web 代码独立在 `src/leetcode_ma_webui/`，通过服务层调用已有核心流程。
+- 保持低耦合：Web 代码独立在 `src/leetcode_ma_webui/`，通过服务层调用 `leetcode_multi_agent` / `mini_codex4lc` / `leetcode_core` 能力。
+- 使用单一 Web 项目承载两个页面：`leetcode_multi_agent` 与 `mini_codex4lc`。
 - 覆盖现有能力：`run`、`run-leetcode`、`run-all`、`list-runs`、`score-trend`、`fetch-leetcode`。
 - 新增 LeetCode 自动提交：`prepare-submit`（可选预览）、`submit-leetcode-auto`、`submission-status`。
 
@@ -12,12 +13,20 @@
 ```text
 src/leetcode_ma_webui/
 ├── app.py                 # Web 启动入口
-├── api.py                 # Flask 路由与错误响应
-├── services.py            # 对接 orchestrator/leetcode_sync 的服务层
+├── api.py                 # 主应用路由与错误响应
+├── services.py            # leetcode_multi_agent 服务层
+├── mini_codex4lc/
+│   ├── api.py             # mini_codex4lc 子页面路由
+│   └── services.py        # mini_codex4lc 服务层
 └── static/
-    ├── index.html         # 控制台页面
-    ├── app.js             # 前端请求与结果渲染
-    └── styles.css         # 页面样式
+    ├── portal.html        # 统一导航页
+    ├── index.html         # leetcode_multi_agent 页面
+    ├── app.js             # leetcode_multi_agent 前端逻辑
+    ├── styles.css         # 门户页 + leetcode_multi_agent 样式
+    └── mini_codex4lc/
+        ├── index.html     # mini_codex4lc 页面
+        ├── app.js         # mini_codex4lc 前端逻辑
+        └── styles.css     # mini_codex4lc 样式
 ```
 
 ## 3. 启动方式
@@ -37,6 +46,9 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 3. 浏览器访问：
 
 - `http://127.0.0.1:17890/`
+- 门户页可分别跳转到：
+  - `http://127.0.0.1:17890/leetcode-multi-agent/`
+  - `http://127.0.0.1:17890/mini-codex4lc/`
 
 LeetCode 提交配置（`.env`）：
 

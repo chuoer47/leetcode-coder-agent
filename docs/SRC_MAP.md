@@ -95,16 +95,18 @@
 
 ## 6. `src/leetcode_ma_webui/`
 
-- 职责：门户页和 `leetcode_multi_agent` Web。
+- 职责：统一 Web 门户、`leetcode_multi_agent` 页面、`mini_codex4lc` 页面。
 - 关键代码：
   - `app.py`
   - `api.py`
   - `services.py`
+  - `mini_codex4lc/`
   - `static/`
 - 对应文档：
   - `docs/leetcode_ma_webui/README.md`
   - `docs/leetcode_ma_webui/WEBUI.md`
   - `docs/leetcode_ma_webui/webui_contract.md`
+  - `docs/leetcode_ma_webui/mini_codex4lc_contract.md`
 - 对应测试：
   - `tests/webui/`
 
@@ -131,21 +133,7 @@
 - 对应测试：
   - `tests/mini_codex4lc/`
 
-## 8. `src/mini_codex4lc_webui/`
-
-- 职责：`mini_codex4lc` 的独立 Web 页面与接口。
-- 关键代码：
-  - `app.py`
-  - `api.py`
-  - `services.py`
-  - `static/`
-- 对应文档：
-  - `docs/mini_codex4lc_webui/README.md`
-  - `docs/mini_codex4lc_webui/webui_contract.md`
-- 对应测试：
-  - `tests/mini_codex4lc_webui/`
-
-## 9. `src/leetcode_benchmark/`
+## 8. `src/leetcode_benchmark/`
 
 - 职责：baseline / agent 实验、自动提交、指标汇总、报告生成。
 - 关键代码：

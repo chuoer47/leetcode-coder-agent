@@ -19,16 +19,13 @@
   - 多 Agent 编排、协议、使用方式。
 - `docs/leetcode_ma_webui/`
   - 对应 `src/leetcode_ma_webui/`
-  - 门户页和 `leetcode_multi_agent` Web 接口。
+  - 统一 Web 门户、`leetcode_multi_agent` 页面、`mini_codex4lc` 页面与接口。
 - `docs/mini_codex4lc/`
   - 对应 `src/mini_codex4lc/`
   - 单 Agent ReAct loop 运行时。
 - `docs/leetcode_benchmark/`
   - 对应 `src/leetcode_benchmark/`
   - baseline / agent 统一实验流水线、指标与报告。
-- `docs/mini_codex4lc_webui/`
-  - 对应 `src/mini_codex4lc_webui/`
-  - 单 Agent Web 页面与接口。
 - `docs/tool_executor/`
   - 对应 `src/tool_executor/`
   - 工具注册、路由、执行编排协议。

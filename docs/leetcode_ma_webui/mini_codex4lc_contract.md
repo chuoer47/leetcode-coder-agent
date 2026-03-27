@@ -1,7 +1,8 @@
-# mini_codex4lc Web 接口协议（v2）
+# mini_codex4lc 子页面接口协议（v2）
 
 ## 1. 基本说明
 
+- 代码位置：`src/leetcode_ma_webui/mini_codex4lc/`
 - 页面前缀：`/mini-codex4lc/`
 - API 前缀：`/mini-codex4lc/api/`
 - 成功包络：`{"ok": true, "data": ...}`

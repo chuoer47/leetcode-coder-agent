@@ -23,7 +23,7 @@ dev = [
 leetcode-ma = "leetcode_multi_agent.cli:main"
 leetcode-ma-web = "leetcode_ma_webui.app:main"
 leetcode-ma-mini = "mini_codex4lc.cli:main"
-leetcode-ma-mini-web = "mini_codex4lc_webui.app:main"
+leetcode-ma-mini-web = "leetcode_ma_webui.app:main"
 leetcode-ma-bench = "leetcode_benchmark.cli:main"
 
 [tool.setuptools]
@@ -33,7 +33,6 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-leetcode_ma_webui = ["static/*"]
-mini_codex4lc_webui = ["static/*"]
+leetcode_ma_webui = ["static/*", "static/mini_codex4lc/*"]
 tool_executor = ["config/*.json"]
 mini_codex4lc = ["prompts/*.json", "prompts/templates/*.md"]
