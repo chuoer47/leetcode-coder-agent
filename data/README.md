@@ -25,19 +25,21 @@
   - `multi_agent` 运行期数据库、日志、缓存
 - `data/react_agent/`
   - `react_agent` 运行期数据库、日志、缓存
+- `data/activity_log/`
+  - 共享日志基础设施的兜底日志目录
 - 其它 `data/*`
   - 统一视为运行期目录，默认忽略
 
 ## 3. 历史目录处理
 
-仓库中可能还存在一些旧命名历史目录，例如：
+旧版本本地环境中可能出现过以下历史目录，例如：
 
 - `data/leetcode_multi_agent/`
 - `data/mini_codex4lc/`
 - `data/leetcode_benchmark/`
 - `data/logs/`
 
-这些目录视为历史运行数据，不自动删除，也不纳入版本管理。
+这些目录应迁移到新目录后再删除，不纳入版本管理。
 
 ## 4. 后续新增数据的建议
 

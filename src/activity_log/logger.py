@@ -260,7 +260,7 @@ def setup_application_logger(
     log_backup_count: int | None = None,
     logger_namespace: str = "activity_log",
 ) -> logging.Logger:
-    resolved_log_dir = Path(log_dir or _get_value(settings, "log_dir", Path("data/logs")))
+    resolved_log_dir = Path(log_dir or _get_value(settings, "log_dir", Path("data/activity_log/logs")))
     resolved_log_level = str(log_level or _get_value(settings, "log_level", "INFO"))
     resolved_log_format = str(log_format or _get_value(settings, "log_format", "both")).strip().lower()
     resolved_log_max_bytes = int(log_max_bytes or _get_value(settings, "log_max_bytes", 5_000_000))
@@ -332,7 +332,7 @@ def create_run_event_logger(
 
     sqlite_db_path: Path | None = None
     if bool(_get_value(settings, "log_sqlite_enabled", True)):
-        sqlite_db_path = Path(_get_value(settings, "log_db_path", Path("data/logs/events.db")))
+        sqlite_db_path = Path(_get_value(settings, "log_db_path", Path("data/activity_log/logs/events.db")))
 
     return create_event_logger(
         app_logger=app_logger,
@@ -363,7 +363,7 @@ def create_component_event_logger(
 
     sqlite_db_path: Path | None = None
     if bool(_get_value(settings, "log_sqlite_enabled", True)):
-        sqlite_db_path = Path(_get_value(settings, "log_db_path", Path("data/logs/events.db")))
+        sqlite_db_path = Path(_get_value(settings, "log_db_path", Path("data/activity_log/logs/events.db")))
 
     merged_fields = dict(base_fields or {})
     merged_fields["component"] = component

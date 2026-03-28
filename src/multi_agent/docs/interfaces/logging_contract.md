@@ -11,9 +11,9 @@
 
 ## 3. 日志类型
 
-1. 进程日志：`data/logs/app.log`（滚动文件）
+1. 进程日志：`data/multi_agent/logs/app.log`（滚动文件）
 2. 运行日志：`outputs/<slug>/<run_id>/logs/run.jsonl`（结构化 JSONL）
-3. 事件数据库：`data/logs/events.db`（SQLite）
+3. 事件数据库：`data/multi_agent/logs/events.db`（SQLite）
 
 ## 4. 运行日志通用字段
 
