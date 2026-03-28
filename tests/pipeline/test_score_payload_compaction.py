@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from leetcode_multi_agent.config import Settings
-from leetcode_multi_agent.llm import BaseLLMBackend
-from leetcode_multi_agent.model import (
+from multi_agent.config import Settings
+from multi_agent.llm import BaseLLMBackend
+from multi_agent.model import (
     GeneratedTestBundle,
     Problem,
     ReviewResult,
@@ -16,7 +16,7 @@ from leetcode_multi_agent.model import (
     TestGenerationRequest,
     TestRoundResult,
 )
-from leetcode_multi_agent.orchestrator import MultiAgentOrchestrator
+from multi_agent.orchestrator import MultiAgentOrchestrator
 
 
 class _NoopBackend(BaseLLMBackend):

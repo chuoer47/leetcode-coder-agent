@@ -2,7 +2,7 @@
 
 `execution` 是仓库里的统一执行层，负责把“代码运行、沙盒隔离、测试脚本执行、对拍、shell 工具、workspace 工具、搜索工具”收敛成一套可复用能力。
 
-它是 `mini_codex4lc`、`leetcode_multi_agent`、`tool_executor` 和 Web 层的底层基础设施之一。
+它是 `react_agent`、`multi_agent`、`tool_executor` 和 Web 层的底层基础设施之一。
 
 ## 这个项目负责什么
 
@@ -43,8 +43,8 @@
 大多数情况下，这个项目不会被人手工直接调用，而是由以下链路间接使用：
 
 - `tool_executor` 通过适配器调用执行能力。
-- `mini_codex4lc` 通过工具执行层使用 workspace 工具。
-- `leetcode_multi_agent` 通过执行服务进行样例运行、测试脚本执行、对拍。
+- `react_agent` 通过工具执行层使用 workspace 工具。
+- `multi_agent` 通过执行服务进行样例运行、测试脚本执行、对拍。
 - Web 层通过服务封装暴露运行接口。
 
 ## 文档导航

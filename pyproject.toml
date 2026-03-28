@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "leetcode-multi-agent"
+name = "multi-agent"
 version = "0.1.0"
-description = "Multi-agent LeetCode practice pipeline with solver, reviewer, and note-writer agents"
+description = "Algorithm agent workspace with multi-agent pipeline, react agent, benchmark, and webui"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -20,11 +20,10 @@ dev = [
 ]
 
 [project.scripts]
-leetcode-ma = "leetcode_multi_agent.cli:main"
-leetcode-ma-web = "leetcode_ma_webui.app:main"
-leetcode-ma-mini = "mini_codex4lc.cli:main"
-leetcode-ma-mini-web = "leetcode_ma_webui.app:main"
-leetcode-ma-bench = "leetcode_benchmark.cli:main"
+multi-agent = "multi_agent.cli:main"
+react-agent = "react_agent.cli:main"
+webui = "webui.app:main"
+benchmark = "benchmark.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -33,6 +32,6 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-leetcode_ma_webui = ["static/*", "static/mini_codex4lc/*"]
+webui = ["static/*", "static/react_agent/*"]
 tool_executor = ["config/*.json"]
-mini_codex4lc = ["prompts/*.json", "prompts/templates/*.md"]
+react_agent = ["prompts/*.json", "prompts/templates/*.md"]

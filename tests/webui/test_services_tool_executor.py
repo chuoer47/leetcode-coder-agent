@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import leetcode_ma_webui.services as services
-from leetcode_multi_agent.model import Settings
-from leetcode_multi_agent.model.problem_run_summary import ProblemRunSummary
+import webui.services as services
+from multi_agent.model import Settings
+from multi_agent.model.problem_run_summary import ProblemRunSummary
 
 
 class _FakeToolService:

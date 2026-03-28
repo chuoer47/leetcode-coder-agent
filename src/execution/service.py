@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from activity_log import EventLogger, NOOP_EVENT_LOGGER
-from leetcode_multi_agent.model import RunResult, TestCase
+from multi_agent.model import RunResult, TestCase
 from .code_runner import run_python_solution
 from .duel_case_generator import generate_duel_cases
 from .duel_dataset_builder import build_duel_dataset

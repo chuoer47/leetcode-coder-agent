@@ -15,9 +15,9 @@ __pycache__/
 data/*.db
 data/logs/
 data/leetcode/
-data/leetcode_benchmark/
-data/leetcode_multi_agent/
-data/mini_codex4lc/
+data/benchmark/
+data/multi_agent/
+data/react_agent/
 data/test/
 data/analysis/
 outputs/*

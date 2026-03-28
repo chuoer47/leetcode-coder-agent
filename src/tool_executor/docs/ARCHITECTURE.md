@@ -28,8 +28,8 @@
 - 负责把工具名解析为具体执行目标。
 - 典型路由目标：
   - `execution` 适配器
-  - `leetcode_core` 适配器
-  - `leetcode_multi_agent` 存储/记忆适配器
+  - `core` 适配器
+  - `multi_agent` 存储/记忆适配器
   - 特殊工具（如模板检索）
 
 ### 2.3 执行编排层
@@ -49,7 +49,7 @@
 
 - `service.py`
 - 面向业务层提供轻量服务接口。
-- `mini_codex4lc` 与 `leetcode_multi_agent` 主要通过这层发起工具调用。
+- `react_agent` 与 `multi_agent` 主要通过这层发起工具调用。
 
 ### 3.3 适配器层
 

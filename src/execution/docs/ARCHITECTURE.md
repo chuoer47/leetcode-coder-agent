@@ -94,9 +94,9 @@
 - `tool_executor`
   - 负责“工具注册、路由、执行编排”。
   - `execution` 负责“工具背后的真实执行能力”。
-- `mini_codex4lc`
+- `react_agent`
   - 通过工具层调用 `workspace_*`、`shell_*`、`search_*` 工具。
-- `leetcode_multi_agent`
+- `multi_agent`
   - 通过执行服务跑样例、测试脚本、对拍。
 - `activity_log`
   - 负责记录执行事件。

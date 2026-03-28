@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from leetcode_multi_agent.model import Problem, ReviewResult, RunResult, SolutionDraft, TestCase, TestCaseResult, TestGenerationRequest
-from leetcode_multi_agent.prompts import (
+from multi_agent.model import Problem, ReviewResult, RunResult, SolutionDraft, TestCase, TestCaseResult, TestGenerationRequest
+from multi_agent.prompts import (
     build_note_user_prompt,
     build_reviewer_reassess_prompt,
     build_reviewer_test_request_prompt,
@@ -14,7 +14,7 @@ from leetcode_multi_agent.prompts import (
     build_solver_user_prompt,
     build_test_agent_user_prompt,
 )
-from leetcode_multi_agent.protocols import (
+from multi_agent.protocols import (
     PROTOCOL_SCHEMA_VERSION,
     ProtocolSemanticError,
     ProtocolValidationError,

@@ -5,19 +5,19 @@ import json
 import sys
 from pathlib import Path
 
-from leetcode_core import build_recent_regular_contest_manifest, fetch_recent_regular_contests
-from leetcode_multi_agent.config import load_settings
+from core import build_recent_regular_contest_manifest, fetch_recent_regular_contests
+from multi_agent.config import load_settings
 from tool_executor import ToolExecutionService
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="抓取最近 regular contests 并归一化 40 道题")
-    parser.add_argument("--env-file", type=Path, default=None, help="leetcode_multi_agent 环境文件")
+    parser.add_argument("--env-file", type=Path, default=None, help="multi_agent 环境文件")
     parser.add_argument("--limit", type=int, default=10, help="抓取最近多少场 regular contest")
     parser.add_argument("--offset", type=int, default=0, help="跳过最新多少场，再开始抓取（0 表示从最新开始）")
     parser.add_argument("--timeout", type=float, default=30.0, help="网络超时（秒）")
     parser.add_argument("--refresh", action="store_true", help="忽略 contest/problem 本地缓存并重新拉取")
-    parser.add_argument("--cache-dir", type=Path, default=None, help="LeetCode 缓存目录，默认 data/leetcode_multi_agent/leetcode")
+    parser.add_argument("--cache-dir", type=Path, default=None, help="LeetCode 缓存目录，默认 data/multi_agent/leetcode")
     parser.add_argument("--output", type=Path, default=None, help="聚合清单输出路径")
     parser.add_argument(
         "--sync-test-dir",

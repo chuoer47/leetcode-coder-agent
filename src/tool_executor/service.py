@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from execution.model import ExecutionError, TestScriptExecutionResult
-from leetcode_multi_agent.model import Problem, RetrievedMemory, RunResult, TestCase, TestCaseResult
+from multi_agent.model import Problem, RetrievedMemory, RunResult, TestCase, TestCaseResult
 
 from .executor import ToolExecutor
 from .loader import load_registry_from_config

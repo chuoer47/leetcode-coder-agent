@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from leetcode_multi_agent.config import Settings
-from leetcode_multi_agent.llm import BaseLLMBackend
-from leetcode_multi_agent.orchestrator import MultiAgentOrchestrator
-from leetcode_multi_agent.prompts import (
+from multi_agent.config import Settings
+from multi_agent.llm import BaseLLMBackend
+from multi_agent.orchestrator import MultiAgentOrchestrator
+from multi_agent.prompts import (
     NOTE_SYSTEM_PROMPT,
     REVIEWER_REASSESS_PROMPT,
     REVIEWER_SYSTEM_PROMPT,

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import leetcode_ma_webui.api as api_module
-import leetcode_ma_webui.mini_codex4lc.api as mini_api_module
-from leetcode_ma_webui.api import create_app
+import webui.api as api_module
+import webui.react_agent.api as react_api_module
+from webui.api import create_app
 
 
 def _make_client():
@@ -18,7 +18,7 @@ def test_index_and_static_assets() -> None:
     assert root_resp.status_code == 200
     assert "统一刷题工作台" in root_resp.get_data(as_text=True)
 
-    index_resp = client.get("/leetcode-multi-agent/")
+    index_resp = client.get("/multi-agent/")
     assert index_resp.status_code == 200
     assert "LeetCode Agent Web Studio" in index_resp.get_data(as_text=True)
 
@@ -38,9 +38,9 @@ def test_index_and_static_assets() -> None:
     assert css_resp.status_code == 200
     assert "--c-main" in css_resp.get_data(as_text=True)
 
-    mini_resp = client.get("/mini-codex4lc/")
-    assert mini_resp.status_code == 200
-    assert "统一刷题工作台" in mini_resp.get_data(as_text=True)
+    react_resp = client.get("/react-agent/")
+    assert react_resp.status_code == 200
+    assert "统一刷题工作台" in react_resp.get_data(as_text=True)
 
 
 def test_health_api() -> None:
@@ -51,11 +51,11 @@ def test_health_api() -> None:
     assert payload["ok"] is True
     assert payload["data"]["schema_version"] == "v2"
 
-    mini_resp = client.get("/mini-codex4lc/api/health")
-    assert mini_resp.status_code == 200
-    mini_payload = mini_resp.get_json()
-    assert mini_payload["ok"] is True
-    assert mini_payload["data"]["project"] == "mini_codex4lc"
+    react_resp = client.get("/react-agent/api/health")
+    assert react_resp.status_code == 200
+    react_payload = react_resp.get_json()
+    assert react_payload["ok"] is True
+    assert react_payload["data"]["project"] == "react_agent"
 
 
 def test_run_api_success(monkeypatch) -> None:
@@ -282,18 +282,18 @@ def test_submit_leetcode_auto_api(monkeypatch) -> None:
     assert payload["data"]["submitted"]["submission_id"] == "123"
 
 
-def test_mini_run_api(monkeypatch) -> None:
+def test_react_run_api(monkeypatch) -> None:
     client = _make_client()
 
     def fake_run_problem(payload):
         assert payload["problem_path"] == "examples/problems/two_sum.json"
         return {
-            "run_id": "mini_r1",
+            "run_id": "react_r1",
             "slug": "two-sum",
             "title": "两数之和",
             "backend": "openai",
             "model": "qwen3-coder-next:latest",
-            "output_dir": "outputs/mini_codex4lc/two-sum/mini_r1",
+            "output_dir": "outputs/react_agent/two-sum/react_r1",
             "final_passed": True,
             "final_pass_count": 3,
             "total_tests": 3,
@@ -303,33 +303,33 @@ def test_mini_run_api(monkeypatch) -> None:
             "stopped_reason": "final_answer",
         }
 
-    monkeypatch.setattr(mini_api_module.services, "run_problem", fake_run_problem)
-    resp = client.post("/mini-codex4lc/api/run", json={"problem_path": "examples/problems/two_sum.json"})
+    monkeypatch.setattr(react_api_module.services, "run_problem", fake_run_problem)
+    resp = client.post("/react-agent/api/run", json={"problem_path": "examples/problems/two_sum.json"})
     assert resp.status_code == 200
     payload = resp.get_json()
     assert payload["ok"] is True
     assert payload["data"]["slug"] == "two-sum"
 
 
-def test_mini_fetch_and_submit_api(monkeypatch) -> None:
+def test_react_fetch_and_submit_api(monkeypatch) -> None:
     client = _make_client()
 
     monkeypatch.setattr(
-        mini_api_module.services,
+        react_api_module.services,
         "fetch_leetcode",
-        lambda payload: {"slug": "two-sum", "normalized_path": "data/mini_codex4lc/leetcode/normalized/two-sum.json"},
+        lambda payload: {"slug": "two-sum", "normalized_path": "data/react_agent/leetcode/normalized/two-sum.json"},
     )
     monkeypatch.setattr(
-        mini_api_module.services,
+        react_api_module.services,
         "submit_leetcode_auto",
         lambda payload: {"prepared": {"slug": "two-sum"}, "submitted": {"submission_id": "321"}},
     )
 
-    fetch_resp = client.post("/mini-codex4lc/api/fetch-leetcode", json={"url": "two-sum"})
+    fetch_resp = client.post("/react-agent/api/fetch-leetcode", json={"url": "two-sum"})
     assert fetch_resp.status_code == 200
     assert fetch_resp.get_json()["data"]["slug"] == "two-sum"
 
-    submit_resp = client.post("/mini-codex4lc/api/submit-leetcode-auto", json={"output_dir": "outputs/mini/two-sum"})
+    submit_resp = client.post("/react-agent/api/submit-leetcode-auto", json={"output_dir": "outputs/react_agent/two-sum"})
     assert submit_resp.status_code == 200
     assert submit_resp.get_json()["data"]["submitted"]["submission_id"] == "321"
 
@@ -357,7 +357,7 @@ def test_benchmark_api(monkeypatch) -> None:
         assert payload["problem_path"] == "examples/problems/two_sum.json"
         return {
             "experiment_id": "bench_demo",
-            "report_path": "data/leetcode_benchmark/reports/bench_demo/comparison_report.md",
+            "report_path": "data/benchmark/reports/bench_demo/comparison_report.md",
             "comparison": {
                 "slug": "two-sum",
                 "baseline_local": "4/4",

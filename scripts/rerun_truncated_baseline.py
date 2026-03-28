@@ -42,7 +42,7 @@ def _symlink_or_copy(src: Path, dst: Path) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="一次性重跑：仅 baseline（修复输出截断用）")
-    parser.add_argument("--env-file", type=Path, default=Path(".env.mini_codex4lc"), help="运行环境文件")
+    parser.add_argument("--env-file", type=Path, default=Path(".env.react_agent"), help="运行环境文件")
     parser.add_argument("--problems-dir", type=Path, default=Path("data/test"), help="题目 JSON 目录（默认 data/test）")
     parser.add_argument("--backend", choices=["openai"], default=None, help="可选覆盖 backend（默认走 env）")
     parser.add_argument("--model", default=None, help="可选覆盖 model（默认走 env）")
@@ -79,17 +79,17 @@ def main() -> int:
         return 2
 
     # 强制覆盖 baseline 相关配置，避免 env_file 中的旧值影响本次重跑。
-    os.environ["LC_BENCH_BASELINE_API_TIMEOUT_SECONDS"] = str(args.baseline_api_timeout_seconds)
-    os.environ["LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS"] = str(args.baseline_max_output_tokens)
-    os.environ["LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS"] = str(args.baseline_code_max_output_tokens)
+    os.environ["BENCH_BASELINE_API_TIMEOUT_SECONDS"] = str(args.baseline_api_timeout_seconds)
+    os.environ["BENCH_BASELINE_MAX_OUTPUT_TOKENS"] = str(args.baseline_max_output_tokens)
+    os.environ["BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS"] = str(args.baseline_code_max_output_tokens)
     # 即便 record 已存在也强制重跑（本脚本通常用于修复一次脏结果）。
-    os.environ["LC_BENCH_SKIP_EXISTING"] = "0"
+    os.environ["BENCH_SKIP_EXISTING"] = "0"
 
     experiment_id = args.experiment_id or f"baseline_rerun_truncated_{_now_stamp()}"
 
-    from leetcode_benchmark.config import load_settings
-    from leetcode_benchmark.suite import BenchmarkSuiteRunner
-    from leetcode_benchmark.utils import write_json
+    from benchmark.config import load_settings
+    from benchmark.suite import BenchmarkSuiteRunner
+    from benchmark.utils import write_json
 
     with tempfile.TemporaryDirectory(prefix="leetcode_ma_baseline_rerun_") as tmp:
         tmp_dir = Path(tmp)
@@ -105,9 +105,9 @@ def main() -> int:
         print(f"  tmp_problems_dir={tmp_dir}")
         print(f"  slugs={len(TRUNCATED_SLUGS)}")
         print("  baseline_overrides:")
-        print(f"    LC_BENCH_BASELINE_API_TIMEOUT_SECONDS={os.environ['LC_BENCH_BASELINE_API_TIMEOUT_SECONDS']}")
-        print(f"    LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS={os.environ['LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS']}")
-        print(f"    LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS={os.environ['LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS']}")
+        print(f"    BENCH_BASELINE_API_TIMEOUT_SECONDS={os.environ['BENCH_BASELINE_API_TIMEOUT_SECONDS']}")
+        print(f"    BENCH_BASELINE_MAX_OUTPUT_TOKENS={os.environ['BENCH_BASELINE_MAX_OUTPUT_TOKENS']}")
+        print(f"    BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS={os.environ['BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS']}")
 
         records = runner.run_baseline_batch(problems_dir=tmp_dir, experiment_id=experiment_id)
         accepted = sum(1 for item in records if getattr(item.online_submission, "accepted", False))
@@ -125,9 +125,9 @@ def main() -> int:
                 "tmp_problems_dir": str(tmp_dir),
                 "slugs": TRUNCATED_SLUGS,
                 "baseline_overrides": {
-                    "LC_BENCH_BASELINE_API_TIMEOUT_SECONDS": float(args.baseline_api_timeout_seconds),
-                    "LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS": int(args.baseline_max_output_tokens),
-                    "LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS": int(args.baseline_code_max_output_tokens),
+                    "BENCH_BASELINE_API_TIMEOUT_SECONDS": float(args.baseline_api_timeout_seconds),
+                    "BENCH_BASELINE_MAX_OUTPUT_TOKENS": int(args.baseline_max_output_tokens),
+                    "BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS": int(args.baseline_code_max_output_tokens),
                 },
                 "summary": {
                     "total": len(records),

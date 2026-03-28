@@ -2,7 +2,7 @@
 
 `activity_log` 是仓库里的通用日志基础设施项目，负责把“运行中发生了什么”稳定地记录下来。
 
-它不关心 LeetCode 业务本身，只提供可复用的日志能力，供 `leetcode_multi_agent`、`mini_codex4lc`、`execution`、`leetcode_core`、`leetcode_benchmark`、`leetcode_ma_webui` 等项目共享。
+它不关心 LeetCode 业务本身，只提供可复用的日志能力，供 `multi_agent`、`react_agent`、`execution`、`core`、`benchmark`、`webui` 等项目共享。
 
 ## 这个项目解决什么问题
 

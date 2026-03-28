@@ -154,7 +154,7 @@
 
 ### 5.3 模板检索约定（`template_retrieve`）
 
-主调侧（如 `mini_codex4lc`）只应调用 `template_retrieve`，不应直接调用模板 shell 工具。
+主调侧（如 `react_agent`）只应调用 `template_retrieve`，不应直接调用模板 shell 工具。
 
 入参约束：
 
@@ -188,7 +188,7 @@
 约束：
 
 - 入参对 agent 仅暴露：`query`、`top_k`。
-- 真实密钥由环境变量注入（`SERPAPI_API_KEY` / `LMA_SERPAPI_API_KEY`）。
+- 真实密钥由环境变量注入（`SERPAPI_API_KEY` / `MA_SERPAPI_API_KEY`）。
 - 输出统一归一化为 `items[]`（`title/url/snippet/source/position/date`）。
 
 ### 5.5 LeetCode 工具

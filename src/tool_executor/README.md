@@ -17,7 +17,7 @@
 
 - 从配置文件加载工具定义。
 - 统一工具调用协议与错误模型。
-- 对接 `execution`、`leetcode_core`、`leetcode_multi_agent` 等现有能力。
+- 对接 `execution`、`core`、`multi_agent` 等现有能力。
 - 为 Agent 暴露稳定的工具目录，而不是让业务层自己硬连各种工具函数。
 - 提供模板检索子流程 `template_retrieve`。
 

@@ -16,7 +16,7 @@ from execution import (
 )
 from execution.workspace_tools import WorkspaceToolService
 from execution.workspace_tools.layout import RunWorkspace
-from leetcode_core.submit import (
+from core.submit import (
     build_confirm_token,
     build_leetcode_submission_code,
     check_leetcode_cn_submission,
@@ -24,10 +24,10 @@ from leetcode_core.submit import (
     prepare_submission_from_output,
     submit_leetcode_cn_solution,
 )
-from leetcode_core.sync import extract_leetcode_slug, fetch_leetcode_cn_question, fetch_normalize_and_cache
-from leetcode_multi_agent.config import load_settings
-from leetcode_multi_agent.model import Problem, TestCase
-from leetcode_multi_agent.storage import SQLiteStorage
+from core.sync import extract_leetcode_slug, fetch_leetcode_cn_question, fetch_normalize_and_cache
+from multi_agent.config import load_settings
+from multi_agent.model import Problem, TestCase
+from multi_agent.storage import SQLiteStorage
 
 from .model import ToolRuntimeContext
 from .template_scout import TemplateScoutRunner
@@ -455,7 +455,7 @@ def serp_search(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[
 
     api_key = str(getattr(settings, "serpapi_api_key", "") or "").strip()
     if not api_key:
-        raise ValueError("未配置 SERPAPI_API_KEY（可使用 LMA_SERPAPI_API_KEY 或 SERPAPI_API_KEY）")
+        raise ValueError("未配置 SERPAPI_API_KEY（可使用 MA_SERPAPI_API_KEY 或 SERPAPI_API_KEY）")
 
     cache_dir = Path(settings.data_dir) / "serpapi_cache"
     cache_ttl_seconds = max(0, int(getattr(settings, "serpapi_cache_ttl_seconds", 1800) or 1800))

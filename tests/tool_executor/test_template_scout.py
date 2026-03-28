@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from leetcode_multi_agent.model import Settings
+from multi_agent.model import Settings
 from tool_executor.model import ToolCallResult, ToolRuntimeContext
 from tool_executor.template_scout import TemplateScoutRunner
 

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 
-from leetcode_multi_agent.model import Problem, ReviewResult, RunResult, SolutionDraft, TestCase, TestCaseResult, TestGenerationRequest
-from leetcode_multi_agent.prompts import build_reviewer_reassess_prompt
+from multi_agent.model import Problem, ReviewResult, RunResult, SolutionDraft, TestCase, TestCaseResult, TestGenerationRequest
+from multi_agent.prompts import build_reviewer_reassess_prompt
 
 
 def _problem() -> Problem:
@@ -54,8 +54,8 @@ def _request() -> TestGenerationRequest:
 
 
 def test_reassess_prompt_compacts_ext_run_with_failed_samples(monkeypatch) -> None:
-    monkeypatch.setenv("LMA_REASSESS_FAILED_TOP_K", "1")
-    monkeypatch.setenv("LMA_REASSESS_VALUE_PREVIEW_CHARS", "100")
+    monkeypatch.setenv("MA_REASSESS_FAILED_TOP_K", "1")
+    monkeypatch.setenv("MA_REASSESS_VALUE_PREVIEW_CHARS", "100")
 
     huge_row = [1] * 20000
     base_run = RunResult(

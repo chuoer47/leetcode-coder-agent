@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from leetcode_multi_agent.model import RunResult, TestCase
+from multi_agent.model import RunResult, TestCase
 
 from ..model import DuelRunResult, SandboxPolicy
 from ..sandbox_runner import run_command

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import leetcode_multi_agent.cli as cli
-from leetcode_multi_agent.model import ProblemRunSummary, Settings
+import multi_agent.cli as cli
+from multi_agent.model import ProblemRunSummary, Settings
 
 
 class _FakeToolService:
@@ -183,6 +183,6 @@ def test_cli_env_file_forwarded(monkeypatch) -> None:
     monkeypatch.setattr(cli, "load_settings", _fake_load_settings)
     monkeypatch.setattr(cli.ToolExecutionService, "from_config", lambda *args, **kwargs: fake)
 
-    code = cli.list_runs(limit=2, env_file=Path(".env.leetcode_multi_agent"))
+    code = cli.list_runs(limit=2, env_file=Path(".env.multi_agent"))
     assert code == 0
-    assert captured["kwargs"]["env_file"] == Path(".env.leetcode_multi_agent")
+    assert captured["kwargs"]["env_file"] == Path(".env.multi_agent")

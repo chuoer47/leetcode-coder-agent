@@ -52,5 +52,5 @@
 - `llm.request / llm.response / llm.error`
 - `execution.run_solution.start / end`
 - `execution.run_test_generator.start / end`
-- `leetcode_core.fetch_normalize.start / end`
-- `leetcode_core.submit.start / end`
+- `core.fetch_normalize.start / end`
+- `core.submit.start / end`

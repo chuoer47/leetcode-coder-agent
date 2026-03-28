@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from leetcode_multi_agent.prompts.loader import PromptConfigError, load_prompt, reload_prompts
+from multi_agent.prompts.loader import PromptConfigError, load_prompt, reload_prompts
 
 
 def test_load_prompt_from_custom_profile(tmp_path: Path) -> None:

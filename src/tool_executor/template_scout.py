@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from activity_log import EventLogger, NOOP_EVENT_LOGGER, sanitize_text_snapshot
-from leetcode_multi_agent.llm import OpenAICompatibleBackend
+from multi_agent.llm import OpenAICompatibleBackend
 
 from .model import ToolRuntimeContext
 from .service import ToolExecutionService

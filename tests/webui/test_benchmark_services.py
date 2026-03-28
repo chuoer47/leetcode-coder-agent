@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import leetcode_ma_webui.benchmark_services as benchmark_services
-from leetcode_benchmark.model import (
+import webui.benchmark_services as benchmark_services
+from benchmark.model import (
     AgentMetrics,
     BenchmarkSettings,
     ExperimentRunRecord,
@@ -11,7 +11,7 @@ from leetcode_benchmark.model import (
     LocalEvalMetrics,
     OnlineSubmissionMetrics,
 )
-from mini_codex4lc.model import MiniCodexSettings
+from react_agent.model import ReactAgentSettings
 
 
 def _record(mode: str, *, output_dir: str) -> ExperimentRunRecord:
@@ -48,7 +48,7 @@ def _record(mode: str, *, output_dir: str) -> ExperimentRunRecord:
 
 def test_run_single_benchmark(monkeypatch, tmp_path: Path) -> None:
     settings = BenchmarkSettings(
-        runtime_settings=MiniCodexSettings(),
+        runtime_settings=ReactAgentSettings(),
         reports_dir=tmp_path / "reports",
         outputs_dir=tmp_path / "outputs",
         data_dir=tmp_path / "data",
@@ -101,7 +101,7 @@ def test_run_single_benchmark(monkeypatch, tmp_path: Path) -> None:
 
 def test_run_single_baseline(monkeypatch, tmp_path: Path) -> None:
     settings = BenchmarkSettings(
-        runtime_settings=MiniCodexSettings(),
+        runtime_settings=ReactAgentSettings(),
         reports_dir=tmp_path / "reports",
         outputs_dir=tmp_path / "outputs",
         data_dir=tmp_path / "data",

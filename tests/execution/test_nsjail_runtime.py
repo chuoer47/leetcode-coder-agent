@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 import pytest
 
-from leetcode_multi_agent.model import TestCase as LcTestCase
+from multi_agent.model import TestCase as LcTestCase
 from execution.code_runner import run_python_solution
 from execution.sandbox_runner import run_python_file
 from execution.test_script_runner import execute_test_generator_script
@@ -13,7 +14,7 @@ from execution.test_script_runner import execute_test_generator_script
 
 class _NsJailSettings:
     sandbox_backend = "nsjail"
-    sandbox_nsjail_path = os.getenv("LMA_SANDBOX_NSJAIL_PATH", "/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail")
+    sandbox_nsjail_path = os.getenv("MA_SANDBOX_NSJAIL_PATH", shutil.which("nsjail") or "nsjail")
     sandbox_memory_limit_mb = 256
     sandbox_max_cpus = 1
     sandbox_max_processes = 64

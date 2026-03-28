@@ -9,7 +9,7 @@ import pytest
 from execution.model import AgentRuntimeSettings, SandboxPolicy
 from execution.service import SandboxExecutionService
 from execution.workspace_tools.service import WorkspaceToolService
-from leetcode_multi_agent.model import TestCase as LcTestCase
+from multi_agent.model import TestCase as LcTestCase
 
 
 def _service(tmp_path: Path) -> WorkspaceToolService:

@@ -9,7 +9,7 @@ from typing import Any
 
 from openai import OpenAI
 
-from leetcode_multi_agent.config import load_settings
+from multi_agent.config import load_settings
 from tool_executor.model import ToolRuntimeContext
 from tool_executor.service import ToolExecutionService
 
@@ -150,7 +150,7 @@ def main() -> int:
 
     settings = load_settings(model_override=args.model, env_file=env_file)
     if not settings.serpapi_api_key:
-        print("[ERROR] 未检测到 SERPAPI_API_KEY / LMA_SERPAPI_API_KEY")
+        print("[ERROR] 未检测到 SERPAPI_API_KEY / MA_SERPAPI_API_KEY")
         return 2
 
     service = ToolExecutionService.from_config(settings=settings)

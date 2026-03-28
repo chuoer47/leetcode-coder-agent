@@ -83,17 +83,17 @@ SQLite + JSONL 的组合已经足够覆盖：
 
 ## 5. 与其他项目的关系
 
-- `leetcode_multi_agent`
+- `multi_agent`
   - 记录多 Agent 生命周期和协议事件。
-- `mini_codex4lc`
+- `react_agent`
   - 记录 ReAct 轨迹、工具调用、风险指标。
 - `execution`
   - 记录沙盒与执行事件。
-- `leetcode_core`
+- `core`
   - 记录拉题、归一化、提交、状态查询事件。
-- `leetcode_benchmark`
+- `benchmark`
   - 记录实验、报告、提交节流事件。
-- `leetcode_ma_webui`
+- `webui`
   - 记录接口请求与运行入口。
 
 ## 6. 扩展点

@@ -75,7 +75,7 @@
 
 适用场景：
 
-- `mini_codex4lc` 的 `duel_generate` 状态
+- `react_agent` 的 `duel_generate` 状态
 - 对拍前需要更完整的小样本数据集
 
 ### 3.5 `run_duel(...) -> DuelRunResult`
