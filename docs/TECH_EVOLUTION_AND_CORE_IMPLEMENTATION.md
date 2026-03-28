@@ -5,7 +5,7 @@
 - 角度一：基于 `git` 历史梳理技术演化、遇到的问题与选型原因。
 - 角度二：按模块拆开，讲清每一部分的核心实现与工程价值。
 
-本文档对应的是整个仓库，而不仅是 `src/leetcode_multi_agent/` 单一包。
+本文档对应的是整个仓库，而不仅是 `src/multi_agent/` 单一包。
 
 ## 1. 先看当前项目全貌
 
@@ -15,12 +15,12 @@
 | --- | --- | --- |
 | `activity_log` | 结构化日志、运行级 JSONL、SQLite 事件存储 | 日志是跨项目基础设施，不应该散落在业务里 |
 | `execution` | 沙盒执行、代码评测、测试脚本执行、对拍、workspace 工具、shell 工具 | 执行安全和业务流程要解耦，方便单测和替换 |
-| `leetcode_core` | 拉题、归一化、竞赛抓取、提交 | 站点接入逻辑与 Agent 编排分离 |
+| `core` | 拉题、归一化、竞赛抓取、提交 | 站点接入逻辑与 Agent 编排分离 |
 | `tool_executor` | 工具注册、路由、执行编排、适配器 | 统一 Agent 工具调用面，避免 if-else 蔓延 |
-| `leetcode_multi_agent` | 多 Agent 主业务 | 保留多角色协作主线 |
-| `mini_codex4lc` | 单 Agent ReAct loop | 用于验证 Codex 风格的工具闭环 |
-| `leetcode_benchmark` | baseline / agent 实验与报告 | 统一沉淀指标，不让实验逻辑污染主业务 |
-| `leetcode_ma_webui` | 统一 Web 门户与运行入口 | 保持 Web 层尽量薄，只做接口编排与展示 |
+| `multi_agent` | 多 Agent 主业务 | 保留多角色协作主线 |
+| `react_agent` | 单 Agent ReAct loop | 用于验证 Codex 风格的工具闭环 |
+| `benchmark` | baseline / agent 实验与报告 | 统一沉淀指标，不让实验逻辑污染主业务 |
+| `webui` | 统一 Web 门户与运行入口 | 保持 Web 层尽量薄，只做接口编排与展示 |
 | `templates` | 模板库与导航 | 作为模型检索的稳定知识底座 |
 
 项目最终形态不是单一 Agent 程序，而是一套围绕“Agent + Tool + Execution + Evaluation”搭建的实验平台。
@@ -52,7 +52,7 @@
 为什么这样选：
 
 - 代码执行属于高风险能力，应该被当成基础设施，而不是业务细节。
-- 独立之后，`execution` 可以被 `leetcode_multi_agent`、`mini_codex4lc`、`tool_executor` 共同复用。
+- 独立之后，`execution` 可以被 `multi_agent`、`react_agent`、`tool_executor` 共同复用。
 
 保留下来的价值：
 
@@ -88,7 +88,7 @@
 
 代表提交：
 
-- `a040336 refactor(leetcode_core): extract leetcode business logic to standalone package`
+- `a040336 refactor(core): extract leetcode business logic to standalone package`
 - `fe0d3cc refactor(logging): extract reusable activity_log package with sqlite event store`
 - `3f4afcd refactor(model): centralize dataclass classes under model package`
 - `5246cc8 refactor(errors): centralize custom exceptions under errors package`
@@ -102,7 +102,7 @@
 
 最后的选型：
 
-- 提取 `leetcode_core` 做 LeetCode 业务核心层。
+- 提取 `core` 做 LeetCode 业务核心层。
 - 提取 `activity_log` 做统一日志基础设施。
 - 把 dataclass/error/prompt 组织方式都做规范化。
 
@@ -166,10 +166,10 @@
 
 代表提交：
 
-- `286c15e feat(mini-codex4lc): add single-agent runtime with planner-react loop`
-- `5979af1 feat(mini-codex4lc): migrate to six-state runtime with default duel flow`
-- `9c265ba refactor(mini-codex4lc): switch to single ReAct loop and drop state machine`
-- `5f4ae39 refactor(mini-codex4lc): switch react loop to workspace tool workflow`
+- `286c15e feat(react-agent): add single-agent runtime with planner-react loop`
+- `5979af1 feat(react-agent): migrate to six-state runtime with default duel flow`
+- `9c265ba refactor(react-agent): switch to single ReAct loop and drop state machine`
+- `5f4ae39 refactor(react-agent): switch react loop to workspace tool workflow`
 
 当时的问题：
 
@@ -182,7 +182,7 @@
 
 最后的选型：
 
-- 保留 `mini_codex4lc`，但从状态机回退到单 ReAct loop。
+- 保留 `react_agent`，但从状态机回退到单 ReAct loop。
 - 让运行时只负责：
   - 组装上下文
   - 调模型
@@ -201,7 +201,7 @@
 
 - `bc48e96 feat(execution): add run-scoped workspace tools (file IO, patch apply, file-based test/duel)`
 - `c7fdc75 feat(tool-executor): add workspace tools with hidden run-root context and diff patching`
-- `a3c3c81 fix(mini-codex4lc): deduplicate available tools after legacy mapping`
+- `a3c3c81 fix(react-agent): deduplicate available tools after legacy mapping`
 
 当时的问题：
 
@@ -238,7 +238,7 @@
 
 最后的选型：
 
-- 构建 `leetcode_benchmark` 统一做 baseline / agent 实验、自动提交与报告。
+- 构建 `benchmark` 统一做 baseline / agent 实验、自动提交与报告。
 - 建设模板库，并通过 `template_retrieve` 子代理做受限只读检索。
 - 修复题面归一化细节，补竞赛抓取脚本。
 - 接入 SerpAPI，保留外部搜索能力。
@@ -253,10 +253,10 @@
 
 - `b4630c6 fix(execution): enforce sandbox degrade policy and expose metadata`
 - `62f84f1 fix(execution): harden shell search and test script parsing`
-- `9a8dc23 fix(mini-codex4lc): expose sandbox fail-on-degrade setting`
-- `3e4a5eb refactor(mini-codex4lc): unify runtime pipeline and externalize tool allowlist`
-- `871bc70 refactor(mini-codex4lc): extract runner runtime modules`
-- `de4664b docs(mini-codex4lc): document runner decoupling modules`
+- `9a8dc23 fix(react-agent): expose sandbox fail-on-degrade setting`
+- `3e4a5eb refactor(react-agent): unify runtime pipeline and externalize tool allowlist`
+- `871bc70 refactor(react-agent): extract runner runtime modules`
+- `de4664b docs(react-agent): document runner decoupling modules`
 
 当时的问题：
 
@@ -361,9 +361,9 @@
 - workspace 工具隐藏真实路径，只暴露稳定动作。
 - `patches/` 和 `observations/` 审计落盘。
 
-### 3.3 `leetcode_core`：把站点接入逻辑从业务中剥离出来
+### 3.3 `core`：把站点接入逻辑从业务中剥离出来
 
-`leetcode_core` 负责的不是 Agent，而是“怎么和 leetcode.cn 正确打交道”。
+`core` 负责的不是 Agent，而是“怎么和 leetcode.cn 正确打交道”。
 
 核心能力：
 
@@ -426,7 +426,7 @@
 - Web、CLI、multi-agent、mini-agent 都能走一套工具调用链路。
 - 模板检索、LeetCode run/submit、shell、workspace 都有了统一入口。
 
-### 3.5 `leetcode_multi_agent`：主业务编排层
+### 3.5 `multi_agent`：主业务编排层
 
 这是项目最初的主线，也是你对外最容易讲的部分。
 
@@ -476,7 +476,7 @@
 
 这也是为什么后面要并行推进单 Agent 路线。
 
-### 3.6 `mini_codex4lc`：验证 Codex 风格单 Agent 的实验线
+### 3.6 `react_agent`：验证 Codex 风格单 Agent 的实验线
 
 这个模块是项目里最值得讲“思考变化”的地方。
 
@@ -521,7 +521,7 @@
 - 它不是取代多 Agent，而是让你能够回答一个更深的问题：
   - 在真实工程里，能力提升究竟来自“更多角色”，还是来自“更好的工具和反馈闭环”？
 
-### 3.7 `leetcode_benchmark`：让项目从“感觉好像行”变成“可对比”
+### 3.7 `benchmark`：让项目从“感觉好像行”变成“可对比”
 
 这个模块的职责很清楚：
 
@@ -542,7 +542,7 @@
 
 为什么单独做：
 
-- benchmark 不应该污染 `mini_codex4lc` 的求解逻辑。
+- benchmark 不应该污染 `react_agent` 的求解逻辑。
 - 它更像“实验控制台”，而不是“解题系统的一部分”。
 
 这个模块也非常适合面试时讲：
@@ -554,12 +554,12 @@
 
 项目里现在保留一个统一 Web 项目：
 
-- `leetcode_ma_webui`
+- `webui`
 
 其中承载两个页面：
 
-- `leetcode_multi_agent`
-- `mini_codex4lc`
+- `multi_agent`
+- `react_agent`
 
 共同原则：
 

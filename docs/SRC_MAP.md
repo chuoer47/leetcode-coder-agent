@@ -20,11 +20,11 @@
 - 对应测试：`tests/execution/`
 - 关键词：代码执行、沙盒、对拍、shell 工具、workspace 工具
 
-## 3. `src/leetcode_core/`
+## 3. `src/core/`
 
-- 项目说明：`src/leetcode_core/README.md`
-- 详细文档：`src/leetcode_core/docs/`
-- 对应测试：`tests/leetcode_core/`
+- 项目说明：`src/core/README.md`
+- 详细文档：`src/core/docs/`
+- 对应测试：`tests/core/`
 - 关键词：拉题、归一化、竞赛抓取、在线提交
 
 ## 4. `src/tool_executor/`
@@ -34,34 +34,34 @@
 - 对应测试：`tests/tool_executor/`
 - 关键词：工具注册、路由、执行编排、模板检索子代理
 
-## 5. `src/leetcode_multi_agent/`
+## 5. `src/multi_agent/`
 
-- 项目说明：`src/leetcode_multi_agent/README.md`
-- 详细文档：`src/leetcode_multi_agent/docs/`
+- 项目说明：`src/multi_agent/README.md`
+- 详细文档：`src/multi_agent/docs/`
 - 对应测试：
-  - `tests/leetcode_multi_agent/`
+  - `tests/multi_agent/`
   - `tests/pipeline/`
   - `tests/contracts/`
 - 关键词：多 Agent 编排、评分、存储、RAG、闭环测试
 
-## 6. `src/mini_codex4lc/`
+## 6. `src/react_agent/`
 
-- 项目说明：`src/mini_codex4lc/README.md`
-- 详细文档：`src/mini_codex4lc/docs/`
-- 对应测试：`tests/mini_codex4lc/`
+- 项目说明：`src/react_agent/README.md`
+- 详细文档：`src/react_agent/docs/`
+- 对应测试：`tests/react_agent/`
 - 关键词：单 ReAct Agent、工具调用、局部修复、在线提交
 
-## 7. `src/leetcode_benchmark/`
+## 7. `src/benchmark/`
 
-- 项目说明：`src/leetcode_benchmark/README.md`
-- 详细文档：`src/leetcode_benchmark/docs/`
-- 对应测试：`tests/leetcode_benchmark/`
+- 项目说明：`src/benchmark/README.md`
+- 详细文档：`src/benchmark/docs/`
+- 对应测试：`tests/benchmark/`
 - 关键词：baseline、benchmark、指标、实验记录、报告生成
 
-## 8. `src/leetcode_ma_webui/`
+## 8. `src/webui/`
 
-- 项目说明：`src/leetcode_ma_webui/README.md`
-- 详细文档：`src/leetcode_ma_webui/docs/`
+- 项目说明：`src/webui/README.md`
+- 详细文档：`src/webui/docs/`
 - 对应测试：`tests/webui/`
 - 关键词：统一 Web 工作台、运行入口、baseline、benchmark、自动提交
 

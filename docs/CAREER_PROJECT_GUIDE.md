@@ -1,6 +1,6 @@
 # 项目用于简历与面试的表达
 
-本文档的目标不是重复代码说明，而是帮助你把 `leetcode_multi_agent` 包装成一段能打动实习面试官的项目经历。
+本文档的目标不是重复代码说明，而是帮助你把 `multi_agent` 包装成一段能打动实习面试官的项目经历。
 
 适用场景：
 
@@ -57,7 +57,7 @@
 ### 4.1 标准版
 
 - 独立设计并实现一个面向 LeetCode 的 LLM Agent 工程平台，覆盖多 Agent 协同解题、单 Agent ReAct、工具调用、代码沙盒执行、自动提交与实验评测。
-- 将项目拆分为 `activity_log / execution / leetcode_core / tool_executor / leetcode_multi_agent / mini_codex4lc / benchmark / webui` 等多个独立模块，通过配置驱动和统一协议降低耦合。
+- 将项目拆分为 `activity_log / execution / core / tool_executor / multi_agent / react_agent / benchmark / webui` 等多个独立模块，通过配置驱动和统一协议降低耦合。
 - 实现 `nsjail` 轻量沙盒、workspace 文件工具、对拍工具和 LeetCode 归一化缓存，支持从真实题面抓取到本地运行、在线提交、日志回放的一整条闭环。
 - 针对多 Agent 协议开销大、上下文膨胀、模型输出不稳定等问题，逐步引入协议版本化、AOP 上下文压缩、Prompt 组件化和单 Agent ReAct 工具链，提升系统稳定性与可维护性。
 
@@ -149,7 +149,7 @@
 - 早期业务层直接调工具很快会堆出大量 if-else 和兼容逻辑。
 - Tool Executor 的价值在于把注册、路由、执行编排、沙盒、权限和结果协议放在同一层，业务只关心“我想调用什么工具”。
 
-### 8.4 为什么要做 `leetcode_core`
+### 8.4 为什么要做 `core`
 
 推荐回答：
 

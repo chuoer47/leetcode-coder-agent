@@ -5,7 +5,7 @@
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
 - 当前有效目录结构以根目录 `README.md`、`docs/SRC_MAP.md` 和各 `src/<project>/README.md` 为准。
 
-## 2026-03-24（v2：mini_codex4lc runner 解耦收敛）
+## 2026-03-24（v2：react_agent runner 解耦收敛）
 
 ### 本次目标
 
@@ -19,13 +19,13 @@
 - 行数从早期 1k+ 继续下降到当前约 600+ 量级。
 
 2. 新增模块并接入
-- 新增 `src/mini_codex4lc/tool_catalog.py`
+- 新增 `src/react_agent/tool_catalog.py`
   - 负责工具名规范化（legacy -> workspace）与 allowlist 解析。
-- 新增 `src/mini_codex4lc/runtime_helpers.py`
+- 新增 `src/react_agent/runtime_helpers.py`
   - 负责参数归一化、working_state 回写、观测摘要。
-- 新增 `src/mini_codex4lc/runtime_io.py`
+- 新增 `src/react_agent/runtime_io.py`
   - 负责产物落盘、workspace 读取、runtime context 注入。
-- 新增 `src/mini_codex4lc/risk_tracker.py`
+- 新增 `src/react_agent/risk_tracker.py`
   - 负责风险计数与导出。
 
 3. 风险计数统一
@@ -34,23 +34,23 @@
 4. 文档同步
 - 更新：
   - `docs/SRC_MAP.md`
-  - `docs/mini_codex4lc/README.md`
-  - `docs/mini_codex4lc/runtime_contract.md`
+  - `docs/react_agent/README.md`
+  - `docs/react_agent/runtime_contract.md`
 
 ### 验证结果
 
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc tests/mini_codex4lc_webui/test_services.py tests/execution/test_sandbox_runner.py`
+  - `python -m pytest -q tests/react_agent tests/react_agent_webui/test_services.py tests/execution/test_sandbox_runner.py`
 - 结果：
   - `41 passed in 0.86s`
 
 ## 2026-03-23（v2：execution 修复清单收敛）
 
-## 2026-03-24（v2：mini_codex4lc 风险治理与主链路收敛）
+## 2026-03-24（v2：react_agent 风险治理与主链路收敛）
 
 ### 本次目标
 
-- 打通 `mini_codex4lc` 的沙盒“禁止降级”配置。
+- 打通 `react_agent` 的沙盒“禁止降级”配置。
 - 清理关键路径吞异常。
 - 统一 `run` / `run-online` 主链路。
 - 清理状态机遗留死配置字段。
@@ -62,22 +62,22 @@
 ### 本次完成
 
 1. 沙盒禁止降级配置
-- `MiniCodexSettings` 新增 `sandbox_fail_on_degrade`。
-- `MC4LC_SANDBOX_FAIL_ON_DEGRADE` / `LMA_SANDBOX_FAIL_ON_DEGRADE` 已接入解析。
+- `ReactAgentSettings` 新增 `sandbox_fail_on_degrade`。
+- `RA_SANDBOX_FAIL_ON_DEGRADE` / `MA_SANDBOX_FAIL_ON_DEGRADE` 已接入解析。
 
 2. 吞异常清理
 - `runner.py` 中 workspace 读写与 runtime context 注入异常改为 warning 事件日志，不再静默吞掉。
 
 3. 主链路统一
-- `leetcode-ma-mini run-online` 改为直接走 `MiniCodexRunner.run_problem(..., require_online_accept=True)`。
+- `react-agent run-online` 改为直接走 `ReactAgentRunner.run_problem(..., require_online_accept=True)`。
 - 不再走 benchmark runner 的旁路。
 
 4. 死配置清理
-- 移除 `state_max_turns/max_base_repair_rounds/max_duel_repair_rounds` 在 `mini_codex4lc` 的设置与策略字段。
+- 移除 `state_max_turns/max_base_repair_rounds/max_duel_repair_rounds` 在 `react_agent` 的设置与策略字段。
 
 5. 工具白名单外置化
-- 新增 `src/mini_codex4lc/resources/tool_allowlist.v2.json`。
-- 新增 `mini_codex4lc_tool_allowlist_profile/path` 配置并在 runner 启动时加载。
+- 新增 `src/react_agent/resources/tool_allowlist.v2.json`。
+- 新增 `react_agent_tool_allowlist_profile/path` 配置并在 runner 启动时加载。
 
 6. 风险指标落盘
 - `SingleRunSummary` 新增：
@@ -92,12 +92,12 @@
 
 8. 文档与回归矩阵
 - 更新：
-  - `docs/mini_codex4lc/README.md`
-  - `docs/mini_codex4lc/runtime_contract.md`
-  - `docs/mini_codex4lc/ENV.md`
-  - `docs/mini_codex4lc/prompt_contract.md`
+  - `docs/react_agent/README.md`
+  - `docs/react_agent/runtime_contract.md`
+  - `docs/react_agent/ENV.md`
+  - `docs/react_agent/prompt_contract.md`
 - 新增：
-  - `docs/mini_codex4lc/regression_matrix.md`
+  - `docs/react_agent/regression_matrix.md`
 
 ### 本次目标
 
@@ -108,7 +108,7 @@
 ### 本次完成
 
 1. 沙盒降级策略可控化
-- 新增配置：`LMA_SANDBOX_FAIL_ON_DEGRADE`（默认 `0`）。
+- 新增配置：`MA_SANDBOX_FAIL_ON_DEGRADE`（默认 `0`）。
 - `backend=auto` 且 `nsjail` 不可用时：
   - `fail_on_degrade=1`：直接抛错阻断。
   - 否则降级到 `process` 并透传降级标记。
@@ -138,12 +138,12 @@
   - `docs/execution/shell_tools_contract.md`
   - `docs/execution/runner_contract.md`
   - `docs/execution/execution_service_contract.md`
-  - `docs/leetcode_multi_agent/ENV.md`
+  - `docs/multi_agent/ENV.md`
 
 ### 验证结果
 
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution/test_sandbox_runner.py tests/execution/test_shell_tools.py tests/execution/test_test_script_runner.py tests/execution/workspace_tools/test_workspace_tools_service.py tests/tool_executor`
+  - `python -m pytest -q tests/execution/test_sandbox_runner.py tests/execution/test_shell_tools.py tests/execution/test_test_script_runner.py tests/execution/workspace_tools/test_workspace_tools_service.py tests/tool_executor`
 - 结果：
   - `58 passed in 1.44s`
 
@@ -186,35 +186,35 @@
 ### 验证
 
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/template_library/build_competitive_library.py`
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest tests/templates/test_template_library.py tests/tool_executor/test_template_scout.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py tests/mini_codex4lc/test_prompts_loader.py tests/mini_codex4lc/test_runner.py`
+  - `python scripts/template_library/build_competitive_library.py`
+  - `python -m pytest tests/templates/test_template_library.py tests/tool_executor/test_template_scout.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py tests/react_agent/test_prompts_loader.py tests/react_agent/test_runner.py`
 
 ## 2026-03-23（v2：仓库清理，移除过时提示词链路）
 
 ### 本次目标
 
 - 清理仓库中的无关运行缓存文件。
-- 移除 `mini_codex4lc` 过时的单文件提示词兼容链路，统一为组件化提示词体系。
+- 移除 `react_agent` 过时的单文件提示词兼容链路，统一为组件化提示词体系。
 
 ### 本次完成
 
 1. 过时提示词链路移除
 - 删除：
-  - `src/mini_codex4lc/prompts/templates/react_loop_system.md`
+  - `src/react_agent/prompts/templates/react_loop_system.md`
 - 更新：
-  - `src/mini_codex4lc/prompts/config.json`
+  - `src/react_agent/prompts/config.json`
     - 移除 `legacy_single_prompt` profile。
-  - `src/mini_codex4lc/prompts/__init__.py`
+  - `src/react_agent/prompts/__init__.py`
     - 删除 legacy 分支逻辑，统一走组件化 prompt 拼装。
-  - `src/mini_codex4lc/prompts/loader.py`
+  - `src/react_agent/prompts/loader.py`
     - 清理未再使用的 profile map 导出函数。
 
 2. 测试与文档同步
 - 更新：
-  - `tests/mini_codex4lc/test_prompts_loader.py`
+  - `tests/react_agent/test_prompts_loader.py`
     - 删除 legacy 兼容用例，改为组件化配置断言。
-  - `docs/mini_codex4lc/prompt_contract.md`
-  - `docs/mini_codex4lc/README.md`
+  - `docs/react_agent/prompt_contract.md`
+  - `docs/react_agent/README.md`
 
 3. 非跟踪运行缓存清理（工作区）
 - 清空 `__pycache__`、`.pytest_cache` 等运行缓存目录（不影响 git 跟踪文件）。
@@ -222,7 +222,7 @@
 ### 验证结果
 
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest tests/mini_codex4lc/test_prompts_loader.py tests/mini_codex4lc/test_runner.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
+  - `python -m pytest tests/react_agent/test_prompts_loader.py tests/react_agent/test_runner.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
 - 结果：
   - `35 passed in 1.02s`
 
@@ -230,21 +230,21 @@
 
 ### 本次目标
 
-- 完成 `mini_codex4lc` 的提示词-工具解耦，保留 A/B 实验空间。
+- 完成 `react_agent` 的提示词-工具解耦，保留 A/B 实验空间。
 - 新增并接入 `workspace_leetcode_run`、`workspace_leetcode_submit` 两个工具。
 - 让单 Agent 循环可以拿到在线提交结果并继续决策。
 
 ### 本次完成
 
 1. Prompt 组件化与兼容
-- `src/mini_codex4lc/prompts/config.json`
+- `src/react_agent/prompts/config.json`
   - 新增 `default`、`ab_compact_v1`、`legacy_single_prompt` 三个 profile。
-- `src/mini_codex4lc/prompts/loader.py`
+- `src/react_agent/prompts/loader.py`
   - 新增 `load_prompt_optional`、`load_prompt_profile_map`。
-- `src/mini_codex4lc/prompts/__init__.py`
+- `src/react_agent/prompts/__init__.py`
   - 新增 `build_react_loop_system_prompt` 组件化拼装。
   - 运行时自动注入 Runtime Tool Catalog。
-- `src/mini_codex4lc/react_loop_agent.py`
+- `src/react_agent/react_loop_agent.py`
   - 切换到新的 system prompt 构建函数。
 
 2. Tool Executor 新工具
@@ -257,7 +257,7 @@
   - 新增两个工具的 service wrapper。
 
 3. Runner 接入与工作态回灌
-- `src/mini_codex4lc/runner.py`
+- `src/react_agent/runner.py`
   - 主 Agent 白名单加入新工具。
   - 参数归一化、结果摘要、状态更新加入新工具处理逻辑。
   - `working_state` 新增 `online_submission_summary`。
@@ -266,8 +266,8 @@
 
 4. 测试补齐
 - 更新：
-  - `tests/mini_codex4lc/test_prompts_loader.py`
-  - `tests/mini_codex4lc/test_runner.py`
+  - `tests/react_agent/test_prompts_loader.py`
+  - `tests/react_agent/test_runner.py`
   - `tests/tool_executor/test_loader.py`
   - `tests/tool_executor/test_builtin_adapters.py`
   - `tests/tool_executor/test_service.py`
@@ -279,15 +279,15 @@
 ### 验证结果
 
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest tests/mini_codex4lc/test_prompts_loader.py tests/mini_codex4lc/test_runner.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
+  - `python -m pytest tests/react_agent/test_prompts_loader.py tests/react_agent/test_runner.py tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
 - 结果：
   - `36 passed in 0.90s`
 
-## 2026-03-22（v2：mini_codex4lc 切换为单 ReAct loop）
+## 2026-03-22（v2：react_agent 切换为单 ReAct loop）
 
 ### 本次目标
 
-- 将 `mini_codex4lc` 从“硬编码状态机 + 状态内 ReAct”改为“单 ReAct loop”。
+- 将 `react_agent` 从“硬编码状态机 + 状态内 ReAct”改为“单 ReAct loop”。
 - 运行时不再编排状态迁移，仅做：
   - 上下文构建
   - 工具路由与执行（Tool Executor）
@@ -300,48 +300,48 @@
 
 1. 代码结构改造
 - 移除：
-  - `src/mini_codex4lc/state_machine.py`
-  - `src/mini_codex4lc/react_agent.py`
-  - `src/mini_codex4lc/model/state_name.py`
-  - `src/mini_codex4lc/prompts/templates/state_*.md`
+  - `src/react_agent/state_machine.py`
+  - `src/react_agent/react_agent.py`
+  - `src/react_agent/model/state_name.py`
+  - `src/react_agent/prompts/templates/state_*.md`
 - 新增：
-  - `src/mini_codex4lc/react_loop_agent.py`
-  - `src/mini_codex4lc/prompts/templates/react_loop_system.md`
-- `src/mini_codex4lc/runner.py`
+  - `src/react_agent/react_loop_agent.py`
+  - `src/react_agent/prompts/templates/react_loop_system.md`
+- `src/react_agent/runner.py`
   - 重写为单 loop：模型输出 `tool_call/final_answer`，工具执行结果写入 `react_trace` 并回灌。
   - `final_answer` 增加本地样例校验，不通过则继续循环修复。
 
 2. 协议与提示词
-- `src/mini_codex4lc/protocol.py`
+- `src/react_agent/protocol.py`
   - `action_type` 收敛为 `tool_call/final_answer`。
   - 保留转义代码解码与 `tool_name/final_code` 轻量推断。
-- `src/mini_codex4lc/prompts/config.json`
+- `src/react_agent/prompts/config.json`
   - profile 收敛为单键 `react_loop_system`。
 
 3. 产物与兼容
-- `mini_codex4lc` 输出不再写 `state_machine.json`（历史版本遗留产物）。
-- `leetcode_benchmark` 的异常回退输出同步去除 `state_machine.json`。
+- `react_agent` 输出不再写 `state_machine.json`（历史版本遗留产物）。
+- `benchmark` 的异常回退输出同步去除 `state_machine.json`。
 
 4. 测试与回归
 - 定向测试：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc`
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_benchmark`
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc_webui`
+  - `python -m pytest -q tests/react_agent`
+  - `python -m pytest -q tests/benchmark`
+  - `python -m pytest -q tests/react_agent_webui`
 
 5. 真实题目运行 + 自动提交（Ollama）
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run-online --problem examples/problems/two_sum.json --backend openai --model qwen3-coder-next:latest --debug`
+  - `python -m react_agent.cli run-online --problem examples/problems/two_sum.json --backend openai --model qwen3-coder-next:latest --debug`
 - 结果（一次观测）：
   - `local=4/4`
   - `online=AC`
   - `submission_id` 在控制台输出与 `online_submission.json` 中可追溯
-  - 输出目录：`outputs/mini_codex4lc/two-sum/<run_id>/`
+  - 输出目录：`outputs/react_agent/two-sum/<run_id>/`
 
 ## 2026-03-22（v2：implement 切换 template_retrieve 子代理）
 
 ### 本次目标
 
-- 按新设计将 `mini_codex4lc` 的 `implement` 状态改为仅调用 `template_retrieve`。
+- 按新设计将 `react_agent` 的 `implement` 状态改为仅调用 `template_retrieve`。
 - 子代理内部负责模板检索与只读工具调用，主代理不再直接访问模板 shell 工具。
 - 保持失败兜底行为：检索失败返回空，不阻塞主流程。
 
@@ -361,14 +361,14 @@
 - `src/tool_executor/config/tools.v2.json` 新增 `template_retrieve`。
 - `src/tool_executor/adapters.py` 新增 `template_retrieve(...)` 适配函数。
 
-3. mini_codex4lc 切换
-- `src/mini_codex4lc/state_machine.py`
+3. react_agent 切换
+- `src/react_agent/state_machine.py`
   - `implement.allowed_tools` 改为仅 `template_retrieve`。
-- `src/mini_codex4lc/runner.py`
+- `src/react_agent/runner.py`
   - 删除 implement 状态下对模板 shell 工具的参数归一化与工作态摘要逻辑。
   - 新增 `template_retrieve` 参数归一化、结果摘要与 working_state 注入。
   - 主流程不再要求 README 先读守卫。
-- `src/mini_codex4lc/prompts/templates/state_implement_system.md`
+- `src/react_agent/prompts/templates/state_implement_system.md`
   - 改为模板子代理调用协议与示例。
 
 4. 测试补齐
@@ -376,33 +376,33 @@
 - 更新：
   - `tests/tool_executor/test_builtin_adapters.py`
   - `tests/tool_executor/test_loader.py`
-  - `tests/mini_codex4lc/test_runner.py`
+  - `tests/react_agent/test_runner.py`
 
 5. 运行时健壮性修复（LLM JSON 截断）
-- `src/mini_codex4lc/react_agent.py`
+- `src/react_agent/react_agent.py`
   - 将 `Failed to parse model JSON output` 映射为 `ProtocolParseError`。
   - 让运行时按协议错误重试，而不是直接终止整次 run。
-- `tests/mini_codex4lc/test_runner.py`
+- `tests/react_agent/test_runner.py`
   - 新增 “LLM JSON 解析失败后继续运行” 回归测试。
 
 ### 验证结果
 
 1. 定向测试
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_loader.py tests/mini_codex4lc/test_runner.py`
+  - `python -m pytest -q tests/tool_executor/test_template_scout.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_loader.py tests/react_agent/test_runner.py`
 - 结果：
   - `28 passed in 0.64s`
 
 2. 完整例题运行（Ollama）
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --model qwen3-coder-next:latest --debug`
+  - `python -m react_agent.cli run --problem data/multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --model qwen3-coder-next:latest --debug`
 - 结果：
   - 流程可完整结束，不再因 JSON 截断直接崩溃。
   - 一次回归结果：`pass=0/3`，`steps=16`，`stop=fallback_candidate_code`（模型策略质量问题，不是流程异常）。
 
 3. 稳定样例回归（Ollama）
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run --problem examples/problems/two_sum.json --backend openai --model qwen3-coder-next:latest --debug`
+  - `python -m react_agent.cli run --problem examples/problems/two_sum.json --backend openai --model qwen3-coder-next:latest --debug`
 - 结果：
   - `pass=4/4`
   - `steps=9`
@@ -415,7 +415,7 @@
 ### 本次目标
 
 - 完整梳理用户提供的 `常见模板/` 目录，重建更适合 LeetCode 的本地模板库。
-- 把 `mini_codex4lc` 的 `implement` 状态从旧模板工具链切到受限 `shell_*`。
+- 把 `react_agent` 的 `implement` 状态从旧模板工具链切到受限 `shell_*`。
 - 强化“先读 `README.md`，再搜索/浏览，再读模板文件”的探索路径。
 - 修复真实运行中暴露的“implement 达到轮次上限后被强制迁移”的问题。
 
@@ -456,7 +456,7 @@
   - `adapters.py` 适配
   - `service.py` 封装
 
-3. mini_codex4lc 行为切换
+3. react_agent 行为切换
 - `implement` 状态白名单改为：
   - `shell_read_file`
   - `shell_list_directory`
@@ -480,13 +480,13 @@
 
 1. 定向测试
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution/test_shell_tools.py tests/tool_executor/test_loader.py tests/tool_executor/test_service.py tests/tool_executor/test_builtin_adapters.py tests/mini_codex4lc/test_runner.py tests/mini_codex4lc/test_prompts_loader.py`
+  - `python -m pytest -q tests/execution/test_shell_tools.py tests/tool_executor/test_loader.py tests/tool_executor/test_service.py tests/tool_executor/test_builtin_adapters.py tests/react_agent/test_runner.py tests/react_agent/test_prompts_loader.py`
 - 结果：
   - `36 passed in 0.86s`
 
 2. 实题运行
 - 命令：
-  - `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --debug`
+  - `python -m react_agent.cli run --problem data/multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --debug`
 - 最新结果：
   - `run_id=20260319_220743_261702_maximum-points-activated-with-one-addition`
   - `pass=3/3`
@@ -505,7 +505,7 @@
 ### 本次目标
 
 - 在仓库内整理一套高质量算法模板，供 Agent 后续复用。
-- 给 `mini_codex4lc` 的 `implement` 状态增加“只读模板探索”能力。
+- 给 `react_agent` 的 `implement` 状态增加“只读模板探索”能力。
 - 保证模型只能读模板库，不能借 shell 工具越权读取项目其他文件。
 
 ### 本次完成
@@ -541,7 +541,7 @@
 - `src/tool_executor/adapters.py` 增加 shell 工具适配。
 - `src/tool_executor/service.py` 增加 shell 工具轻量封装。
 
-4. mini_codex4lc 接入
+4. react_agent 接入
 - `implement` 状态工具白名单更新为：
   - `shell_list_directory`
   - `shell_search_text`
@@ -560,15 +560,15 @@
 - `tests/tool_executor/test_loader.py`
 - `tests/tool_executor/test_service.py`
 - `tests/tool_executor/test_builtin_adapters.py`
-- `tests/mini_codex4lc/test_runner.py`
-- `tests/mini_codex4lc/test_prompts_loader.py`
+- `tests/react_agent/test_runner.py`
+- `tests/react_agent/test_prompts_loader.py`
 - 结果：`30 passed`
 
 2. 实题运行
 - 题目：
-  - `data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json`
+  - `data/multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json`
 - 命令：
-  - `python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --debug`
+  - `python -m react_agent.cli run --problem data/multi_agent/leetcode/normalized/maximum-points-activated-with-one-addition.json --backend openai --debug`
 - 关键现象：
   - `implement` 状态真实调用了 `shell_search_text`
   - 随后继续调用了 `shell_read_file`
@@ -578,21 +578,21 @@
 
 ### 本次目标
 
-- 为 `leetcode_core` 补齐最近 10 场 regular contest 的真实抓取与归一化脚本。
+- 为 `core` 补齐最近 10 场 regular contest 的真实抓取与归一化脚本。
 - 修复真实执行中暴露的 contest 编号探测与空场次筛选问题。
 - 收尾仓库级文档边界，清理已废弃共享文档引用。
 
 ### 本次完成
 
-1. `leetcode_core` 竞赛抓取能力落地
-- 新增 `src/leetcode_core/contest_sync.py`
+1. `core` 竞赛抓取能力落地
+- 新增 `src/core/contest_sync.py`
 - 新增 dataclass：
-  - `src/leetcode_core/model/contest_question_ref.py`
-  - `src/leetcode_core/model/contest_info.py`
-  - `src/leetcode_core/model/contest_cache_result.py`
+  - `src/core/model/contest_question_ref.py`
+  - `src/core/model/contest_info.py`
+  - `src/core/model/contest_cache_result.py`
 - 对外导出更新到：
-  - `src/leetcode_core/__init__.py`
-  - `src/leetcode_core/model/__init__.py`
+  - `src/core/__init__.py`
+  - `src/core/model/__init__.py`
 
 2. 一次性竞赛抓取脚本
 - 新增 `scripts/fetch_recent_contests.py`
@@ -613,33 +613,33 @@
 4. 文档边界清理
 - 删除旧共享文档目录：`docs/shared/`
 - 删除已废弃接口文档：
-  - `docs/leetcode_multi_agent/interfaces/leetcode_sync_contract.md`
-  - `docs/leetcode_multi_agent/interfaces/leetcode_submit_contract.md`
+  - `docs/multi_agent/interfaces/leetcode_sync_contract.md`
+  - `docs/multi_agent/interfaces/leetcode_submit_contract.md`
 - 重写 / 收尾：
   - `Intro.md`
   - `docs/README.md`
   - `docs/SRC_MAP.md`
   - `docs/execution/*`
-  - `docs/leetcode_core/*`
-  - `docs/leetcode_multi_agent/*`
-  - `docs/leetcode_ma_webui/*`
-  - `docs/mini_codex4lc/*`
-  - `docs/mini_codex4lc_webui/*`
+  - `docs/core/*`
+  - `docs/multi_agent/*`
+  - `docs/webui/*`
+  - `docs/react_agent/*`
+  - `docs/react_agent_webui/*`
   - `docs/tool_executor/*`
 
 ### 验证结果
 
 1. 定向测试
-- `tests/leetcode_core/test_sync.py`
-- `tests/leetcode_core/test_submit.py`
-- `tests/leetcode_core/test_contest_sync.py`
+- `tests/core/test_sync.py`
+- `tests/core/test_submit.py`
+- `tests/core/test_contest_sync.py`
 - `tests/execution/test_duel_dataset_builder.py`
 - `tests/tool_executor/test_service.py`
 - `tests/tool_executor/test_builtin_adapters.py`
 - `tests/tool_executor/test_loader.py`
 - `tests/webui/test_api.py`
 - `tests/webui/test_services_tool_executor.py`
-- `tests/mini_codex4lc_webui/test_services.py`
+- `tests/react_agent_webui/test_services.py`
 - 结果：`50 passed`
 
 2. 真实脚本
@@ -648,9 +648,9 @@
   - `contest_count=10`
   - `unique_problem_count=40`
   - `errors=0`
-  - 输出：`data/leetcode_multi_agent/leetcode/contests/recent_regular_contests_top10.json`
+  - 输出：`data/multi_agent/leetcode/contests/recent_regular_contests_top10.json`
 
-## 2026-03-18（v2：mini_codex4lc 稳定性修复与实题回归）
+## 2026-03-18（v2：react_agent 稳定性修复与实题回归）
 
 ### 改造目标
 
@@ -681,15 +681,15 @@
 - 目标：降低长思维链和超长输出引发的 API 超时概率。
 
 5. 测试补充
-- 新增：`tests/leetcode_multi_agent/test_llm.py`（验证 `think=false` 与 `max_tokens` 注入）
+- 新增：`tests/multi_agent/test_llm.py`（验证 `think=false` 与 `max_tokens` 注入）
 - 新增：
   - `tests/execution/test_code_runner.py`（typing 注解兼容）
   - `tests/execution/test_duel_runner.py`（typing 注解兼容）
-  - `tests/mini_codex4lc/test_runner.py`（协议容错/状态守卫/占位兜底）
-  - `tests/mini_codex4lc/test_protocol.py`（动作推断）
+  - `tests/react_agent/test_runner.py`（协议容错/状态守卫/占位兜底）
+  - `tests/react_agent/test_protocol.py`（动作推断）
 
 6. 实题回归结论
-- 题目：`data/leetcode_multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json`
+- 题目：`data/multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json`
 - 修复后可稳定完成 run，不再因协议异常或无代码直接崩溃。
 - 在 `qwen3:1.7b` 下结果仍有波动（可见 `3/4` 与 `0/4`），主要瓶颈是模型解题能力与输出稳定性，而非流程中断。
 
@@ -697,80 +697,80 @@
 
 ### 改造目标
 
-- 在不拆仓前提下，切开 `leetcode_multi_agent` 与 `mini_codex4lc` 的环境依赖与文档边界。
-- 保留共享基础设施层（`tool_executor/execution/activity_log/leetcode_core`）统一维护。
+- 在不拆仓前提下，切开 `multi_agent` 与 `react_agent` 的环境依赖与文档边界。
+- 保留共享基础设施层（`tool_executor/execution/activity_log/core`）统一维护。
 
 ### 本次完成
 
 1. mini 配置解耦
-- 新增 `src/mini_codex4lc/config.py` 与 `MiniCodexSettings`。
-- `mini_codex4lc` 不再依赖 `leetcode_multi_agent.config.load_settings`。
-- 新增 `MC4LC_*` 命名空间与环境文件加载优先级：
+- 新增 `src/react_agent/config.py` 与 `ReactAgentSettings`。
+- `react_agent` 不再依赖 `multi_agent.config.load_settings`。
+- 新增 `RA_*` 命名空间与环境文件加载优先级：
   - `--env-file`
-  - `MC4LC_ENV_FILE`
-  - `.env.mini_codex4lc`
+  - `RA_ENV_FILE`
+  - `.env.react_agent`
   - `.env`
-- 兼容读取旧变量：`LMA_MINI_CODEX4LC_*` 与 `LLM_*`。
+- 兼容读取旧变量：`MA_REACT_AGENT_*` 与 `LLM_*`。
 
 2. LMA 环境文件边界
-- `leetcode_multi_agent.config.load_settings` 新增 `env_file` 参数。
+- `multi_agent.config.load_settings` 新增 `env_file` 参数。
 - 新增 LMA 环境文件加载优先级：
   - `--env-file`
-  - `LMA_ENV_FILE`
-  - `.env.leetcode_multi_agent`
+  - `MA_ENV_FILE`
+  - `.env.multi_agent`
   - `.env`
-- `leetcode-ma` CLI 增加全局参数 `--env-file`。
+- `multi-agent` CLI 增加全局参数 `--env-file`。
 
 3. 默认路径隔离
-- `leetcode_multi_agent` 默认路径切到 `data/leetcode_multi_agent/*`。
-- `mini_codex4lc` 默认路径使用 `data/mini_codex4lc/*` + `outputs/mini_codex4lc/*`。
+- `multi_agent` 默认路径切到 `data/multi_agent/*`。
+- `react_agent` 默认路径使用 `data/react_agent/*` + `outputs/react_agent/*`。
 
 4. 文档边界重构
 - 新增 `docs/shared/`：
   - `README.md`
   - `environment_boundary.md`
 - 新增项目级环境文档：
-  - `docs/leetcode_multi_agent/ENV.md`
-  - `docs/mini_codex4lc/ENV.md`
-- 更新 `README.md`、`docs/README.md`、`docs/SRC_MAP.md`、`docs/leetcode_multi_agent/USAGE.md` 等索引与使用说明。
+  - `docs/multi_agent/ENV.md`
+  - `docs/react_agent/ENV.md`
+- 更新 `README.md`、`docs/README.md`、`docs/SRC_MAP.md`、`docs/multi_agent/USAGE.md` 等索引与使用说明。
 
 5. 环境模板拆分
-- 新增 `.env.leetcode_multi_agent.example`
-- 新增 `.env.mini_codex4lc.example`
+- 新增 `.env.multi_agent.example`
+- 新增 `.env.react_agent.example`
 
-## 2026-03-18（v2：mini_codex4lc debug 回溯 + 代码转义修复）
+## 2026-03-18（v2：react_agent debug 回溯 + 代码转义修复）
 
 ### 改造目标
 
-- `mini_codex4lc` 在 debug 模式下可回溯模型输入/输出。
+- `react_agent` 在 debug 模式下可回溯模型输入/输出。
 - 修复 `solution.py` 偶发出现字面量转义（如 `\\n`）的问题。
 
 ### 本次完成
 
 1. debug 回溯能力
-- `leetcode-ma-mini --debug` 下自动启用：
+- `react-agent --debug` 下自动启用：
   - `log_level=DEBUG`
   - `log_prompt_mode=preview`
   - `log_code_mode=preview`
   - `log_preview_chars>=8000`
 - LLM 事件增加 `debug_tag`：
-  - planner: `mini_codex4lc.debug.planner`
-  - react: `mini_codex4lc.debug.react`
-  - llm logger bind: `mini_codex4lc.debug.llm`
+  - planner: `react_agent.debug.planner`
+  - react: `react_agent.debug.react`
+  - llm logger bind: `react_agent.debug.llm`
 
 2. 代码转义修复
-- 在 `mini_codex4lc/protocol.py` 新增代码文本归一化：
+- 在 `react_agent/protocol.py` 新增代码文本归一化：
   - 二次字符串包裹解包
   - 单行 `\\n/\\r\\n` 双重转义还原
 - 作用于 `candidate_code` 与 `final_code`，落盘 `solution.py` 前统一生效。
 
 3. 测试补充
-- `tests/mini_codex4lc/test_protocol.py`：
+- `tests/react_agent/test_protocol.py`：
   - 新增 escaped code 解析测试
-- `tests/mini_codex4lc/test_runner.py`：
+- `tests/react_agent/test_runner.py`：
   - 新增 `solution.py` 转义修复回归测试
   - 新增 debug tag 元数据测试
-- `tests/mini_codex4lc/test_cli.py`：
+- `tests/react_agent/test_cli.py`：
   - 新增 debug 覆盖项测试
 
 ## 2026-03-17（v2：LeetCode 自动运行/提交 + Shell Tools 扩展）
@@ -816,7 +816,7 @@
 
 5. 文档与协议
 - 新增 `docs/execution/shell_tools_contract.md`。
-- 更新 `docs/tool_executor/*`、`docs/leetcode_ma_webui/*`、`docs/leetcode_multi_agent/USAGE.md`。
+- 更新 `docs/tool_executor/*`、`docs/webui/*`、`docs/multi_agent/USAGE.md`。
 - Web UI 协议版本更新为 `v2`。
 
 6. 测试
@@ -829,18 +829,18 @@
   - `tests/webui/test_services_tool_executor.py`
   - `tests/webui/test_api.py`
 
-## 2026-03-17（v2：mini_codex4lc 单 Agent MVP）
+## 2026-03-17（v2：react_agent 单 Agent MVP）
 
 ### 阶段目标
 
 - 落地独立单 Agent 运行时：`Planner + ReAct + Tool Executor`。
-- 模块独立为 `src/mini_codex4lc/`，避免与现有多 Agent 主流程杂糅。
+- 模块独立为 `src/react_agent/`，避免与现有多 Agent 主流程杂糅。
 - 保留后续扩容接口（RAG、更多工具、自动回归基准）。
 
 ### 本次完成内容
 
 1. 核心运行时
-- 新增 `MiniCodexRunner`，完整实现：
+- 新增 `ReactAgentRunner`，完整实现：
   - `load_problem`
   - 可选记忆检索
   - Planner 规划
@@ -858,12 +858,12 @@
 - 支持环境变量切换 prompt profile 与配置文件。
 
 3. 命令与配置
-- 新增 CLI 入口：`leetcode-ma-mini`。
-- `Settings/load_settings` 新增 `mini_codex4lc` 专属配置项（步数、工具错误阈值、观察窗口、记忆开关等）。
+- 新增 CLI 入口：`react-agent`。
+- `Settings/load_settings` 新增 `react_agent` 专属配置项（步数、工具错误阈值、观察窗口、记忆开关等）。
 - `pyproject.toml` 增加脚本与 prompts package-data。
 
 4. 测试
-- 新增 `tests/mini_codex4lc/`：
+- 新增 `tests/react_agent/`：
   - `test_protocol.py`
   - `test_prompts_loader.py`
   - `test_runner.py`
@@ -871,7 +871,7 @@
 - 结果：`9 passed`（仅运行本次改动相关测试）。
 
 5. 文档
-- 新增 `docs/mini_codex4lc/`：
+- 新增 `docs/react_agent/`：
   - `README.md`
   - `runtime_contract.md`
   - `prompt_contract.md`
@@ -936,12 +936,12 @@
 - 评分输入包含题目约束、基础/扩展通过率、风险、性能等上下文。
 
 3. 串行 LLM 调用
-- 新增配置 `LMA_SERIAL_LLM_CALLS`，默认 `1`（串行）。
+- 新增配置 `MA_SERIAL_LLM_CALLS`，默认 `1`（串行）。
 - 支持 CLI 临时开启并行：`--llm-parallel`。
 - 编排器在串行模式下按 profile 顺序执行，避免并发 LLM 调用。
 
 4. 协议文档与版本冻结
-- 新增 `docs/leetcode_multi_agent/interfaces/` 全套接口文档。
+- 新增 `docs/multi_agent/interfaces/` 全套接口文档。
 - 固定协议版本：`v1`。
 - `run_summary.json` 增加 `schema_version` 与 `llm_call_mode`。
 
@@ -960,10 +960,10 @@
 ### 本次改造完成内容
 
 1. 日志工具与配置
-- 新增模块：`src/leetcode_multi_agent/logging_utils.py`。
+- 新增模块：`src/multi_agent/logging_utils.py`。
 - 支持控制台日志 + 滚动文件 `data/logs/app.log`。
 - 支持运行级 JSONL：`outputs/<slug>/<run_id>/logs/run.jsonl`。
-- 新增配置：`LMA_LOG_LEVEL / LMA_LOG_FORMAT / LMA_LOG_*`。
+- 新增配置：`MA_LOG_LEVEL / MA_LOG_FORMAT / MA_LOG_*`。
 
 2. 主流程埋点
 - 编排器新增关键事件：
@@ -986,7 +986,7 @@
 - `run` / `run-all` 新增 `--debug`，可直接提升到 `DEBUG` 级日志。
 
 5. 文档与测试
-- 新增接口文档：`docs/leetcode_multi_agent/interfaces/logging_contract.md`。
+- 新增接口文档：`docs/multi_agent/interfaces/logging_contract.md`。
 - `README`、`USAGE`、`ARCHITECTURE` 已补日志说明。
 - 测试新增日志工件断言（`run.jsonl` 存在且含 `run.start/run.end`）。
 
@@ -1020,19 +1020,19 @@
 
 ### 任务背景
 
-1. 用户命令 `leetcode-ma run --problem examples/problems/two_sum.json --backend openai` 出现超时链路放大：
+1. 用户命令 `multi-agent run --problem examples/problems/two_sum.json --backend openai` 出现超时链路放大：
    - `llm.request.fallback` 在超时场景被触发
    - 单次超时后又发起第二次请求，导致总耗时放大
 2. 需要新增 `leetcode.cn` 拉题、归一化、本地缓存能力。
 
 ### 修复与新增内容
 
-1. 超时放大修复（`src/leetcode_multi_agent/llm.py`）
+1. 超时放大修复（`src/multi_agent/llm.py`）
 - 调整 fallback 逻辑：仅在 `BadRequestError/UnprocessableEntityError`（通常为 `response_format` 不支持）时，才降级重试无 `response_format` 请求。
 - `APITimeoutError`/网络错误不再触发二次请求，避免一次失败被放大为双倍等待。
 
 2. LeetCode 拉题与归一化
-- 新增模块：`src/leetcode_multi_agent/leetcode_sync.py`。
+- 新增模块：`src/multi_agent/leetcode_sync.py`。
 - 新增 CLI 子命令：`fetch-leetcode`。
 - 支持：
   - `leetcode.cn` URL/slug 解析
@@ -1045,7 +1045,7 @@
   - `data/leetcode/normalized/<slug>.json`
 
 3. 文档与接口
-- 新增接口文档：`docs/leetcode_multi_agent/interfaces/leetcode_sync_contract.md`
+- 新增接口文档：`docs/multi_agent/interfaces/leetcode_sync_contract.md`
 - `README` / `USAGE` 补充 `fetch-leetcode` 命令与缓存说明
 
 ### 验证结果
@@ -1060,10 +1060,10 @@
 
 3. `atoi` 完整流程测试
 - 拉题归一化：
-  - `leetcode-ma fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/ --refresh`
+  - `multi-agent fetch-leetcode --url https://leetcode.cn/problems/string-to-integer-atoi/description/ --refresh`
   - 输出：`tests=5`，落盘 `raw + normalized`
 - 运行验证：
-  - `python -m leetcode_multi_agent.cli run --problem data/leetcode/normalized/string-to-integer-atoi.json --backend openai --profiles baseline --max-test-rounds 0 --debug`
+  - `python -m multi_agent.cli run --problem data/leetcode/normalized/string-to-integer-atoi.json --backend openai --profiles baseline --max-test-rounds 0 --debug`
   - 结果：`pass=5/5`
 
 ## 2026-03-14（Web 前端接入）
@@ -1077,8 +1077,8 @@
 ### 完成内容
 
 1. 独立 WebUI 包
-- 新增 `src/leetcode_ma_webui/`：
-  - `app.py`：启动入口（命令 `leetcode-ma-web`）
+- 新增 `src/webui/`：
+  - `app.py`：启动入口（命令 `webui`）
   - `api.py`：Flask API 路由
   - `services.py`：对接 orchestrator 与 leetcode_sync
   - `static/`：页面与静态资源
@@ -1092,7 +1092,7 @@
 - 输出区统一展示请求/响应与错误信息。
 
 3. API 协议
-- 新增 `docs/leetcode_ma_webui/webui_contract.md`。
+- 新增 `docs/webui/webui_contract.md`。
 - 统一响应包络：
   - 成功：`ok=true, data=...`
   - 失败：`ok=false, error={type,message}`
@@ -1103,7 +1103,7 @@
   - health/run/run-all/list-runs/score-trend/fetch-leetcode 路由
   - 错误分支（400）
 - 全量测试通过：`14 passed`
-- 启动 smoke 通过：`leetcode-ma-web --host 127.0.0.1 --port 17891`，接口可访问。
+- 启动 smoke 通过：`webui --host 127.0.0.1 --port 17891`，接口可访问。
 
 ## 2026-03-16（LeetCode 半自动提交 + 前端改版）
 
@@ -1116,7 +1116,7 @@
 ### 本次改造完成内容
 
 1. 提交模块
-- 新增 `src/leetcode_multi_agent/leetcode_submit.py`：
+- 新增 `src/multi_agent/leetcode_submit.py`：
   - `prepare_submission_from_output`：从 `output_dir` 读取运行产物并生成提交代码
   - `build_leetcode_submission_code`：自动封装 `class Solution` 方法
   - `submit_leetcode_cn_solution`：调用提交接口
@@ -1139,11 +1139,11 @@
 
 4. 配置与协议
 - 新增环境变量：
-  - `LMA_LEETCODE_COOKIE`
-  - `LMA_LEETCODE_CSRF_TOKEN`
-  - `LMA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`
+  - `MA_LEETCODE_COOKIE`
+  - `MA_LEETCODE_CSRF_TOKEN`
+  - `MA_LEETCODE_SUBMIT_TIMEOUT_SECONDS`
 - 新增接口文档：
-  - `docs/leetcode_multi_agent/interfaces/leetcode_submit_contract.md`
+  - `docs/multi_agent/interfaces/leetcode_submit_contract.md`
 - 更新 `webui_contract.md`，纳入提交接口协议。
 
 ### 本轮说明
@@ -1185,10 +1185,10 @@
 - 新增协议文档：`docs/execution/sandbox_contract.md`
 - 更新：
   - `README.md`
-  - `docs/leetcode_multi_agent/USAGE.md`
-  - `docs/leetcode_multi_agent/ARCHITECTURE.md`
-  - `docs/leetcode_multi_agent/interfaces/README.md`
-  - `docs/leetcode_multi_agent/interfaces/versioning.md`
+  - `docs/multi_agent/USAGE.md`
+  - `docs/multi_agent/ARCHITECTURE.md`
+  - `docs/multi_agent/interfaces/README.md`
+  - `docs/multi_agent/interfaces/versioning.md`
   - `docs/execution/runner_contract.md`
 
 验证策略：
@@ -1199,7 +1199,7 @@
 
 ### 需求背景
 
-- 统一使用 `/home/amax01/miniconda3/envs/leetcode-ma/bin/python`。
+- 统一使用 `python`。
 - 删除旧虚拟环境。
 - 在当前机器安装 `nsjail` 并完成沙盒测试。
 
@@ -1207,11 +1207,11 @@
 
 1. 环境治理
 - 删除仓库内历史虚拟环境目录：`.venv`、`.venv_stage2`。
-- 统一文档与命令示例到 `leetcode-ma` conda 环境。
+- 统一文档与命令示例到 `multi-agent` conda 环境。
 
 2. nsjail 安装
 - 在 conda 环境安装构建依赖并编译 `nsjail`。
-- 安装结果：`/home/amax01/miniconda3/envs/leetcode-ma/bin/nsjail`。
+- 安装结果：`nsjail`。
 
 3. 代码改造
 - `sandbox_runner` 新增 `sandbox_rootless_compat` 配置（默认开启）。
@@ -1227,7 +1227,7 @@
 执行命令：
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+python -m pytest -q \
   tests/execution/test_sandbox_runner.py \
   tests/execution/test_code_runner.py \
   tests/execution/test_test_script_runner.py \
@@ -1258,7 +1258,7 @@
   - `policy.py`：`AgentRuntimeSettings`、`SandboxPolicy`
   - `errors.py`：`ExecutionError` 类型定义
   - `sandbox_runner.py`、`code_runner.py`、`test_script_runner.py`
-- 删除旧包：`src/leetcode_multi_agent/tools/`（执行相关实现迁移完毕）。
+- 删除旧包：`src/multi_agent/tools/`（执行相关实现迁移完毕）。
 
 2. 编排层改造
 - `MultiAgentOrchestrator` 新增 `execution_service` 依赖注入。
@@ -1283,7 +1283,7 @@
 ### 验证
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+python -m pytest -q \
   tests/execution tests/pipeline tests/integration tests/webui
 ```
 
@@ -1296,12 +1296,12 @@
 ### 目标
 
 - 文档结构与当前代码结构对齐。
-- 以 `src/execution`、`src/leetcode_multi_agent`、`src/leetcode_ma_webui` 为主轴组织说明。
+- 以 `src/execution`、`src/multi_agent`、`src/webui` 为主轴组织说明。
 
 ### 完成内容
 
 1. 架构文档重写
-- `docs/leetcode_multi_agent/ARCHITECTURE.md` 由“功能层”改为“按 `src` 项目”说明。
+- `docs/multi_agent/ARCHITECTURE.md` 由“功能层”改为“按 `src` 项目”说明。
 - 增加依赖方向与测试目录映射，明确跨包边界。
 
 2. 新增源码映射文档
@@ -1309,14 +1309,14 @@
 
 3. 入口文档调整
 - `README.md` 增加 `src` 项目结构章节。
-- `docs/leetcode_multi_agent/USAGE.md` 增加 `src` 目录定位章节。
-- `docs/leetcode_multi_agent/interfaces/README.md` 按 `src` 项目分组接口文档。
+- `docs/multi_agent/USAGE.md` 增加 `src` 目录定位章节。
+- `docs/multi_agent/interfaces/README.md` 按 `src` 项目分组接口文档。
 
 ## 2026-03-16（数据协议耦合治理：六项改造）
 
 ### 1. 协议层单一真源
 
-- 新增 `src/leetcode_multi_agent/protocols/`：
+- 新增 `src/multi_agent/protocols/`：
   - `solver.py`
   - `reviewer.py`
   - `score.py`
@@ -1363,7 +1363,7 @@
 ### 验证
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+python -m pytest -q \
   tests/contracts tests/execution tests/pipeline tests/integration tests/webui
 ```
 
@@ -1377,35 +1377,35 @@
 
 改造目标：
 
-- 将 LeetCode 拉题、归一化、提交逻辑从 `leetcode_multi_agent` 抽离到独立包。
-- `leetcode_multi_agent` 仅保留调用与兼容层，便于后续独立演进。
+- 将 LeetCode 拉题、归一化、提交逻辑从 `multi_agent` 抽离到独立包。
+- `multi_agent` 仅保留调用与兼容层，便于后续独立演进。
 
 完成内容：
 
-1. 新增 `src/leetcode_core/`
+1. 新增 `src/core/`
 - `sync.py`：`leetcode.cn` 拉题、归一化、缓存落盘。
 - `submit.py`：提交代码构造、人工确认 token、提交与状态查询。
 - `__init__.py`：统一导出核心接口。
 
 2. 调用层改造
-- `src/leetcode_multi_agent/leetcode_sync.py` 与 `leetcode_submit.py` 改为兼容转发层。
-- CLI 与 WebUI 服务层改为直接依赖 `leetcode_core`。
+- `src/multi_agent/leetcode_sync.py` 与 `leetcode_submit.py` 改为兼容转发层。
+- CLI 与 WebUI 服务层改为直接依赖 `core`。
 
 3. 测试与文档
-- `tests/integration/test_leetcode_sync.py` 切换为验证 `leetcode_core.sync`。
+- `tests/integration/test_leetcode_sync.py` 切换为验证 `core.sync`。
 - 更新 `SRC_MAP / ARCHITECTURE / LeetCode 接口协议文档` 的模块路径说明。
 
 ### TODO2：dataclass 统一管理（`model/` 一类一文件）
 
 改造目标：
 
-- 将 `leetcode_multi_agent` 包内分散的 dataclass 统一归档到 `src/leetcode_multi_agent/model/`。
+- 将 `multi_agent` 包内分散的 dataclass 统一归档到 `src/multi_agent/model/`。
 - 一类一文件，保持清晰可扩展的数据协议边界。
 
 完成内容：
 
 1. 新增模型目录与拆分
-- 新增 `src/leetcode_multi_agent/model/`，并拆分原 `models.py`（16 个类）为单文件模型。
+- 新增 `src/multi_agent/model/`，并拆分原 `models.py`（16 个类）为单文件模型。
 - 新增统一导出 `model/__init__.py`。
 
 2. 迁移散落 dataclass
@@ -1415,14 +1415,14 @@
 - 协议层 `NotePayload` / `TestAgentGenerationPayload` -> `model/`。
 
 3. 兼容与清理
-- 保留 `src/leetcode_multi_agent/models.py` 作为兼容导出层。
+- 保留 `src/multi_agent/models.py` 作为兼容导出层。
 - `llm.OpenAICompatibleBackend`、`logging_utils.EventLogger` 改为普通类，移除非模型层 dataclass。
-- 全部业务模块导入统一切换为 `leetcode_multi_agent.model`。
+- 全部业务模块导入统一切换为 `multi_agent.model`。
 
 ### 验证
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+python -m pytest -q \
   tests/contracts tests/execution tests/pipeline tests/integration tests/webui
 ```
 
@@ -1436,20 +1436,20 @@
 
 改造目标：
 
-- 删除 `src/leetcode_multi_agent/leetcode_sync.py` 与 `src/leetcode_multi_agent/leetcode_submit.py`。
-- 业务层直接引用 `src/leetcode_core/`。
+- 删除 `src/multi_agent/leetcode_sync.py` 与 `src/multi_agent/leetcode_submit.py`。
+- 业务层直接引用 `src/core/`。
 
 完成内容：
 
 1. 删除兼容层文件（不再保留转发代码）。
-2. 保持 CLI / WebUI 对 `leetcode_core` 的直接调用。
+2. 保持 CLI / WebUI 对 `core` 的直接调用。
 3. 文档中移除“兼容调用层”描述。
 
 ### TODO2：日志工具独立为 `src` 项目并加入轻量数据库
 
 改造目标：
 
-- 将日志基础设施从 `leetcode_multi_agent` 中解耦。
+- 将日志基础设施从 `multi_agent` 中解耦。
 - 形成可复用日志项目，支持 SQLite 事件存储。
 
 完成内容：
@@ -1459,13 +1459,13 @@
 - 支持 console/file、JSONL、SQLite 三种落盘通道。
 
 2. 配置扩展
-- 新增：`LMA_LOG_SQLITE_ENABLED`
-- 新增：`LMA_LOG_DB_PATH`
+- 新增：`MA_LOG_SQLITE_ENABLED`
+- 新增：`MA_LOG_DB_PATH`
 
 3. 跨项目接入
-- `leetcode_multi_agent`：Orchestrator/LLM 使用 `activity_log`。
+- `multi_agent`：Orchestrator/LLM 使用 `activity_log`。
 - `execution`：`SandboxExecutionService` 增加执行活动日志（start/end）。
-- `leetcode_core`：拉题与提交关键动作支持 `event_logger`，CLI/WebUI 已接入。
+- `core`：拉题与提交关键动作支持 `event_logger`，CLI/WebUI 已接入。
 
 ### TODO3：补齐 docs/tests 对应目录并迁移
 
@@ -1476,16 +1476,16 @@
 完成内容：
 
 1. 新增文档目录
-- `docs/leetcode_core/`
+- `docs/core/`
 - `docs/activity_log/`
 
 2. 新增测试目录
-- `tests/leetcode_core/`
+- `tests/core/`
 - `tests/activity_log/`
 
 3. 测试迁移与新增
-- `tests/integration/test_leetcode_sync.py` -> `tests/leetcode_core/test_sync.py`
-- 新增 `tests/leetcode_core/test_submit.py`
+- `tests/integration/test_leetcode_sync.py` -> `tests/core/test_sync.py`
+- 新增 `tests/core/test_submit.py`
 - 新增 `tests/activity_log/test_logger.py`
 
 ### TODO4：提示词改为 `prompts/*.md + config.json`
@@ -1496,8 +1496,8 @@
 
 完成内容：
 
-1. 删除：`src/leetcode_multi_agent/prompts.py`
-2. 新增目录：`src/leetcode_multi_agent/prompts/`
+1. 删除：`src/multi_agent/prompts.py`
+2. 新增目录：`src/multi_agent/prompts/`
 - `config.json`：profile 配置
 - `templates/*.md`：各 Agent 系统提示词
 - `loader.py`：读取与校验
@@ -1507,16 +1507,16 @@
 - Solver/Reviewer/Test/Score/Note 在调用时动态 `load_prompt(...)`。
 
 4. 配置扩展
-- 新增：`LMA_PROMPT_PROFILE`
-- 新增：`LMA_PROMPT_CONFIG_PATH`
+- 新增：`MA_PROMPT_PROFILE`
+- 新增：`MA_PROMPT_CONFIG_PATH`
 
 ### 验证
 
 回归命令（目录映射后）：
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
-  tests/contracts tests/activity_log tests/execution tests/leetcode_core tests/pipeline tests/webui
+python -m pytest -q \
+  tests/contracts tests/activity_log tests/execution tests/core tests/pipeline tests/webui
 ```
 
 结果：
@@ -1527,24 +1527,24 @@
 
 改造目标：
 
-- 删除 `src/leetcode_multi_agent/models.py` 兼容导出层。
-- 统一要求业务与测试直接从 `leetcode_multi_agent.model` 导入数据模型。
+- 删除 `src/multi_agent/models.py` 兼容导出层。
+- 统一要求业务与测试直接从 `multi_agent.model` 导入数据模型。
 
 完成内容：
 
 1. 删除兼容模块
-- 删除 `src/leetcode_multi_agent/models.py`，不再保留旧导入入口。
+- 删除 `src/multi_agent/models.py`，不再保留旧导入入口。
 
 2. 清理兼容性测试
 - 删除 `tests/contracts/test_models_compat.py`（该测试仅验证旧兼容入口）。
 
 3. 现状约束
-- 当前项目内模型导入路径统一为 `leetcode_multi_agent.model`。
+- 当前项目内模型导入路径统一为 `multi_agent.model`。
 
 ### 验证
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
+python -m pytest -q \
   tests/contracts tests/pipeline tests/webui
 ```
 
@@ -1565,8 +1565,8 @@
 完成内容：
 
 1. 新增失败样例摘要模型
-- `src/leetcode_multi_agent/model/reassess_failed_case_summary.py`
-- `src/leetcode_multi_agent/model/reassess_run_summary.py`
+- `src/multi_agent/model/reassess_failed_case_summary.py`
+- `src/multi_agent/model/reassess_run_summary.py`
 
 2. `reassess` payload 压缩
 - `ext_run` 从全量结构压缩为：
@@ -1584,9 +1584,9 @@
 完成内容：
 
 1. 新增 AOP 模块
-- `src/leetcode_multi_agent/aop/decorators.py`
-- `src/leetcode_multi_agent/aop/reassess_context.py`
-- `src/leetcode_multi_agent/aop/__init__.py`
+- `src/multi_agent/aop/decorators.py`
+- `src/multi_agent/aop/reassess_context.py`
+- `src/multi_agent/aop/__init__.py`
 
 2. 接入方式
 - `build_reviewer_reassess_prompt(...)` 调用 `_build_reviewer_reassess_payload(...)`
@@ -1597,7 +1597,7 @@
 
 改造目标：
 
-- 除 `leetcode_multi_agent/model` 外，`execution`、`leetcode_core` 的 dataclass 也统一归档到各自 `model/`。
+- 除 `multi_agent/model` 外，`execution`、`core` 的 dataclass 也统一归档到各自 `model/`。
 
 完成内容：
 
@@ -1610,17 +1610,17 @@
   - `test_script_execution_result.py`
 - `policy.py/errors.py/sandbox_runner.py/test_script_runner.py` 改为引用 model。
 
-2. `leetcode_core` 归档
-- 新增 `src/leetcode_core/model/`：
+2. `core` 归档
+- 新增 `src/core/model/`：
   - `leetcode_cache_result.py`
   - `prepared_submission.py`
 - `sync.py/submit.py` 改为引用 model。
 
 3. 防回归测试
 - 新增 `tests/contracts/test_dataclass_layout.py`，约束 `@dataclass` 仅允许出现在：
-  - `src/leetcode_multi_agent/model/`
+  - `src/multi_agent/model/`
   - `src/execution/model/`
-  - `src/leetcode_core/model/`
+  - `src/core/model/`
 
 ### TODO4：大样例保留执行，不直接进入评审上下文
 
@@ -1653,16 +1653,16 @@
 
 `.env` 新增可调参数：
 
-- `LMA_REASSESS_FAILED_TOP_K`（默认 5）
-- `LMA_REASSESS_VALUE_PREVIEW_CHARS`（默认 220）
+- `MA_REASSESS_FAILED_TOP_K`（默认 5）
+- `MA_REASSESS_VALUE_PREVIEW_CHARS`（默认 220）
 
 ### 验证
 
 1. 回归测试：
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q \
-  tests/contracts tests/execution tests/leetcode_core tests/pipeline tests/webui tests/activity_log
+python -m pytest -q \
+  tests/contracts tests/execution tests/core tests/pipeline tests/webui tests/activity_log
 ```
 
 结果：
@@ -1848,11 +1848,11 @@
   - `tests/tool_executor/test_loader.py`
 - 结果：`22 passed`
 
-## 2026-03-18（v2 改造：mini_codex4lc 切换为 6 状态机 + 默认对拍）
+## 2026-03-18（v2 改造：react_agent 切换为 6 状态机 + 默认对拍）
 
 ### 目标
 
-- 将 `mini_codex4lc` 从 `Planner + ReAct` 改为硬编码状态机。
+- 将 `react_agent` 从 `Planner + ReAct` 改为硬编码状态机。
 - 状态内继续使用 ReAct，但状态迁移由运行时控制。
 - 默认启用对拍（`generate_duel_cases` + `run_duel`）。
 - 删除旧 `planner` 相关无用代码与模板。
@@ -1877,12 +1877,12 @@
 ### 代码改造
 
 1. 新增/重构核心模块
-- 新增 `src/mini_codex4lc/state_machine.py`
-- 重写 `src/mini_codex4lc/runner.py`
-- 重写 `src/mini_codex4lc/react_agent.py`
-- 重写 `src/mini_codex4lc/protocol.py`
-- 更新 `src/mini_codex4lc/prompts/__init__.py`
-- 新增提示词 `src/mini_codex4lc/prompts/templates/state_react_system.md`
+- 新增 `src/react_agent/state_machine.py`
+- 重写 `src/react_agent/runner.py`
+- 重写 `src/react_agent/react_agent.py`
+- 重写 `src/react_agent/protocol.py`
+- 更新 `src/react_agent/prompts/__init__.py`
+- 新增提示词 `src/react_agent/prompts/templates/state_react_system.md`
 
 2. 参数与策略扩展
 - `SingleAgentPolicy` 新增：
@@ -1892,14 +1892,14 @@
   - `max_duel_repair_rounds`
   - `duel_top_k`
   - `duel_max_cases`
-- `MiniCodexSettings` / `config.py` 新增对应 `MC4LC_*` 与 `LMA_MINI_CODEX4LC_*` 兼容读取。
+- `ReactAgentSettings` / `config.py` 新增对应 `RA_*` 与 `MA_REACT_AGENT_*` 兼容读取。
 
 3. 删除无用文件（planner 体系）
-- 删除 `src/mini_codex4lc/planner_agent.py`
-- 删除 `src/mini_codex4lc/model/plan_result.py`
-- 删除 `src/mini_codex4lc/model/plan_step.py`
-- 删除 `src/mini_codex4lc/prompts/templates/planner_system.md`
-- 删除 `src/mini_codex4lc/prompts/templates/react_system.md`
+- 删除 `src/react_agent/planner_agent.py`
+- 删除 `src/react_agent/model/plan_result.py`
+- 删除 `src/react_agent/model/plan_step.py`
+- 删除 `src/react_agent/prompts/templates/planner_system.md`
+- 删除 `src/react_agent/prompts/templates/react_system.md`
 
 4. 产物结构调整
 - 新增 `state_machine.json`
@@ -1908,7 +1908,7 @@
 ### 测试与验证
 
 1. 回归测试
-- `tests/mini_codex4lc`
+- `tests/react_agent`
 - `tests/tool_executor`
 - `tests/execution/test_duel_case_generator.py`
 - `tests/execution/test_duel_runner.py`
@@ -1916,7 +1916,7 @@
 
 2. 指定题目实跑（真实 Ollama，无 stub）
 - 命令：
-  - `python -m mini_codex4lc.cli run --problem data/leetcode_multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json --backend openai`
+  - `python -m react_agent.cli run --problem data/multi_agent/leetcode/normalized/largest-submatrix-with-rearrangements.json --backend openai`
 - 结果 A（可完成）：运行结束并落盘，`pass=0/4`（模型候选代码错误）
 - 结果 B（再次重跑）：出现 `APITimeoutError`（Ollama 响应超时）
 
@@ -1924,13 +1924,13 @@
 
 ### 本次目标
 
-- 给 `mini_codex4lc` 增加单题 `run-online` 自动提交命令。
-- 搭建独立 `leetcode_benchmark` 项目，用于 baseline / agent 统一实验。
+- 给 `react_agent` 增加单题 `run-online` 自动提交命令。
+- 搭建独立 `benchmark` 项目，用于 baseline / agent 统一实验。
 - 统一记录本地评测、在线提交、LLM 开销与 agent 过程指标。
 
 ### 本次完成
 
-1. 新增实验项目 `src/leetcode_benchmark/`
+1. 新增实验项目 `src/benchmark/`
 - 统一管理：
   - baseline one-shot 运行
   - 自动提交流水线
@@ -1938,13 +1938,13 @@
   - 逐题实验记录
   - 对比报告输出
 
-2. 新增 `leetcode-ma-mini run-online`
-- 先运行 `mini_codex4lc`
+2. 新增 `react-agent run-online`
+- 先运行 `react_agent`
 - 再自动提交 LeetCode
 - 再轮询最终状态
 - 结果写入对应输出目录下的 `online_submission.json`
 
-3. 新增独立实验 CLI：`leetcode-ma-bench`
+3. 新增独立实验 CLI：`benchmark`
 - `probe-submit`
 - `run-baseline`
 - `run-agent`
@@ -1973,9 +1973,9 @@
 
 ### 测试
 
-- `tests/mini_codex4lc`
+- `tests/react_agent`
 - `tests/activity_log/test_logger.py`
-- `tests/leetcode_benchmark`
+- `tests/benchmark`
 - 结果：`32 passed`
 
 ## 2026-03-19（v2：LeetCode 提交函数名映射修复）
@@ -1987,7 +1987,7 @@
 
 ### 本次完成
 
-1. 修复 `leetcode_core.submit`
+1. 修复 `core.submit`
 - 提交前先抓取 LeetCode 官方题目元数据。
 - 优先使用官方方法名作为提交入口。
 - 兼容本地函数名别名，自动补 `Solution` 包装。
@@ -2003,8 +2003,8 @@
 
 ### 测试
 
-- `tests/leetcode_core/test_submit.py`
-- `tests/leetcode_benchmark/test_submission.py`
+- `tests/core/test_submit.py`
+- `tests/benchmark/test_submission.py`
 - 结果：`9 passed`
 
 ## 2026-03-20（v2：benchmark baseline 提示词增强）
@@ -2032,9 +2032,9 @@
 
 ### 测试
 
-- `tests/leetcode_benchmark/test_baseline_runner.py`
-- `tests/leetcode_benchmark/test_submission.py`
-- `tests/leetcode_benchmark/test_report.py`
+- `tests/benchmark/test_baseline_runner.py`
+- `tests/benchmark/test_submission.py`
+- `tests/benchmark/test_report.py`
 - 结果：`6 passed`
 
 ## 2026-03-20（v2：benchmark 回退链路签名修复）
@@ -2046,7 +2046,7 @@
 
 ### 本次完成
 
-1. 修复 `leetcode_core.submit` 的包装器参数保留逻辑
+1. 修复 `core.submit` 的包装器参数保留逻辑
 - 顶层函数封装为 `Solution` 方法时，保留位置参数、`*args`、关键字专用参数、`**kwargs`。
 - `Solution` 方法别名桥接时，同样保留完整调用参数。
 
@@ -2060,10 +2060,10 @@
 
 ### 测试
 
-- `tests/leetcode_core/test_submit.py`
-- `tests/leetcode_benchmark/test_baseline_runner.py`
-- `tests/leetcode_benchmark/test_submission.py`
-- `tests/leetcode_benchmark/test_report.py`
+- `tests/core/test_submit.py`
+- `tests/benchmark/test_baseline_runner.py`
+- `tests/benchmark/test_submission.py`
+- `tests/benchmark/test_report.py`
 - 结果：`15 passed`
 
 ## 2026-03-20（v2：baseline 直出代码输出额度修复）
@@ -2084,23 +2084,23 @@
 
 ### 测试
 
-- `tests/leetcode_multi_agent/test_llm.py`
-- `tests/leetcode_benchmark`
-- `tests/leetcode_core/test_submit.py`
+- `tests/multi_agent/test_llm.py`
+- `tests/benchmark`
+- `tests/core/test_submit.py`
 - 结果：`19 passed`
 
 ## 2026-03-20（v2：仓库文件整理与忽略规则补充）
 
 ### 背景
 
-- benchmark 运行后会在 `data/leetcode_benchmark/` 下产生报告、日志和数据库文件。
+- benchmark 运行后会在 `data/benchmark/` 下产生报告、日志和数据库文件。
 - 这些文件属于本地运行产物，不应持续出现在工作区未跟踪列表中。
 - 同时，本地环境文件也需要与 `.example` 模板区分开，避免误提交。
 
 ### 本次完成
 
 1. 补充 `.gitignore`
-- 忽略 `data/leetcode_benchmark/`
+- 忽略 `data/benchmark/`
 - 忽略 `.env.*` 本地环境文件，同时保留 `.env.example` 与 `*.example`
 - 忽略 SQLite 伴生文件：`*.db-shm`、`*.db-wal`、`*.db-journal`
 
@@ -2121,10 +2121,10 @@
 
 ### 本次完成
 
-1. 为 `leetcode_benchmark` 增加 baseline 专用强化配置
-- `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS`
-- `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS`
-- `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS`
+1. 为 `benchmark` 增加 baseline 专用强化配置
+- `BENCH_BASELINE_API_TIMEOUT_SECONDS`
+- `BENCH_BASELINE_MAX_OUTPUT_TOKENS`
+- `BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS`
 
 2. baseline backend 独立覆盖
 - direct baseline 使用独立的更长 API 超时。
@@ -2132,14 +2132,14 @@
 - 这些覆盖只作用于 benchmark baseline，不改变 agent 默认参数。
 
 3. 文档补充
-- 更新 `docs/leetcode_benchmark/README.md`
-- 更新 `docs/leetcode_benchmark/CLI.md`
+- 更新 `docs/benchmark/README.md`
+- 更新 `docs/benchmark/CLI.md`
 
 ### 测试
 
-- `tests/leetcode_benchmark`
-- `tests/leetcode_multi_agent/test_llm.py`
-- `tests/leetcode_core/test_submit.py`
+- `tests/benchmark`
+- `tests/multi_agent/test_llm.py`
+- `tests/core/test_submit.py`
 - 结果：`21 passed`
 
 ### 运行验证
@@ -2167,7 +2167,7 @@
 ### 本次执行
 
 1. 清理旧 baseline 输出
-- 将以下 7 题的旧目录从 `outputs/leetcode_benchmark/baseline/<slug>/` 移出，归档到：
+- 将以下 7 题的旧目录从 `outputs/benchmark/baseline/<slug>/` 移出，归档到：
   - `/tmp/leetcode_ma_archive_truncated_baseline_20260321_181342/`
 - 题目列表：
   - `count-fancy-numbers-in-a-range`
@@ -2182,9 +2182,9 @@
 - 使用脚本：
   - `scripts/rerun_truncated_baseline.py`
 - 本次重跑强制覆盖 baseline 配置：
-  - `LC_BENCH_BASELINE_API_TIMEOUT_SECONDS=1800`
-  - `LC_BENCH_BASELINE_MAX_OUTPUT_TOKENS=8192`
-  - `LC_BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS=32768`
+  - `BENCH_BASELINE_API_TIMEOUT_SECONDS=1800`
+  - `BENCH_BASELINE_MAX_OUTPUT_TOKENS=8192`
+  - `BENCH_BASELINE_CODE_MAX_OUTPUT_TOKENS=32768`
 - 实验 ID：
   - `baseline_rerun_truncated_20260321_224124`
 
@@ -2196,20 +2196,20 @@
   - `Wrong Answer`: 3
   - `Time Limit Exceeded`: 1
 - 报告目录：
-  - `data/leetcode_benchmark/reports/baseline_rerun_truncated_20260321_224124/`
+  - `data/benchmark/reports/baseline_rerun_truncated_20260321_224124/`
   - 额外索引：`baseline_rerun_note.json`
 
 ## 2026-03-23（v2：workspace 工具流收敛 + 单题真实提交验证）
 
 ### 本次目标
 
-- 将 `mini_codex4lc` 的 ReAct 运行链路完全切换到 `workspace_*` 工具族。
+- 将 `react_agent` 的 ReAct 运行链路完全切换到 `workspace_*` 工具族。
 - 引入 run 级 workspace 审计约束（`observations/` 与 `patches/`）。
 - 跑通真实题目 `count-commas-in-range`，完成本地+线上提交验证。
 
 ### 代码与协议改造
 
-1. `mini_codex4lc` runner 对齐 workspace 工具
+1. `react_agent` runner 对齐 workspace 工具
 - 允许工具切换到：`workspace_write_* / workspace_read_* / workspace_apply_unified_diff / workspace_run_solution_tests / workspace_generate_duel_dataset / workspace_run_duel`。
 - 增加 legacy 工具名映射（`run_solution_tests/generate_duel_dataset/run_duel` -> `workspace_*`），兼容历史模型输出。
 - `final_answer` 支持不带 `final_code`：若 `workspace/solution.py` 已存在，则直接 final-check。
@@ -2221,21 +2221,21 @@
 
 3. Prompt 与测试
 - 重写 `react_loop_system.md`，明确 workspace-first 流程与 unified diff 约束。
-- 更新 `tests/mini_codex4lc/test_runner.py`、`tests/mini_codex4lc/test_protocol.py`。
+- 更新 `tests/react_agent/test_runner.py`、`tests/react_agent/test_protocol.py`。
 - 新增去重回归测试：保证 `workspace_run_solution_tests / workspace_generate_duel_dataset / workspace_run_duel` 在 prompt 中仅出现一次。
 
 ### 文档更新
 
 - `docs/execution/workspace_tools_contract.md`（新增）
 - `docs/execution/README.md`
-- `docs/mini_codex4lc/runtime_contract.md`
-- `docs/mini_codex4lc/prompt_contract.md`
+- `docs/react_agent/runtime_contract.md`
+- `docs/react_agent/prompt_contract.md`
 
 ### 测试结果
 
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc`
+- `python -m pytest -q tests/react_agent`
   - `21 passed`
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor tests/execution/workspace_tools`
+- `python -m pytest -q tests/tool_executor tests/execution/workspace_tools`
   - `38 passed`
 
 ### 真实运行与提交（Ollama）
@@ -2243,9 +2243,9 @@
 1. 运行命令
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m mini_codex4lc.cli run-online \
+python -m react_agent.cli run-online \
   --problem data/test/count-commas-in-range.json \
-  --env-file .env.mini_codex4lc \
+  --env-file .env.react_agent \
   --backend openai \
   --model qwen3-coder-next:latest \
   --debug
@@ -2257,7 +2257,7 @@
 - 在线提交：`Accepted`
 - submission_id: `710744445`
 - 输出目录：
-  - `outputs/mini_codex4lc/count-commas-in-range/20260323_011847_061007_count-commas-in-range`
+  - `outputs/react_agent/count-commas-in-range/20260323_011847_061007_count-commas-in-range`
 
 3. 产物
 - 该目录已新增复盘：`RETROSPECTIVE.md`
@@ -2271,13 +2271,13 @@
 
 ### 修复
 
-1. `src/leetcode_core/sync.py`
+1. `src/core/sync.py`
 - 在 `_html_to_text` 里新增上标归一化：
   - `10<sup>9</sup>` -> `10^9`
   - 异常 HTML（如 `10<sup>5<sup>`）兜底转为 `10^5`
   - Unicode 上标（如 `10⁶`）转为 `10^6`
 
-2. `tests/leetcode_core/test_sync.py`
+2. `tests/core/test_sync.py`
 - 新增回归测试 `test_normalize_question_constraints_supports_superscript_html`。
 
 3. `scripts/fetch_recent_contests.py`
@@ -2292,8 +2292,8 @@
 2. 按要求重爬第 2-11 场并严格同步
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/fetch_recent_contests.py \
-  --env-file .env.mini_codex4lc \
+python scripts/fetch_recent_contests.py \
+  --env-file .env.react_agent \
   --offset 1 \
   --limit 10 \
   --refresh \
@@ -2303,7 +2303,7 @@
 
 - 结果：`rank_range=2-11`，`contests=10`，`unique_problems=40`，`errors=0`
 - 同步结果：`copied_from_manifest=40/40 missing=0 extras=0`
-- manifest 输出：`data/leetcode_multi_agent/leetcode/contests/recent_regular_contests_rank2_to_11.json`
+- manifest 输出：`data/multi_agent/leetcode/contests/recent_regular_contests_rank2_to_11.json`
 
 3. 核验
 - `data/test/check-digitorial-permutation.json` 约束已修正为：`1 <= n <= 10^9`
@@ -2311,8 +2311,8 @@
 
 ### 测试
 
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_core/test_sync.py`
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/leetcode_core/test_sync.py tests/leetcode_core/test_contest_sync.py`
+- `python -m pytest -q tests/core/test_sync.py`
+- `python -m pytest -q tests/core/test_sync.py tests/core/test_contest_sync.py`
 - 全部通过。
 
 ## 2026-03-23（v2：模板库目录收敛 + 中文化注释）
@@ -2355,9 +2355,9 @@
 
 ### 测试
 
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/templates/test_template_library.py`
+- `python -m pytest -q tests/templates/test_template_library.py`
   - `5 passed`
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
+- `python -m pytest -q tests/tool_executor/test_template_scout.py`
   - `3 passed`
 
 ## 2026-03-23（v2：模板元信息精简 + 分类导航文件）
@@ -2397,9 +2397,9 @@
 
 ### 测试
 
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/templates/test_template_library.py`
+- `python -m pytest -q tests/templates/test_template_library.py`
   - `6 passed`
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
+- `python -m pytest -q tests/tool_executor/test_template_scout.py`
   - `3 passed`
 
 ## 2026-03-23（v2：模板文件名去来源前缀）
@@ -2424,9 +2424,9 @@
 
 ### 测试
 
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/templates/test_template_library.py`
+- `python -m pytest -q tests/templates/test_template_library.py`
   - `6 passed`
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_template_scout.py`
+- `python -m pytest -q tests/tool_executor/test_template_scout.py`
   - `3 passed`
 
 ## 2026-03-23（v2：新增 SerpAPI 搜索工具与 Ollama 调用探测）
@@ -2434,7 +2434,7 @@
 ### 目标
 
 - 在 `src/execution` 新增 SerpAPI 搜索能力，作为可复用工具。
-- 通过 `tool_executor` 配置驱动注册 `serp_search`（先不接入 `mini_codex4lc` 主流程）。
+- 通过 `tool_executor` 配置驱动注册 `serp_search`（先不接入 `react_agent` 主流程）。
 - 编写脚本使用 `ollama + qwen3:1.7b` 验证模型是否会调用搜索工具，并分析输出规范性。
 
 ### 实施内容
@@ -2449,7 +2449,7 @@
 - 新增导出：`src/execution/__init__.py`
 
 2. 配置与模型参数
-- `src/leetcode_multi_agent/model/settings.py` 新增 SerpAPI 配置字段：
+- `src/multi_agent/model/settings.py` 新增 SerpAPI 配置字段：
   - `serpapi_api_key`
   - `serpapi_base_url`
   - `serpapi_engine`
@@ -2459,9 +2459,9 @@
   - `serpapi_max_results`
   - `serpapi_cache_ttl_seconds`
   - `serpapi_enable_cache`
-- `src/leetcode_multi_agent/config.py` 新增对应环境变量解析：
-  - `SERPAPI_API_KEY` / `LMA_SERPAPI_API_KEY`
-  - 以及 `LMA_SERPAPI_*` 相关配置项
+- `src/multi_agent/config.py` 新增对应环境变量解析：
+  - `SERPAPI_API_KEY` / `MA_SERPAPI_API_KEY`
+  - 以及 `MA_SERPAPI_*` 相关配置项
 
 3. Tool Executor 接入
 - `src/tool_executor/adapters.py` 新增 `serp_search` 适配器：
@@ -2486,9 +2486,9 @@
 
 ### 测试
 
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/execution/test_serpapi_search.py`
+- `python -m pytest -q tests/execution/test_serpapi_search.py`
   - `3 passed`
-- `/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
+- `python -m pytest -q tests/tool_executor/test_loader.py tests/tool_executor/test_builtin_adapters.py tests/tool_executor/test_service.py`
   - `26 passed`
 
 ### 实测（Ollama + qwen3:1.7b）
@@ -2496,7 +2496,7 @@
 执行命令：
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python scripts/serpapi_tool_probe.py \
+python scripts/serpapi_tool_probe.py \
   --env-file .env \
   --model qwen3:1.7b \
   --query "LeetCode 双指针模板" \

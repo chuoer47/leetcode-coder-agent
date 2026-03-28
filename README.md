@@ -12,14 +12,14 @@
 
 | 项目 | 作用 | 入口文档 |
 | --- | --- | --- |
-| `src/leetcode_multi_agent/` | 多 Agent 主业务：Solver / Reviewer / TestAgent / ScoreAgent / NoteWriter | [README](src/leetcode_multi_agent/README.md) |
-| `src/mini_codex4lc/` | 单 ReAct Agent：工具调用、局部自修复、在线提交闭环 | [README](src/mini_codex4lc/README.md) |
-| `src/leetcode_core/` | LeetCode 拉题、归一化、竞赛抓取、提交 | [README](src/leetcode_core/README.md) |
+| `src/multi_agent/` | 多 Agent 主业务：Solver / Reviewer / TestAgent / ScoreAgent / NoteWriter | [README](src/multi_agent/README.md) |
+| `src/react_agent/` | 单 ReAct Agent：工具调用、局部自修复、在线提交闭环 | [README](src/react_agent/README.md) |
+| `src/core/` | LeetCode 拉题、归一化、竞赛抓取、提交 | [README](src/core/README.md) |
 | `src/execution/` | 代码执行、沙盒、对拍、shell 工具、workspace 工具 | [README](src/execution/README.md) |
 | `src/tool_executor/` | 工具注册、路由、执行编排、模板检索子代理接入 | [README](src/tool_executor/README.md) |
 | `src/activity_log/` | 结构化日志、JSONL、SQLite 事件存储 | [README](src/activity_log/README.md) |
-| `src/leetcode_benchmark/` | baseline / agent 单题与批量实验、指标与报告 | [README](src/leetcode_benchmark/README.md) |
-| `src/leetcode_ma_webui/` | 统一 Web 工作台：运行、提交、baseline、benchmark | [README](src/leetcode_ma_webui/README.md) |
+| `src/benchmark/` | baseline / agent 单题与批量实验、指标与报告 | [README](src/benchmark/README.md) |
+| `src/webui/` | 统一 Web 工作台：运行、提交、baseline、benchmark | [README](src/webui/README.md) |
 
 ## 🧭 推荐阅读顺序
 
@@ -34,16 +34,16 @@
 
 ```bash
 eval "$(/home/amax01/miniconda3/bin/conda shell.bash hook)"
-conda create -y -n leetcode-ma python=3.13 pip
-conda activate leetcode-ma
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pip install -e '.[dev]'
+conda create -y -n multi-agent python=3.13 pip
+conda activate multi-agent
+python -m pip install -e '.[dev]'
 ```
 
 ### 2. 准备环境文件
 
 ```bash
-cp .env.leetcode_multi_agent.example .env.leetcode_multi_agent
-cp .env.mini_codex4lc.example .env.mini_codex4lc
+cp .env.multi_agent.example .env.multi_agent
+cp .env.react_agent.example .env.react_agent
 ```
 
 如果使用本地 Ollama（OpenAI 兼容接口），常见配置是：
@@ -55,19 +55,19 @@ cp .env.mini_codex4lc.example .env.mini_codex4lc
 ### 3. 跑多 Agent 单题
 
 ```bash
-leetcode-ma --env-file .env.leetcode_multi_agent run --problem examples/problems/two_sum.json --backend openai
+multi-agent --env-file .env.multi_agent run --problem examples/problems/two_sum.json --backend openai
 ```
 
 ### 4. 跑单 ReAct Agent 单题
 
 ```bash
-leetcode-ma-mini --env-file .env.mini_codex4lc run --problem examples/problems/two_sum.json --backend openai
+react-agent --env-file .env.react_agent run --problem examples/problems/two_sum.json --backend openai
 ```
 
 ### 5. 启动统一 Web 工作台
 
 ```bash
-leetcode-ma-web --host 127.0.0.1 --port 17890
+webui --host 127.0.0.1 --port 17890
 ```
 
 ### 6. 做单题 baseline / benchmark
@@ -78,7 +78,7 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 ## 🏗️ 当前设计原则
 
 - **代码与文档同位**：项目说明写在项目目录里，不再放在根级 `docs/<project>/`
-- **共享基础设施解耦**：`execution`、`tool_executor`、`activity_log`、`leetcode_core` 都是独立层
+- **共享基础设施解耦**：`execution`、`tool_executor`、`activity_log`、`core` 都是独立层
 - **失败显式暴露**：不保留 stub 降级路径，异常直接抛出并记录
 - **Web 统一收口**：Web 层不再维护多套割裂页面，而是统一工作台 + 兼容旧入口
 - **文档可导航**：每个项目 `README.md` 都必须回答“这是什么、怎么用、看哪些文档”
@@ -96,9 +96,9 @@ leetcode-ma-web --host 127.0.0.1 --port 17890
 ## 🧪 常用检查命令
 
 ```bash
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/webui
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/mini_codex4lc
-/home/amax01/miniconda3/envs/leetcode-ma/bin/python -m pytest -q tests/pipeline
+python -m pytest -q tests/webui
+python -m pytest -q tests/react_agent
+python -m pytest -q tests/pipeline
 ```
 
 ## 📦 仓库资源

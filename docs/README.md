@@ -26,14 +26,14 @@
 
 以前根级 `docs/` 下面放了很多项目级文档，例如：
 
-- `docs/leetcode_multi_agent/*`
-- `docs/mini_codex4lc/*`
+- `docs/multi_agent/*`
+- `docs/react_agent/*`
 - `docs/execution/*`
 
 现在这些内容已经迁移到对应代码目录旁：
 
-- `src/leetcode_multi_agent/docs/`
-- `src/mini_codex4lc/docs/`
+- `src/multi_agent/docs/`
+- `src/react_agent/docs/`
 - `src/execution/docs/`
 - 其他项目同理
 
