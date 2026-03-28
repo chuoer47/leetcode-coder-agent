@@ -1,153 +1,74 @@
-# src / docs / tests 映射
+# src / docs / tests 映射表 🧭
 
-本文档用于快速定位每个 `src` 项目对应的文档和测试目录。
+本文档用于快速回答三个问题：
+
+1. 代码在哪？
+2. 项目文档在哪？
+3. 对应测试在哪？
 
 ## 1. `src/activity_log/`
 
-- 职责：结构化日志、JSONL、SQLite 事件存储。
-- 关键代码：`logger.py`
-- 对应文档：
-  - `docs/activity_log/README.md`
-  - `docs/activity_log/logging_contract.md`
-- 对应测试：
-  - `tests/activity_log/`
+- 项目说明：`src/activity_log/README.md`
+- 详细文档：`src/activity_log/docs/`
+- 对应测试：`tests/activity_log/`
+- 关键词：结构化日志、JSONL、SQLite 事件存储
 
 ## 2. `src/execution/`
 
-- 职责：统一代码执行与沙盒隔离。
-- 关键代码：
-  - `service.py`
-  - `policy.py`
-  - `sandbox_runner.py`
-  - `code_runner.py`
-  - `test_script_runner.py`
-  - `duel_case_generator.py`
-  - `duel_dataset_builder.py`
-  - `duel_runner.py`
-  - `shell_tools/`
-  - `model/`
-- 对应文档：
-  - `docs/execution/README.md`
-  - `docs/execution/execution_service_contract.md`
-  - `docs/execution/runner_contract.md`
-  - `docs/execution/sandbox_contract.md`
-  - `docs/execution/duel_tools_contract.md`
-  - `docs/execution/shell_tools_contract.md`
-- 对应测试：
-  - `tests/execution/`
+- 项目说明：`src/execution/README.md`
+- 详细文档：`src/execution/docs/`
+- 对应测试：`tests/execution/`
+- 关键词：代码执行、沙盒、对拍、shell 工具、workspace 工具
 
 ## 3. `src/leetcode_core/`
 
-- 职责：LeetCode 业务核心。
-- 关键代码：
-  - `sync.py`
-  - `contest_sync.py`
-  - `submit.py`
-  - `model/`
-- 对应文档：
-  - `docs/leetcode_core/README.md`
-  - `docs/leetcode_core/api_contract.md`
-- 对应测试：
-  - `tests/leetcode_core/`
+- 项目说明：`src/leetcode_core/README.md`
+- 详细文档：`src/leetcode_core/docs/`
+- 对应测试：`tests/leetcode_core/`
+- 关键词：拉题、归一化、竞赛抓取、在线提交
 
 ## 4. `src/tool_executor/`
 
-- 职责：工具注册、路由、执行编排。
-- 关键代码：
-  - `registry.py`
-  - `router.py`
-  - `executor.py`
-  - `loader.py`
-  - `adapters.py`
-  - `service.py`
-  - `config/tools.v2.json`
-  - `model/`
-- 对应文档：
-  - `docs/tool_executor/README.md`
-  - `docs/tool_executor/tool_executor_contract.md`
-- 对应测试：
-  - `tests/tool_executor/`
+- 项目说明：`src/tool_executor/README.md`
+- 详细文档：`src/tool_executor/docs/`
+- 对应测试：`tests/tool_executor/`
+- 关键词：工具注册、路由、执行编排、模板检索子代理
 
 ## 5. `src/leetcode_multi_agent/`
 
-- 职责：多 Agent 主业务。
-- 关键代码：
-  - `orchestrator.py`
-  - `agents/`
-  - `scoring.py`
-  - `storage.py`
-  - `model/`
-  - `prompts/`
-  - `aop/`
-  - `errors/`
-  - `cli.py`
-- 对应文档：
-  - `docs/leetcode_multi_agent/README.md`
-  - `docs/leetcode_multi_agent/ARCHITECTURE.md`
-  - `docs/leetcode_multi_agent/USAGE.md`
-  - `docs/leetcode_multi_agent/ENV.md`
-  - `docs/leetcode_multi_agent/PROMPTS.md`
-  - `docs/leetcode_multi_agent/interfaces/`
+- 项目说明：`src/leetcode_multi_agent/README.md`
+- 详细文档：`src/leetcode_multi_agent/docs/`
 - 对应测试：
   - `tests/leetcode_multi_agent/`
   - `tests/pipeline/`
   - `tests/contracts/`
+- 关键词：多 Agent 编排、评分、存储、RAG、闭环测试
 
-## 6. `src/leetcode_ma_webui/`
+## 6. `src/mini_codex4lc/`
 
-- 职责：统一 Web 门户、`leetcode_multi_agent` 页面、`mini_codex4lc` 页面。
-- 关键代码：
-  - `app.py`
-  - `api.py`
-  - `services.py`
-  - `mini_codex4lc/`
-  - `static/`
-- 对应文档：
-  - `docs/leetcode_ma_webui/README.md`
-  - `docs/leetcode_ma_webui/WEBUI.md`
-  - `docs/leetcode_ma_webui/webui_contract.md`
-  - `docs/leetcode_ma_webui/mini_codex4lc_contract.md`
-- 对应测试：
-  - `tests/webui/`
+- 项目说明：`src/mini_codex4lc/README.md`
+- 详细文档：`src/mini_codex4lc/docs/`
+- 对应测试：`tests/mini_codex4lc/`
+- 关键词：单 ReAct Agent、工具调用、局部修复、在线提交
 
-## 7. `src/mini_codex4lc/`
+## 7. `src/leetcode_benchmark/`
 
-- 职责：单 Agent ReAct loop（无状态机）+ Tool Executor。
-- 关键代码：
-  - `runner.py`
-  - `tool_catalog.py`
-  - `runtime_helpers.py`
-  - `runtime_io.py`
-  - `risk_tracker.py`
-  - `react_loop_agent.py`
-  - `gateway.py`
-  - `protocol.py`
-  - `prompts/`
-  - `model/`
-  - `cli.py`
-- 对应文档：
-  - `docs/mini_codex4lc/README.md`
-  - `docs/mini_codex4lc/runtime_contract.md`
-  - `docs/mini_codex4lc/prompt_contract.md`
-  - `docs/mini_codex4lc/ENV.md`
-- 对应测试：
-  - `tests/mini_codex4lc/`
+- 项目说明：`src/leetcode_benchmark/README.md`
+- 详细文档：`src/leetcode_benchmark/docs/`
+- 对应测试：`tests/leetcode_benchmark/`
+- 关键词：baseline、benchmark、指标、实验记录、报告生成
 
-## 8. `src/leetcode_benchmark/`
+## 8. `src/leetcode_ma_webui/`
 
-- 职责：baseline / agent 实验、自动提交、指标汇总、报告生成。
-- 关键代码：
-  - `config.py`
-  - `baseline_runner.py`
-  - `submission.py`
-  - `metrics.py`
-  - `report.py`
-  - `suite.py`
-  - `cli.py`
-  - `model/`
-- 对应文档：
-  - `docs/leetcode_benchmark/README.md`
-  - `docs/leetcode_benchmark/CLI.md`
-  - `docs/leetcode_benchmark/METRICS.md`
-- 对应测试：
-  - `tests/leetcode_benchmark/`
+- 项目说明：`src/leetcode_ma_webui/README.md`
+- 详细文档：`src/leetcode_ma_webui/docs/`
+- 对应测试：`tests/webui/`
+- 关键词：统一 Web 工作台、运行入口、baseline、benchmark、自动提交
+
+## 9. 仓库级资源
+
+- 模板库：`templates/`
+- 示例题：`examples/problems/`
+- 数据缓存：`data/`
+- 运行产物：`outputs/`
+- 仓库级文档：`docs/`

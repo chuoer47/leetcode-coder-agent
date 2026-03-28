@@ -1,58 +1,46 @@
-# 文档总览
+# 仓库级文档导航 🗂️
 
-文档目录按 `src` 下的真实项目拆分，避免“一个文档目录对应多个代码项目”的混乱。
+这里存放的是 **整个仓库层面** 的文档。
 
-## 1. 项目级文档
+如果你要看某个具体项目，请优先去它自己的目录：
 
-- `docs/activity_log/`
-  - 对应 `src/activity_log/`
-  - 结构化日志、JSONL、SQLite 事件库。
-- `docs/execution/`
-  - 对应 `src/execution/`
-  - 沙盒、代码执行、对拍、shell 工具。
-  - 也包含模板探索工具协议。
-- `docs/leetcode_core/`
-  - 对应 `src/leetcode_core/`
-  - 拉题、归一化、竞赛抓取、提交。
-- `docs/leetcode_multi_agent/`
-  - 对应 `src/leetcode_multi_agent/`
-  - 多 Agent 编排、协议、使用方式。
-- `docs/leetcode_ma_webui/`
-  - 对应 `src/leetcode_ma_webui/`
-  - 统一 Web 门户、`leetcode_multi_agent` 页面、`mini_codex4lc` 页面与接口。
-- `docs/mini_codex4lc/`
-  - 对应 `src/mini_codex4lc/`
-  - 单 Agent ReAct loop 运行时。
-- `docs/leetcode_benchmark/`
-  - 对应 `src/leetcode_benchmark/`
-  - baseline / agent 统一实验流水线、指标与报告。
-- `docs/tool_executor/`
-  - 对应 `src/tool_executor/`
-  - 工具注册、路由、执行编排协议。
+- `src/<project>/README.md`
+- `src/<project>/docs/`
 
-## 2. 仓库级辅助文档
+## 1. 这些文档属于“仓库级”
 
-- `Intro.md`
-  - 给新开发者和其他 AI 的总入口。
-- `docs/CAREER_PROJECT_GUIDE.md`
-  - 面向简历与面试的项目表达。
-  - 重点是“怎么讲项目”，不是代码接口说明。
-- `docs/TECH_EVOLUTION_AND_CORE_IMPLEMENTATION.md`
-  - 基于 `git` 历史梳理项目技术演化、问题与选型。
-  - 同时详细介绍各模块核心实现。
-- `docs/SRC_MAP.md`
-  - `src -> docs -> tests` 导航表。
-- `docs/DEVELOPMENT_LOG.md`
-  - 按阶段记录做过什么改造。
-  - 运行与改造过程记录（含关键命令与结论）。
+- [SRC_MAP.md](SRC_MAP.md)
+  - `src / docs / tests` 对照表
+  - 适合快速定位代码、文档、测试入口
+- [CAREER_PROJECT_GUIDE.md](CAREER_PROJECT_GUIDE.md)
+  - 项目怎么写进简历
+  - 面试时怎么讲技术栈、架构、演进与取舍
+- [TECH_EVOLUTION_AND_CORE_IMPLEMENTATION.md](TECH_EVOLUTION_AND_CORE_IMPLEMENTATION.md)
+  - 按 `git` 历史梳理技术变迁
+  - 介绍各模块的核心设计与问题演进
+- [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)
+  - 开发过程记录
+  - 注意：这是历史日志，部分条目可能记录的是旧阶段路径或已移除方案
 
-## 3. 阅读建议
+## 2. 这些文档不再放在这里
 
-1. 先看 `Intro.md`
-2. 再看 `docs/SRC_MAP.md`
-3. 最后进入具体项目目录
+以前根级 `docs/` 下面放了很多项目级文档，例如：
 
-## 4. 说明
+- `docs/leetcode_multi_agent/*`
+- `docs/mini_codex4lc/*`
+- `docs/execution/*`
 
-- 旧的共享边界说明已并入 `Intro.md` 与各项目 README。
-- 文档若引用的代码目录、命令或路径与仓库不一致，应优先修正文档，而不是保留历史表述。
+现在这些内容已经迁移到对应代码目录旁：
+
+- `src/leetcode_multi_agent/docs/`
+- `src/mini_codex4lc/docs/`
+- `src/execution/docs/`
+- 其他项目同理
+
+这样做的目的是让 **代码、README、详细架构文档、协议文档** 保持同位，便于 GitHub 浏览与后续维护。
+
+## 3. 推荐阅读顺序
+
+1. 先看根目录 [README.md](../README.md)
+2. 再看 [SRC_MAP.md](SRC_MAP.md)
+3. 最后进入你关注的项目目录阅读 `src/<project>/README.md`

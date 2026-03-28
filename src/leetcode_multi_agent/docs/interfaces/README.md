@@ -19,10 +19,10 @@
 
 ## 2. 跨项目协议入口
 
-- LeetCode 拉题 / 竞赛 / 提交：`docs/leetcode_core/api_contract.md`
-- 执行层：`docs/execution/`
-- Web：`docs/leetcode_ma_webui/webui_contract.md`
-- 日志基础设施：`docs/activity_log/logging_contract.md`
+- LeetCode 拉题 / 竞赛 / 提交：[../../../leetcode_core/docs/api_contract.md](../../../leetcode_core/docs/api_contract.md)
+- 执行层：[../../../execution/README.md](../../../execution/README.md)
+- Web：[../../../leetcode_ma_webui/docs/webui_contract.md](../../../leetcode_ma_webui/docs/webui_contract.md)
+- 日志基础设施：[../../../activity_log/docs/logging_contract.md](../../../activity_log/docs/logging_contract.md)
 
 ## 3. 约束
 

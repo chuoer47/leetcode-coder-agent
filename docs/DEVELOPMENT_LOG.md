@@ -3,7 +3,7 @@
 说明：
 
 - 历史记录中若出现 `data/leetcode/...`、`docs/shared/`、旧兼容层文件名或旧接口文档路径，属于当时阶段性结构。
-- 当前有效目录结构以 `Intro.md`、`README.md`、`docs/SRC_MAP.md` 为准。
+- 当前有效目录结构以根目录 `README.md`、`docs/SRC_MAP.md` 和各 `src/<project>/README.md` 为准。
 
 ## 2026-03-24（v2：mini_codex4lc runner 解耦收敛）
 
