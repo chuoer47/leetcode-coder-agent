@@ -1,0 +1,43 @@
+{
+  "schema_version": "v1",
+  "source": "leetcode_cn",
+  "source_url": "https://leetcode.cn/problems/count-commas-in-range/description/",
+  "source_question_id": "4245",
+  "frontend_id": "3870",
+  "slug": "count-commas-in-range",
+  "title": "统计范围内的逗号",
+  "description": "给你一个整数 n。\n\n返回将所有从 [1, n]（包含两端）范围内的整数以 标准 数字格式书写时所用到的 逗号总数。\n\n在 标准 格式中：\n\n- 从右边开始，每 三位 数字后插入一个逗号。\n\n- 位数 少于四位 的数字不包含逗号。\n\n示例 1：\n\n输入： n = 1002\n\n输出： 3\n\n解释：\n\n数字 \"1,000\"、\"1,001\" 和 \"1,002\" 每个都包含一个逗号，总计 3 个逗号。\n\n示例 2：\n\n输入： n = 998\n\n输出： 0\n\n解释：\n\n从 1 到 998 的所有数字位数都少于四位，因此没有使用逗号。\n\n提示：\n\n- 1 <= n <= 10^5",
+  "function_name": "countCommas",
+  "signature": "def countCommas(n: int) -> int:",
+  "constraints": [
+    "1 <= n <= 10^5"
+  ],
+  "tests": [
+    {
+      "input": {
+        "n": 1002
+      },
+      "expected": 3,
+      "unordered": false
+    },
+    {
+      "input": {
+        "n": 998
+      },
+      "expected": 0,
+      "unordered": false
+    }
+  ],
+  "metadata": {
+    "difficulty": "Easy",
+    "is_paid_only": false,
+    "topic_tags": [
+      "数学"
+    ],
+    "hints": [
+      "Numbers in the range <code>[1000, 100000]</code> have one comma."
+    ],
+    "sample_test_case": "1002"
+  },
+  "fetched_at": "2026-03-23T03:04:40.397679+00:00"
+}

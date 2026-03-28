@@ -105,5 +105,5 @@ python -m pytest -q tests/pipeline
 
 - `templates/`：算法模板库，供模板检索工具只读探索
 - `examples/problems/`：本地示例题
-- `data/`：缓存、日志、实验记录
+- `data/`：数据资产与运行期数据，具体规则见 [data/README.md](data/README.md)
 - `outputs/`：运行产物、解题代码、在线提交结果

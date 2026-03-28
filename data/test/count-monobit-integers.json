@@ -1,0 +1,44 @@
+{
+  "schema_version": "v1",
+  "source": "leetcode_cn",
+  "source_url": "https://leetcode.cn/problems/count-monobit-integers/description/",
+  "source_question_id": "4194",
+  "frontend_id": "3827",
+  "slug": "count-monobit-integers",
+  "title": "统计单比特整数",
+  "description": "给你一个整数 n。\n\n如果一个整数的二进制表示中所有位都相同，则称其为 单比特数（Monobit）。\n\n返回范围[0, n]（包括两端）内 单比特数 的个数。\n\n示例 1：\n\n输入： n = 1\n\n输出： 2\n\n解释：\n\n- 范围[0, 1]内的整数对应的二进制表示为\"0\"和\"1\"。\n\n- 每个表示都由相同的位组成，因此答案是2。\n\n示例 2：\n\n输入： n = 4\n\n输出： 3\n\n解释：\n\n- 范围[0, 4]内的整数对应的二进制表示为\"0\"、\"1\"、\"10\"、\"11\"和\"100\"。\n\n- 只有0、1和3满足单比特条件。因此答案是3。\n\n提示：\n\n- 0 <= n <= 1000",
+  "function_name": "countMonobit",
+  "signature": "def countMonobit(n: int) -> int:",
+  "constraints": [
+    "0 <= n <= 1000"
+  ],
+  "tests": [
+    {
+      "input": {
+        "n": 1
+      },
+      "expected": 2,
+      "unordered": false
+    },
+    {
+      "input": {
+        "n": 4
+      },
+      "expected": 3,
+      "unordered": false
+    }
+  ],
+  "metadata": {
+    "difficulty": "Easy",
+    "is_paid_only": false,
+    "topic_tags": [
+      "位运算",
+      "枚举"
+    ],
+    "hints": [
+      "Go through all the integers in the range <code>[0, n]</code> and count the monobit integers"
+    ],
+    "sample_test_case": "1"
+  },
+  "fetched_at": "2026-03-23T03:05:03.126915+00:00"
+}

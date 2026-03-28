@@ -1,0 +1,65 @@
+{
+  "schema_version": "v1",
+  "source": "leetcode_cn",
+  "source_url": "https://leetcode.cn/problems/find-the-score-difference-in-a-game/description/",
+  "source_question_id": "4224",
+  "frontend_id": "3847",
+  "slug": "find-the-score-difference-in-a-game",
+  "title": "计算比赛分数差",
+  "description": "给你一个整数数组 nums，其中 nums[i] 表示在第 i 场比赛中获得的分数。\n\n恰好 有两位玩家。初始时，第一位玩家为 主动玩家，第二位玩家为 被动玩家。\n\n按顺序 将下述规则应用于每场比赛 i：\n\n- 如果 nums[i] 是奇数，主动玩家和被动玩家互换角色。\n\n- 在每第 6 场比赛（即比赛索引为 5, 11, 17, ... 的比赛中），主动玩家和被动玩家互换角色。\n\n- 主动玩家参与第 i 场比赛，并获得 nums[i] 分。\n\n返回 分数差，即第一位玩家的 总分 减去第二位玩家的 总分 。\n\n示例 1：\n\n输入： nums = [1,2,3]\n\n输出： 0\n\n解释：​​​​​​​\n\n- 第 0 场比赛：分数为奇数，第二位玩家成为主动玩家，获得 nums[0] = 1 分。\n\n- 第 1 场比赛：没有交换角色。第二位玩家获得 nums[1] = 2 分。\n\n- 第 2 场比赛：分数为奇数，第一位玩家成为主动玩家，获得 nums[2] = 3 分。\n\n- 分数差为 3 - 3 = 0。\n\n示例 2：\n\n输入： nums = [2,4,2,1,2,1]\n\n输出： 4\n\n解释：\n\n- 第 0 到第 2 场比赛：第一位玩家获得 2 + 4 + 2 = 8 分。\n\n- 第 3 场比赛：分数为奇数，第二位玩家成为主动玩家，获得 nums[3] = 1 分。\n\n- 第 4 场比赛：第二位玩家获得 nums[4] = 2 分。\n\n- 第 5 场比赛：分数为奇数，玩家互换角色。由于这是第 6 场比赛，玩家再次互换角色。第二位玩家获得 nums[5] = 1 分。\n\n- 分数差为 8 - 4 = 4。\n\n示例 3：\n\n输入： nums = [1]\n\n输出： -1\n\n解释：\n\n- 第 0 场比赛：分数为奇数，第二位玩家成为主动玩家，获得 nums[0] = 1 分。\n\n- 分数差为 0 - 1 = -1。\n\n提示：\n\n- 1 <= nums.length <= 1000\n\n- 1 <= nums[i] <= 1000",
+  "function_name": "scoreDifference",
+  "signature": "def scoreDifference(nums: List[int]) -> int:",
+  "constraints": [
+    "1 <= nums.length <= 1000",
+    "1 <= nums[i] <= 1000"
+  ],
+  "tests": [
+    {
+      "input": {
+        "nums": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expected": 0,
+      "unordered": false
+    },
+    {
+      "input": {
+        "nums": [
+          2,
+          4,
+          2,
+          1,
+          2,
+          1
+        ]
+      },
+      "expected": 4,
+      "unordered": false
+    },
+    {
+      "input": {
+        "nums": [
+          1
+        ]
+      },
+      "expected": -1,
+      "unordered": false
+    }
+  ],
+  "metadata": {
+    "difficulty": "Medium",
+    "is_paid_only": false,
+    "topic_tags": [
+      "数组",
+      "模拟"
+    ],
+    "hints": [
+      "Simulate as described"
+    ],
+    "sample_test_case": "[1,2,3]"
+  },
+  "fetched_at": "2026-03-23T03:04:52.662388+00:00"
+}

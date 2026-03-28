@@ -1,0 +1,53 @@
+{
+  "schema_version": "v1",
+  "source": "leetcode_cn",
+  "source_url": "https://leetcode.cn/problems/count-dominant-indices/description/",
+  "source_question_id": "4214",
+  "frontend_id": "3833",
+  "slug": "count-dominant-indices",
+  "title": "统计主导元素下标数",
+  "description": "给你一个长度为 n 的整数数组 nums。\n\n当下标 i 满足以下条件时，该下标处的元素被称为 主导元素：nums[i] > average(nums[i + 1], nums[i + 2], ..., nums[n - 1])\n\n你的任务是统计数组中 主导元素 的下标数。\n\n平均值 是指一组数的总和除以该组数的个数得到的值。\n\n注意：数组的 最右边元素 不算作 主导元素 。\n\n示例 1：\n\n输入： nums = [5,4,3]\n\n输出： 2\n\n解释：\n\n- 在下标 i = 0 处，值 5 是主导元素，因为 5 > average(4, 3) = 3.5。\n\n- 在下标 i = 1 处，值 4 是主导元素，相对于子数组 [3]。\n\n- 下标 i = 2 不是主导元素，因为它右侧没有元素。因此答案是 2。\n\n示例 2：\n\n输入： nums = [4,1,2]\n\n输出： 1\n\n解释：\n\n- 在下标 i = 0 处，值 4 是主导元素，相对于子数组 [1, 2]。\n\n- 在下标 i = 1 处，值 1 不是主导元素。\n\n- 下标 i = 2 不是主导元素，因为它右侧没有元素。因此答案是 1。\n\n提示：\n\n- 1 <= nums.length <= 100\n\n- 1 <= nums[i] <= 100​​​​​​​",
+  "function_name": "dominantIndices",
+  "signature": "def dominantIndices(nums: List[int]) -> int:",
+  "constraints": [
+    "1 <= nums.length <= 100",
+    "1 <= nums[i] <= 100​​​​​​​"
+  ],
+  "tests": [
+    {
+      "input": {
+        "nums": [
+          5,
+          4,
+          3
+        ]
+      },
+      "expected": 2,
+      "unordered": false
+    },
+    {
+      "input": {
+        "nums": [
+          4,
+          1,
+          2
+        ]
+      },
+      "expected": 1,
+      "unordered": false
+    }
+  ],
+  "metadata": {
+    "difficulty": "Easy",
+    "is_paid_only": false,
+    "topic_tags": [
+      "数组",
+      "枚举"
+    ],
+    "hints": [
+      "Simulate as described"
+    ],
+    "sample_test_case": "[5,4,3]"
+  },
+  "fetched_at": "2026-03-23T03:05:00.661329+00:00"
+}

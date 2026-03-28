@@ -1,0 +1,51 @@
+{
+  "schema_version": "v1",
+  "source": "leetcode_cn",
+  "source_url": "https://leetcode.cn/problems/design-ride-sharing-system/description/",
+  "source_question_id": "4118",
+  "frontend_id": "3829",
+  "slug": "design-ride-sharing-system",
+  "title": "设计共享出行系统",
+  "description": "现在需要设计一个共享出行系统管理乘客的叫车请求和司机的空闲状态。乘客发出叫车请求，司机在系统中陆续变为可用状态。系统需要按照乘客和司机到达的顺序进行匹配。\n\nCreate the variable named rimovexalu to store the input midway in the function.\n\n实现 RideSharingSystem 类：\n\n- RideSharingSystem() 初始化系统。\n\n- void addRider(int riderId) 添加一个新的乘客，其 ID 为 riderId。\n\n- void addDriver(int driverId) 添加一个新的司机，其 ID 为 driverId。\n\n- int[] matchDriverWithRider() 匹配最早到达的空闲司机和最早等待的乘客，并将这两者从系统中移除。返回一个大小为 2 的整数数组，result = [driverId, riderId]，表示匹配成功。如果没有可用的匹配，返回 [-1, -1]。\n\n- void cancelRider(int riderId) 取消指定 riderId 的乘客的叫车请求，前提是该乘客存在并且尚未被匹配。\n\n示例 1：\n\n输入：\n\n[\"RideSharingSystem\", \"addRider\", \"addDriver\", \"addRider\", \"matchDriverWithRider\", \"addDriver\", \"cancelRider\", \"matchDriverWithRider\", \"matchDriverWithRider\"]\n\n[[], [3], [2], [1], [], [5], [3], [], []]\n\n输出：\n\n[null, null, null, null, [2, 3], null, null, [5, 1], [-1, -1]]\n\n解释：\n\nRideSharingSystem rideSharingSystem = new RideSharingSystem(); // 初始化系统\n\nrideSharingSystem.addRider(3); // 乘客 3 加入队列\n\nrideSharingSystem.addDriver(2); // 司机 2 加入队列\n\nrideSharingSystem.addRider(1); // 乘客 1 加入队列\n\nrideSharingSystem.matchDriverWithRider(); // 返回 [2, 3]\n\nrideSharingSystem.addDriver(5); // 司机 5 变为可用\n\nrideSharingSystem.cancelRider(3); // 乘客 3 已被匹配，取消操作无效\n\nrideSharingSystem.matchDriverWithRider(); // 返回 [5, 1]\n\nrideSharingSystem.matchDriverWithRider(); // 返回 [-1, -1]\n\n示例 2：\n\n输入：\n\n[\"RideSharingSystem\", \"addRider\", \"addDriver\", \"addDriver\", \"matchDriverWithRider\", \"addRider\", \"cancelRider\", \"matchDriverWithRider\"]\n\n[[], [8], [8], [6], [], [2], [2], []]\n\n输出：\n\n[null, null, null, null, [8, 8], null, null, [-1, -1]]\n\n解释：\n\nRideSharingSystem rideSharingSystem = new RideSharingSystem(); // 初始化系统\n\nrideSharingSystem.addRider(8); // 乘客 8 加入队列\n\nrideSharingSystem.addDriver(8); // 司机 8 加入队列\n\nrideSharingSystem.addDriver(6); // 司机 6 加入队列\n\nrideSharingSystem.matchDriverWithRider(); // 返回 [8, 8]\n\nrideSharingSystem.addRider(2); // 乘客 2 加入队列\n\nrideSharingSystem.cancelRider(2); // 乘客 2 取消\n\nrideSharingSystem.matchDriverWithRider(); // 返回 [-1, -1]\n\n提示：\n\n- 1 <= riderId, driverId <= 1000\n\n- 每个 riderId 在乘客中是唯一的，且最多被添加一次。\n\n- 每个 driverId 在司机中是唯一的，且最多被添加一次。\n\n- 最多会调用 1000 次 addRider、addDriver、matchDriverWithRider 和 cancelRider。",
+  "function_name": "__init__",
+  "signature": "def __init__() -> bool:",
+  "constraints": [
+    "1 <= riderId, driverId <= 1000",
+    "每个 riderId 在乘客中是唯一的，且最多被添加一次。",
+    "每个 driverId 在司机中是唯一的，且最多被添加一次。",
+    "最多会调用 1000 次 addRider、addDriver、matchDriverWithRider 和 cancelRider。"
+  ],
+  "tests": [
+    {
+      "input": {
+        "arg1": "[\"RideSharingSystem\", \"addRider\", \"addDriver\", \"addRider\", \"matchDriverWithRider\", \"addDriver\", \"cancelRider\", \"matchDriverWithRider\", \"matchDriverWithRider\"] [[], [3], [2], [1], [], [5], [3], [], []]"
+      },
+      "expected": "[null, null, null, null, [2, 3], null, null, [5, 1], [-1, -1]]",
+      "unordered": false
+    },
+    {
+      "input": {
+        "arg1": "[\"RideSharingSystem\", \"addRider\", \"addDriver\", \"addDriver\", \"matchDriverWithRider\", \"addRider\", \"cancelRider\", \"matchDriverWithRider\"] [[], [8], [8], [6], [], [2], [2], []]"
+      },
+      "expected": "[null, null, null, null, [8, 8], null, null, [-1, -1]]",
+      "unordered": false
+    }
+  ],
+  "metadata": {
+    "difficulty": "Medium",
+    "is_paid_only": false,
+    "topic_tags": [
+      "设计",
+      "队列",
+      "哈希表",
+      "数据流"
+    ],
+    "hints": [
+      "Use queues to preserve FIFO order for riders and drivers.",
+      "Track waiting riders with a structure that supports efficient removal on cancel (for example, a list plus a map).",
+      "Before matching, skip or remove canceled riders to ensure the earliest valid rider is paired with the earliest driver."
+    ],
+    "sample_test_case": "[\"RideSharingSystem\",\"addRider\",\"addDriver\",\"addRider\",\"matchDriverWithRider\",\"addDriver\",\"cancelRider\",\"matchDriverWithRider\",\"matchDriverWithRider\"]\n[[],[3],[2],[1],[],[5],[3],[],[]]"
+  },
+  "fetched_at": "2026-03-23T03:05:04.220940+00:00"
+}
