@@ -12,7 +12,7 @@ from .model import ContestCacheResult, ContestInfo
 
 
 LEETCODE_CN_CONTEST_INFO_URL = "https://leetcode.cn/contest/api/info/{slug}"
-_DEFAULT_USER_AGENT = "multi-agent/0.1"
+_DEFAULT_USER_AGENT = "leetcode-coder-agent/0.1"
 _REGULAR_CONTEST_SERIES = ("weekly-contest", "biweekly-contest")
 
 

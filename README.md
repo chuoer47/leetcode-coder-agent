@@ -34,10 +34,16 @@
 
 ```bash
 eval "$(/home/amax01/miniconda3/bin/conda shell.bash hook)"
-conda create -y -n multi-agent python=3.13 pip
-conda activate multi-agent
+conda create -y -n leetcode-coder-agent python=3.13 pip
+conda activate leetcode-coder-agent
 python -m pip install -e '.[dev]'
 ```
+
+说明：
+
+- GitHub 仓库目录推荐命名为 `leetcode-coder-agent`
+- 推荐使用同名 conda 环境 `leetcode-coder-agent`
+- CLI 命令保持不变，仍然是 `multi-agent`、`react-agent`、`webui`、`benchmark`
 
 ### 2. 准备环境文件
 
@@ -82,6 +88,28 @@ webui --host 127.0.0.1 --port 17890
 - **失败显式暴露**：不保留 stub 降级路径，异常直接抛出并记录
 - **Web 统一收口**：Web 层不再维护多套割裂页面，而是统一工作台 + 兼容旧入口
 - **文档可导航**：每个项目 `README.md` 都必须回答“这是什么、怎么用、看哪些文档”
+
+## 🏷️ 版本里程碑
+
+仓库已经为关键改造节点补充了 Git tag，便于回看演进历史与版本边界：
+
+- `release-v1.0.0`：第一版可运行的多 Agent 主链路
+- `pre-webui-submit` / `post-webui-submit`：Web UI 与 LeetCode 提交能力接入前后
+- `pre-execution-sandbox` / `post-execution-sandbox`：`execution` 抽离与 `nsjail` 沙盒化前后
+- `pre-tool-executor-v2` / `post-tool-executor-v2`：Tool Executor v2 全链路切换前后
+- `pre-react-agent-mvp` / `post-react-agent-mvp`：单 ReAct Agent MVP 引入前后
+- `pre-single-react-loop` / `post-single-react-loop`：从状态机切换到单 ReAct loop 前后
+- `pre-workspace-flow` / `post-workspace-flow`：workspace 文件工作流切换前后
+- `pre-template-library` / `post-template-library`：模板库与检索体系建设前后
+- `milestone-benchmark-v2-mvp`：v2 benchmark 实验链路的阶段性里程碑
+- `pre-repo-rename` / `post-repo-rename`：仓库整体改名前后
+
+查看方式：
+
+```bash
+git tag --list
+git show post-repo-rename
+```
 
 ## 📚 仓库级文档
 

@@ -429,7 +429,7 @@ def _request_json(
         "Content-Type": "application/json",
         "Origin": LEETCODE_CN_BASE,
         "Referer": referer,
-        "User-Agent": "multi-agent/0.1",
+        "User-Agent": "leetcode-coder-agent/0.1",
         "X-CSRFToken": csrf_token,
         "x-csrftoken": csrf_token,
         "X-Requested-With": "XMLHttpRequest",

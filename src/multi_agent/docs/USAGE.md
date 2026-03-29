@@ -6,14 +6,14 @@
 
 ```bash
 eval "$(/home/amax01/miniconda3/bin/conda shell.bash hook)"
-conda create -y -n multi-agent python=3.13 pip
-conda activate multi-agent
+conda create -y -n leetcode-coder-agent python=3.13 pip
+conda activate leetcode-coder-agent
 python -m pip install -e '.[dev]'
 ```
 
 环境治理说明：
 
-- 已移除历史 `.venv/.venv_stage2`，统一使用 `multi-agent` conda 环境。
+- 已移除历史 `.venv/.venv_stage2`，统一使用 `leetcode-coder-agent` conda 环境。
 - 建议命令显式使用 `python` 执行。
 
 ## 2. 环境配置

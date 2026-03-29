@@ -208,7 +208,7 @@ def search_serpapi(
         url,
         headers={
             "Accept": "application/json",
-            "User-Agent": "multi-agent/serp-search-v1",
+            "User-Agent": "leetcode-coder-agent/serp-search-v1",
         },
         method="GET",
     )

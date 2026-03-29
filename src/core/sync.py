@@ -89,7 +89,7 @@ def fetch_leetcode_cn_question(
             "Content-Type": "application/json",
             "Referer": f"https://leetcode.cn/problems/{slug}/description/",
             "Origin": "https://leetcode.cn",
-            "User-Agent": "multi-agent/0.1",
+            "User-Agent": "leetcode-coder-agent/0.1",
         },
         method="POST",
     )
