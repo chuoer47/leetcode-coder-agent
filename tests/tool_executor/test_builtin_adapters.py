@@ -482,12 +482,30 @@ def test_template_retrieve_adapter_returns_empty_on_blank_query(tmp_path: Path) 
     assert result == {"templates": [], "message": ""}
 
 
-def test_template_retrieve_adapter_calls_search(tmp_path: Path) -> None:
-    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=False)
-    result = adapters.template_retrieve({"query": "prefix sum"}, context)
-    assert isinstance(result, dict)
-    assert "templates" in result
-    assert "message" in result
+def test_template_retrieve_adapter_calls_template_scout_runner(monkeypatch, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    context = ToolRuntimeContext(settings=settings, allow_mutation=False)
+    captured: dict[str, object] = {}
+
+    class _FakeTemplateScoutRunner:
+        def __init__(self, *, settings, event_logger) -> None:
+            captured["settings"] = settings
+            captured["event_logger"] = event_logger
+
+        def run(self, *, query: str, context: ToolRuntimeContext) -> dict[str, object]:
+            captured["query"] = query
+            captured["context_run_id"] = context.run_id
+            return {
+                "templates": ["def demo():\n    return 1\n"],
+                "message": "模板类型：demo",
+            }
+
+    monkeypatch.setattr(adapters, "TemplateScoutRunner", _FakeTemplateScoutRunner)
+    result = adapters.template_retrieve({"query": "前缀和"}, context)
+
+    assert captured["query"] == "前缀和"
+    assert result["templates"] == ["def demo():\n    return 1\n"]
+    assert result["message"] == "模板类型：demo"
 
 
 def test_workspace_adapters_write_patch_test_and_duel(tmp_path: Path) -> None:

@@ -30,7 +30,7 @@ from multi_agent.model import Problem, TestCase
 from multi_agent.storage import SQLiteStorage
 
 from .model import ToolRuntimeContext
-from .template_scout import template_retrieve_search
+from .template_scout import TemplateScoutRunner
 
 
 def _resolve_settings(context: ToolRuntimeContext):
@@ -838,5 +838,28 @@ def workspace_run_duel(arguments: dict[str, Any], context: ToolRuntimeContext) -
 
 def template_retrieve(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     query = str(arguments.get("query", "")).strip()
-    top_k = int(arguments.get("top_k", 8) or 8)
-    return template_retrieve_search(query=query, top_k=top_k)
+    if not query:
+        return {
+            "templates": [],
+            "message": "",
+        }
+
+    settings = _resolve_settings(context)
+    event_logger = _core_event_logger(context).bind(tool_name="template_retrieve")
+    try:
+        runner = TemplateScoutRunner(
+            settings=settings,
+            event_logger=event_logger,
+        )
+        return runner.run(query=query, context=context)
+    except Exception as exc:
+        event_logger.event(
+            "template_retrieve.error",
+            level="ERROR",
+            error_type=type(exc).__name__,
+            error_msg=str(exc),
+        )
+        return {
+            "templates": [],
+            "message": "",
+        }
