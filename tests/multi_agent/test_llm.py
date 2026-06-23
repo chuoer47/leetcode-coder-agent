@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from multi_agent import llm as llm_module
+from multi_agent.llm import backend as llm_module
 
 
 class _FakeCompletions:

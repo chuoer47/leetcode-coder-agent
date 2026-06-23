@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from activity_log import create_event_logger, setup_application_logger
-from multi_agent.llm import BaseLLMBackend, OpenAICompatibleBackend
+from multi_agent.llm.backend import BaseLLMBackend, OpenAICompatibleBackend
 from react_agent import build_backend
 from tool_executor import ToolExecutionService
 

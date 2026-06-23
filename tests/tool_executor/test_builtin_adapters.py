@@ -6,7 +6,7 @@ from pathlib import Path
 from execution.workspace_tools.layout import RunWorkspace
 from core.model import LeetCodeCacheResult, PreparedSubmission
 from multi_agent.model import RunRecord, ScoreCard, Settings, VoteResult
-from multi_agent.storage import SQLiteStorage
+from multi_agent.io.storage import SQLiteStorage
 from tool_executor import adapters
 from tool_executor.model import ToolRuntimeContext
 

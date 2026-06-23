@@ -6,7 +6,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .model import RetrievedMemory, RunRecord, ScoreCard, VoteResult
+from ..model import RetrievedMemory, RunRecord, ScoreCard, VoteResult
 
 
 class SQLiteStorage:

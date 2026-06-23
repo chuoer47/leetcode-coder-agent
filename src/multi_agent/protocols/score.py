@@ -1,12 +1,9 @@
 from __future__ import annotations
 
 from ..model import ScoreAgentResult, ScoreCard
+from ..model._helpers import clamp
 from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
-
-
-def _clamp(value: float, low: float = 0.0, high: float = 100.0) -> float:
-    return max(low, min(high, value))
 
 
 def parse_score_response(response: dict) -> ScoreAgentResult:
@@ -17,7 +14,7 @@ def parse_score_response(response: dict) -> ScoreAgentResult:
         raise ProtocolValidationError("ScoreAgent scores 字段必须是对象")
 
     confidence = float(response.get("confidence"))
-    confidence = _clamp(confidence, 0.0, 1.0)
+    confidence = clamp(confidence, 0.0, 1.0)
 
     rationale = response.get("rationale", {})
     if not isinstance(rationale, dict):
@@ -26,7 +23,7 @@ def parse_score_response(response: dict) -> ScoreAgentResult:
     def pick(name: str) -> float:
         if name not in scores:
             raise ProtocolValidationError(f"ScoreAgent 缺少分数字段: {name}")
-        return _clamp(float(scores[name]))
+        return clamp(float(scores[name]), 0.0, 100.0)
 
     return ScoreAgentResult(
         confidence=confidence,
