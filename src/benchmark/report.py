@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Iterable
 
 from .metrics import build_summary
 from .model import AgentMetrics, ExperimentRunRecord, LLMMetrics, LocalEvalMetrics, OnlineSubmissionMetrics
@@ -107,15 +106,6 @@ def load_record_file(path: Path) -> ExperimentRunRecord:
         error_type=str(raw.get("error_type", "") or ""),
         error_message=str(raw.get("error_message", "") or ""),
     )
-
-
-def load_records(paths: Iterable[Path]) -> list[ExperimentRunRecord]:
-    records: list[ExperimentRunRecord] = []
-    for path in paths:
-        if not path.exists() or not path.is_file():
-            continue
-        records.append(load_record_file(path))
-    return records
 
 
 def write_experiment_report(

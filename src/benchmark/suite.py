@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+import random
 import time
 from dataclasses import replace
 from pathlib import Path
-from typing import Iterable
 
 from react_agent import ReactAgentRunner, SingleAgentPolicy
 from tool_executor import ToolExecutionService
@@ -26,6 +26,7 @@ class BenchmarkSuiteRunner:
         self.scheduler = SubmissionScheduler(
             delay_seconds=self.settings.submit_delay_seconds,
             jitter_seconds=self.settings.submit_jitter_seconds,
+            rng=random.Random(self.settings.random_seed),
         )
 
     def run_probe(self, problem_path: Path, *, mode: str = "baseline", experiment_id: str | None = None) -> ExperimentRunRecord:

@@ -132,7 +132,7 @@ def agent_metrics_from_output(output_dir: Path) -> AgentMetrics:
     )
 
 
-def online_failure_type(record: ExperimentRunRecord) -> str:
+def _online_failure_type(record: ExperimentRunRecord) -> str:
     online = record.online_submission
     if online.accepted:
         return "AC"
@@ -173,7 +173,7 @@ def build_summary(experiment_id: str, mode: str, records: list[ExperimentRunReco
 
     failure_distribution: dict[str, int] = {}
     for item in records:
-        key = online_failure_type(item)
+        key = _online_failure_type(item)
         failure_distribution[key] = failure_distribution.get(key, 0) + 1
 
     extra: dict[str, Any] = {}
