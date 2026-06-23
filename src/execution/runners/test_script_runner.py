@@ -5,8 +5,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .model import ExecutionError, SandboxPolicy, TestScriptExecutionResult
-from .sandbox_runner import SandboxConfigError, run_python_file
+from ..model import ExecutionError, SandboxPolicy, TestScriptExecutionResult
+from ..sandbox.runner import SandboxConfigError, run_python_file
 
 
 _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*?\}|\[.*?\])\s*```", re.S)

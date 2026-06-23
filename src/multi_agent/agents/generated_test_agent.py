@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from execution.service import ExecutionService
-from execution.test_script_runner import write_tests_jsonl
+from execution.runners.test_script_runner import write_tests_jsonl
 from ..llm import BaseLLMBackend
 from ..model import GeneratedTestBundle, Problem, ReviewResult, SolutionDraft, TestCase, TestGenerationRequest
 from ..protocols import parse_test_agent_response

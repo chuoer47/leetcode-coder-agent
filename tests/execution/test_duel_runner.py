@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from execution.duel_runner import run_duel
+from execution.runners.duel_runner import run_duel
 
 
 class _ProcessSettings:

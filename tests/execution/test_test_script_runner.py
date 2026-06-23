@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from execution.test_script_runner import execute_test_generator_script
+from execution.runners.test_script_runner import execute_test_generator_script
 
 
 class _ProcessSettings:
