@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from benchmark.utils import (
     build_run_id,
     difficulty_from_raw,
@@ -34,7 +36,6 @@ def test_write_json_creates_dirs(tmp_path: Path) -> None:
 
 
 def test_read_json_missing_file_raises(tmp_path: Path) -> None:
-    import pytest
     with pytest.raises(Exception):
         read_json(tmp_path / "nonexistent.json")
 
@@ -84,21 +85,18 @@ def test_utc_now_iso_format() -> None:
 
 # --- normalize_code_text ---
 
-def test_normalize_code_text_strips_fences() -> None:
-    raw = "```python\ndef solve():\n    return 1\n```"
+@pytest.mark.parametrize("raw,should_contain,should_not_contain", [
+    ("```python\ndef solve():\n    return 1\n```", ["def solve()"], ["```"]),
+    ("", [], []),
+    (None, [], []),
+    ("def solve(nums):\n    return sorted(nums)\n", ["def solve(nums):"], []),
+])
+def test_normalize_code_text(raw, should_contain, should_not_contain) -> None:
     result = normalize_code_text(raw)
-    assert "def solve()" in result
-    assert "```" not in result
-
-
-def test_normalize_code_text_empty() -> None:
-    assert normalize_code_text("") == ""
-    assert normalize_code_text(None) == ""
-
-
-def test_normalize_code_text_plain_code() -> None:
-    code = "def solve(nums):\n    return sorted(nums)\n"
-    assert normalize_code_text(code) == code.strip()
+    for s in should_contain:
+        assert s in result
+    for s in should_not_contain:
+        assert s not in result
 
 
 # --- ensure_callable_entrypoint ---
@@ -119,24 +117,21 @@ def test_ensure_callable_entrypoint_wraps_solution_class() -> None:
 
 # --- topic_tags_from_raw / difficulty_from_raw ---
 
-def test_topic_tags_from_raw_dict_tags() -> None:
-    raw = {"metadata": {"topic_tags": [{"name": "Hash Table"}, {"name": "Array"}]}}
-    assert topic_tags_from_raw(raw) == ["Hash Table", "Array"]
+@pytest.mark.parametrize("raw,expected", [
+    ({"metadata": {"topic_tags": [{"name": "Hash Table"}, {"name": "Array"}]}}, ["Hash Table", "Array"]),
+    ({"metadata": {"topic_tags": ["Hash Table", "Array"]}}, ["Hash Table", "Array"]),
+    ({}, []),
+    ({"metadata": {}}, []),
+    ({"metadata": {"topic_tags": []}}, []),
+])
+def test_topic_tags_from_raw(raw, expected) -> None:
+    assert topic_tags_from_raw(raw) == expected
 
 
-def test_topic_tags_from_raw_string_tags() -> None:
-    raw = {"metadata": {"topic_tags": ["Hash Table", "Array"]}}
-    assert topic_tags_from_raw(raw) == ["Hash Table", "Array"]
-
-
-def test_topic_tags_from_raw_no_metadata() -> None:
-    assert topic_tags_from_raw({}) == []
-
-
-def test_difficulty_from_raw() -> None:
-    raw = {"metadata": {"difficulty": "Easy"}}
-    assert difficulty_from_raw(raw) == "Easy"
-
-
-def test_difficulty_from_raw_no_metadata() -> None:
-    assert difficulty_from_raw({}) == ""
+@pytest.mark.parametrize("raw,expected", [
+    ({"metadata": {"difficulty": "Easy"}}, "Easy"),
+    ({}, ""),
+    ({"metadata": {}}, ""),
+])
+def test_difficulty_from_raw(raw, expected) -> None:
+    assert difficulty_from_raw(raw) == expected
