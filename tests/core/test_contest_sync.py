@@ -5,15 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from core import (
-    ContestCacheResult,
-    ContestInfo,
-    ContestQuestionRef,
+from core.contest_sync import (
     build_recent_regular_contest_manifest,
     fetch_contest_info_and_cache,
     fetch_recent_regular_contests,
     find_latest_regular_contest_number,
 )
+from core.model import ContestCacheResult, ContestInfo, ContestQuestionRef
 from core import contest_sync as contest_sync_module
 
 

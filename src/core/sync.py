@@ -3,6 +3,8 @@ from __future__ import annotations
 import ast
 import html
 import json
+
+from ._helpers import get_canonical_function_name, parse_metadata, pick_python_snippet
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -143,9 +145,9 @@ def normalize_leetcode_cn_question(question: dict[str, Any]) -> dict[str, Any]:
     raw_html = str(question.get("translatedContent") or question.get("content") or "")
     description = _html_to_text(raw_html)
     constraints = _extract_constraints(description)
-    meta = _parse_metadata(question.get("metaData"))
+    meta = parse_metadata(question.get("metaData"))
 
-    function_name = _extract_function_name(meta, question.get("codeSnippets", []))
+    function_name = get_canonical_function_name(question)
     signature = _extract_signature(meta, question.get("codeSnippets", []), function_name)
     param_names = [item["name"] for item in meta.get("params", []) if item.get("name")]
     tests = _extract_tests(description, param_names)
@@ -269,39 +271,8 @@ def fetch_normalize_and_cache(
     return result
 
 
-def _parse_metadata(raw_meta: Any) -> dict[str, Any]:
-    if raw_meta is None:
-        return {}
-    if isinstance(raw_meta, dict):
-        return raw_meta
-    if isinstance(raw_meta, str):
-        text = raw_meta.strip()
-        if not text:
-            return {}
-        try:
-            value = json.loads(text)
-            if isinstance(value, dict):
-                return value
-        except Exception as exc:
-            raise ValueError(f"metaData 解析失败: {exc}") from exc
-    return {}
-
-
-def _extract_function_name(meta: dict[str, Any], code_snippets: list[dict[str, Any]]) -> str:
-    name = str(meta.get("name", "")).strip()
-    if name:
-        return name
-
-    snippet = _pick_python_snippet(code_snippets)
-    if snippet:
-        m = re.search(r"def\s+([A-Za-z_]\w*)\s*\(", snippet)
-        if m:
-            return m.group(1)
-    raise ValueError("无法推断 function_name")
-
-
 def _extract_signature(meta: dict[str, Any], code_snippets: list[dict[str, Any]], function_name: str) -> str:
-    snippet = _pick_python_snippet(code_snippets)
+    snippet = pick_python_snippet(code_snippets)
     if snippet:
         m = re.search(r"def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([^:]+))?:", snippet)
         if m:
@@ -318,16 +289,6 @@ def _extract_signature(meta: dict[str, Any], code_snippets: list[dict[str, Any]]
         params.append(f"{name}: {_type_to_python(str(item.get('type', 'Any')))}")
     ret = _type_to_python(str(meta.get("return", {}).get("type", "Any")))
     return f"def {function_name}({', '.join(params)}) -> {ret}:"
-
-
-def _pick_python_snippet(code_snippets: list[dict[str, Any]]) -> str:
-    for item in code_snippets:
-        if str(item.get("langSlug", "")).lower() == "python3":
-            return str(item.get("code", ""))
-    for item in code_snippets:
-        if str(item.get("langSlug", "")).lower() == "python":
-            return str(item.get("code", ""))
-    return ""
 
 
 def _type_to_python(raw: str) -> str:

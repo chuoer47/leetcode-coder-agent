@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 from activity_log import EventLogger, NOOP_EVENT_LOGGER
 from .model import PreparedSubmission
 from .sync import extract_leetcode_slug, fetch_leetcode_cn_question
+from ._helpers import get_canonical_function_name
 
 
 LEETCODE_CN_BASE = "https://leetcode.cn"
@@ -130,7 +131,7 @@ def prepare_submission_from_output(
     if not question_id:
         raise RuntimeError(f"无法获取 question_id: {slug}")
 
-    canonical_function_name = _extract_submission_function_name(question) or local_function_name
+    canonical_function_name = get_canonical_function_name(question) or local_function_name
     typed_code = build_leetcode_submission_code(
         solution_code,
         function_name=canonical_function_name,
@@ -327,32 +328,6 @@ def _ordered_function_names(primary: str, aliases: list[str] | None) -> list[str
         if value and value not in ordered:
             ordered.append(value)
     return ordered
-
-
-def _extract_submission_function_name(question: dict[str, Any]) -> str:
-    meta = question.get("metaData")
-    if isinstance(meta, str):
-        try:
-            meta = json.loads(meta)
-        except Exception:
-            meta = {}
-    if isinstance(meta, dict):
-        value = str(meta.get("name", "")).strip()
-        if value:
-            return value
-
-    snippets = question.get("codeSnippets")
-    if isinstance(snippets, list):
-        for item in snippets:
-            if not isinstance(item, dict):
-                continue
-            if str(item.get("langSlug", "")).strip() != "python3":
-                continue
-            code = str(item.get("code", ""))
-            match = re.search(r"def\s+([A-Za-z_]\w*)\s*\(", code)
-            if match:
-                return match.group(1)
-    return ""
 
 
 def _build_method_signature(args: ast.arguments) -> str:
