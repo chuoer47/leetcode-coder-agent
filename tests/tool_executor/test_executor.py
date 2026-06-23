@@ -73,28 +73,3 @@ def test_executor_approval_denied() -> None:
     assert result.error.error_type == "ApprovalDenied"
 
 
-def test_executor_degrade_to_fallback() -> None:
-    registry = ToolRegistry()
-
-    def fail(_args: dict, _ctx: ToolRuntimeContext):
-        raise RuntimeError("boom")
-
-    def fallback(_args: dict, _ctx: ToolRuntimeContext):
-        return {"used": "fallback"}
-
-    registry.register(ToolDefinition(name="fallback_tool", handler=fallback, readonly=True))
-    registry.register(
-        ToolDefinition(
-            name="primary",
-            handler=fail,
-            readonly=True,
-            retry_attempts=1,
-            degrade_to="fallback_tool",
-        )
-    )
-    executor = ToolExecutor(registry)
-
-    result = executor.execute(ToolCallRequest(tool_name="primary"))
-    assert result.success is True
-    assert result.output == {"used": "fallback"}
-    assert result.metadata["degraded_from"] == "primary"

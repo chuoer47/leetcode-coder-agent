@@ -62,7 +62,7 @@ def test_service_run_solution_wrapper(tmp_path: Path) -> None:
 
 def test_service_duel_wrappers(tmp_path: Path) -> None:
     service = ToolExecutionService.from_config(settings=_settings(tmp_path))
-    generated = service.generate_duel_cases(
+    generated = service.generate_duel_dataset(
         base_tests=[
             {"input": {"x": 1}, "expected": 2},
             {"input": {"x": 2}, "expected": 3},

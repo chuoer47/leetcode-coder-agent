@@ -82,25 +82,6 @@ def test_run_test_generator_adapter(tmp_path: Path) -> None:
     assert len(result["tests"]) == 1
 
 
-def test_generate_duel_cases_adapter(tmp_path: Path) -> None:
-    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
-    result = adapters.generate_duel_cases(
-        {
-            "base_tests": [
-                {"input": {"x": 1}, "expected": 2},
-                {"input": {"x": 2}, "expected": 3},
-            ],
-            "max_cases": 6,
-            "mutations_per_case": 2,
-            "seed": 11,
-        },
-        context,
-    )
-    assert result["seed"] == 11
-    assert result["generated_count"] <= 6
-    assert len(result["cases"]) == result["generated_count"]
-
-
 def test_generate_duel_dataset_adapter_writes_artifact(tmp_path: Path) -> None:
     context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=True)
     artifact = tmp_path / "duel" / "duel_dataset.json"
@@ -501,30 +482,12 @@ def test_template_retrieve_adapter_returns_empty_on_blank_query(tmp_path: Path) 
     assert result == {"templates": [], "message": ""}
 
 
-def test_template_retrieve_adapter_calls_template_scout_runner(monkeypatch, tmp_path: Path) -> None:
-    settings = _settings(tmp_path)
-    context = ToolRuntimeContext(settings=settings, allow_mutation=False)
-    captured: dict[str, object] = {}
-
-    class _FakeTemplateScoutRunner:
-        def __init__(self, *, settings, event_logger) -> None:
-            captured["settings"] = settings
-            captured["event_logger"] = event_logger
-
-        def run(self, *, query: str, context: ToolRuntimeContext) -> dict[str, object]:
-            captured["query"] = query
-            captured["context_run_id"] = context.run_id
-            return {
-                "templates": ["def demo():\n    return 1\n"],
-                "message": "模板类型：demo",
-            }
-
-    monkeypatch.setattr(adapters, "TemplateScoutRunner", _FakeTemplateScoutRunner)
-    result = adapters.template_retrieve({"query": "前缀和"}, context)
-
-    assert captured["query"] == "前缀和"
-    assert result["templates"] == ["def demo():\n    return 1\n"]
-    assert result["message"] == "模板类型：demo"
+def test_template_retrieve_adapter_calls_search(tmp_path: Path) -> None:
+    context = ToolRuntimeContext(settings=_settings(tmp_path), allow_mutation=False)
+    result = adapters.template_retrieve({"query": "prefix sum"}, context)
+    assert isinstance(result, dict)
+    assert "templates" in result
+    assert "message" in result
 
 
 def test_workspace_adapters_write_patch_test_and_duel(tmp_path: Path) -> None:

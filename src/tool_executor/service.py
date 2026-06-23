@@ -257,20 +257,6 @@ class ToolExecutionService:
     # -----------------------------------------------------------------------
 
     @tool_method
-    def generate_duel_cases(
-        self,
-        base_inputs: list[dict[str, Any]] | None = None,
-        base_tests: list[dict[str, Any]] | None = None,
-        max_cases: int = 200,
-        mutations_per_case: int = 2,
-        seed: int | None = None,
-        include_original: bool = True,
-        deduplicate: bool = True,
-        extra_inputs: list[dict[str, Any]] | None = None,
-        context: ToolRuntimeContext | None = None,
-    ): ...
-
-    @tool_method
     def generate_duel_dataset(
         self,
         base_inputs: list[dict[str, Any]] | None = None,

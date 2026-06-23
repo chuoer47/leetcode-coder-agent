@@ -19,7 +19,6 @@ class ToolDefinition:
     sandbox: str = "auto"
     retry_attempts: int = 1
     retry_backoff_seconds: float = 0.0
-    degrade_to: str | None = None
     timeout_seconds: float | None = None
     description: str = ""
     aliases: tuple[str, ...] = field(default_factory=tuple)

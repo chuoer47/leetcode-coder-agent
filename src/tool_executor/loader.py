@@ -65,7 +65,6 @@ def _build_tool_definition(item: dict[str, Any]) -> ToolDefinition:
         sandbox=str(item.get("sandbox", "auto")).strip() or "auto",
         retry_attempts=max(1, int(item.get("retry_attempts", 1))),
         retry_backoff_seconds=max(0.0, float(item.get("retry_backoff_seconds", 0.0))),
-        degrade_to=(str(item.get("degrade_to")).strip() or None) if item.get("degrade_to") is not None else None,
         timeout_seconds=float(item["timeout_seconds"]) if item.get("timeout_seconds") is not None else None,
         description=str(item.get("description", "")).strip(),
         aliases=tuple(full_aliases),

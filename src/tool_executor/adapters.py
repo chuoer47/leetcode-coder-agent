@@ -30,7 +30,7 @@ from multi_agent.model import Problem, TestCase
 from multi_agent.storage import SQLiteStorage
 
 from .model import ToolRuntimeContext
-from .template_scout import TemplateScoutRunner
+from .template_scout import template_retrieve_search
 
 
 def _resolve_settings(context: ToolRuntimeContext):
@@ -309,38 +309,6 @@ def _normalize_duel_inputs(raw_cases: Any) -> list[dict[str, Any]]:
         else:
             normalized.append(dict(item))
     return normalized
-
-
-def generate_duel_cases(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
-    raw_source = arguments.get("base_inputs")
-    if raw_source is None:
-        raw_source = arguments.get("base_tests")
-    if raw_source is None:
-        raw_source = arguments.get("cases", [])
-
-    base_inputs = _normalize_duel_inputs(raw_source)
-    if not base_inputs:
-        raise ValueError("至少需要一个 base_inputs/base_tests/cases")
-
-    extra_inputs = _normalize_duel_inputs(arguments.get("extra_inputs", []))
-    max_cases = max(1, int(arguments.get("max_cases", 200)))
-    mutations_per_case = max(0, int(arguments.get("mutations_per_case", 2)))
-    seed_value = arguments.get("seed")
-    seed = int(seed_value) if seed_value is not None else None
-    include_original = bool(arguments.get("include_original", True))
-    deduplicate = bool(arguments.get("deduplicate", True))
-
-    service = _resolve_execution_service(arguments, context)
-    result = service.generate_duel_cases(
-        base_inputs=base_inputs,
-        max_cases=max_cases,
-        mutations_per_case=mutations_per_case,
-        seed=seed,
-        include_original=include_original,
-        deduplicate=deduplicate,
-        extra_inputs=extra_inputs,
-    )
-    return result.to_dict()
 
 
 def generate_duel_dataset(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
@@ -898,33 +866,5 @@ def workspace_run_duel(arguments: dict[str, Any], context: ToolRuntimeContext) -
 
 def template_retrieve(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
     query = str(arguments.get("query", "")).strip()
-    if not query:
-        return {
-            "templates": [],
-            "message": "",
-        }
-
-    settings = _resolve_settings(context)
-    event_logger = _core_event_logger(context).bind(tool_name="template_retrieve")
-    try:
-        runner = TemplateScoutRunner(
-            settings=settings,
-            event_logger=event_logger,
-        )
-        return runner.run(query=query, context=context)
-    except Exception as exc:
-        event_logger.event(
-            "template_retrieve.error",
-            level="ERROR",
-            error_type=type(exc).__name__,
-            error_msg=str(exc),
-        )
-        return {
-            "templates": [],
-            "message": "",
-        }
-
-
-def dump_json(arguments: dict[str, Any], _context: ToolRuntimeContext) -> str:
-    value = arguments.get("value")
-    return json.dumps(value, ensure_ascii=False)
+    top_k = int(arguments.get("top_k", 8) or 8)
+    return template_retrieve_search(query=query, top_k=top_k)
