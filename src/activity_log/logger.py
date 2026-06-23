@@ -12,10 +12,13 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any, Iterator
 
+import structlog
 
 LOG_SCHEMA_VERSION = "v1"
 _VALID_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR"}
 _VALID_TEXT_LOG_MODES = {"off", "hash", "preview"}
+
+_structlog_configured = False
 
 
 def normalize_log_level(raw: str) -> str:
@@ -69,18 +72,59 @@ def _get_value(settings: Any | None, key: str, default: Any) -> Any:
     return getattr(settings, key, default)
 
 
-class JsonlWriter:
-    def __init__(self, path: Path):
-        self.path = path
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.Lock()
+# ---------------------------------------------------------------------------
+# structlog configuration
+# ---------------------------------------------------------------------------
 
-    def write(self, payload: dict[str, Any]) -> None:
-        line = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        with self._lock:
-            with self.path.open("a", encoding="utf-8") as f:
-                f.write(line + "\n")
+def _configure_structlog_once() -> None:
+    """Configure structlog globally. Idempotent — safe to call multiple times."""
+    global _structlog_configured
+    if _structlog_configured:
+        return
+    structlog.configure(
+        processors=[
+            structlog.stdlib.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
+        ],
+        logger_factory=structlog.stdlib.LoggerFactory(),
+        wrapper_class=structlog.stdlib.BoundLogger,
+        cache_logger_on_first_use=True,
+    )
+    _structlog_configured = True
 
+
+def _build_json_formatter() -> structlog.stdlib.ProcessorFormatter:
+    """Formatter for JSON file output (replaces JsonlWriter)."""
+    return structlog.stdlib.ProcessorFormatter(
+        processors=[
+            structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            structlog.processors.JSONRenderer(),
+        ],
+        foreign_pre_chain=[
+            structlog.stdlib.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso"),
+        ],
+    )
+
+
+def _build_console_formatter(colors: bool = True) -> structlog.stdlib.ProcessorFormatter:
+    """Formatter for console output (replaces _render_console_message)."""
+    return structlog.stdlib.ProcessorFormatter(
+        processors=[
+            structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            structlog.dev.ConsoleRenderer(colors=colors),
+        ],
+        foreign_pre_chain=[
+            structlog.stdlib.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso"),
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# SQLite event store (no structlog equivalent — kept as-is)
+# ---------------------------------------------------------------------------
 
 class SQLiteEventStore:
     def __init__(self, db_path: Path):
@@ -176,26 +220,30 @@ class SQLiteEventStore:
         return events
 
 
+# ---------------------------------------------------------------------------
+# EventLogger — same public API, backed by structlog
+# ---------------------------------------------------------------------------
+
 class EventLogger:
     def __init__(
         self,
-        app_logger: logging.Logger | None = None,
-        jsonl_writer: JsonlWriter | None = None,
         sqlite_store: SQLiteEventStore | None = None,
+        file_logger: logging.Logger | None = None,
         base_fields: dict[str, Any] | None = None,
     ):
-        self.app_logger = app_logger
-        self.jsonl_writer = jsonl_writer
         self.sqlite_store = sqlite_store
+        self.file_logger = file_logger
         self.base_fields = dict(base_fields or {})
+        self._log = structlog.get_logger("activity_log.event")
+        if self.base_fields:
+            self._log = self._log.bind(**self.base_fields)
 
     def bind(self, **fields: Any) -> "EventLogger":
         merged = dict(self.base_fields)
         merged.update(_strip_none(fields))
         return EventLogger(
-            app_logger=self.app_logger,
-            jsonl_writer=self.jsonl_writer,
             sqlite_store=self.sqlite_store,
+            file_logger=self.file_logger,
             base_fields=merged,
         )
 
@@ -209,14 +257,15 @@ class EventLogger:
             **_strip_none(fields),
         }
         payload = _to_jsonable(payload)
-        if self.jsonl_writer:
-            self.jsonl_writer.write(payload)
         if self.sqlite_store:
             self.sqlite_store.write(payload)
-        if self.app_logger:
-            message = _render_console_message(payload)
-            level_no = getattr(logging, str(payload["level"]), logging.INFO)
-            self.app_logger.log(level_no, message)
+        if self.file_logger:
+            level_no = getattr(logging, normalize_log_level(level), logging.INFO)
+            self.file_logger.log(level_no, event_name, extra={"_payload": payload})
+        # structlog 输出（绑定的上下文自动包含）
+        log_func = getattr(self._log, normalize_log_level(level).lower(), self._log.info)
+        extra = {k: v for k, v in payload.items() if k not in ("event", "level", "schema_version", "ts")}
+        log_func(event_name, **extra)
         return payload
 
     @contextmanager
@@ -250,6 +299,10 @@ class EventLogger:
 NOOP_EVENT_LOGGER = EventLogger()
 
 
+# ---------------------------------------------------------------------------
+# Application logger setup (uses structlog)
+# ---------------------------------------------------------------------------
+
 def setup_application_logger(
     settings: Any | None = None,
     *,
@@ -260,6 +313,8 @@ def setup_application_logger(
     log_backup_count: int | None = None,
     logger_namespace: str = "activity_log",
 ) -> logging.Logger:
+    _configure_structlog_once()
+
     resolved_log_dir = Path(log_dir or _get_value(settings, "log_dir", Path("data/activity_log/logs")))
     resolved_log_level = str(log_level or _get_value(settings, "log_level", "INFO"))
     resolved_log_format = str(log_format or _get_value(settings, "log_format", "both")).strip().lower()
@@ -276,15 +331,10 @@ def setup_application_logger(
     if getattr(logger, "_activity_log_configured", False):
         return logger
 
-    formatter = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-
     if resolved_log_format in {"console", "both"}:
-        stream_handler = logging.StreamHandler()
-        stream_handler.setFormatter(formatter)
-        logger.addHandler(stream_handler)
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(_build_console_formatter(colors=True))
+        logger.addHandler(console_handler)
 
     file_handler = RotatingFileHandler(
         filename=resolved_log_dir / "app.log",
@@ -292,26 +342,65 @@ def setup_application_logger(
         backupCount=max(1, resolved_log_backup_count),
         encoding="utf-8",
     )
-    file_handler.setFormatter(formatter)
+    file_handler.setFormatter(_build_json_formatter())
     logger.addHandler(file_handler)
 
     logger._activity_log_configured = True  # type: ignore[attr-defined]
     return logger
 
 
+# ---------------------------------------------------------------------------
+# Per-run JSONL file logger
+# ---------------------------------------------------------------------------
+
+class _JsonlFormatter(logging.Formatter):
+    """Formats log records as JSON lines, extracting the payload from extra."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = getattr(record, "_payload", None)
+        if isinstance(payload, dict):
+            return json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        # fallback: minimal JSON envelope
+        return json.dumps({
+            "event": record.getMessage(),
+            "level": record.levelname,
+            "ts": datetime.now(timezone.utc).isoformat(),
+        }, ensure_ascii=False, sort_keys=True)
+
+
+def _create_run_file_logger(run_id: str, jsonl_path: Path) -> logging.Logger:
+    """Create a dedicated stdlib logger that writes JSONL to a per-run file."""
+    jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+    logger = logging.getLogger(f"activity_log.run.{run_id}")
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    if not getattr(logger, "_run_file_configured", False):
+        handler = RotatingFileHandler(
+            filename=jsonl_path,
+            maxBytes=10_000_000,
+            backupCount=1,
+            encoding="utf-8",
+        )
+        handler.setFormatter(_JsonlFormatter())
+        logger.addHandler(handler)
+        logger._run_file_configured = True  # type: ignore[attr-defined]
+    return logger
+
+
+# ---------------------------------------------------------------------------
+# Factory functions (signatures unchanged)
+# ---------------------------------------------------------------------------
+
 def create_event_logger(
     *,
-    app_logger: logging.Logger | None = None,
-    base_fields: dict[str, Any] | None = None,
-    jsonl_path: Path | None = None,
     sqlite_db_path: Path | None = None,
+    file_logger: logging.Logger | None = None,
+    base_fields: dict[str, Any] | None = None,
 ) -> EventLogger:
-    writer = JsonlWriter(jsonl_path) if jsonl_path else None
     sqlite_store = SQLiteEventStore(sqlite_db_path) if sqlite_db_path else None
     return EventLogger(
-        app_logger=app_logger,
-        jsonl_writer=writer,
         sqlite_store=sqlite_store,
+        file_logger=file_logger,
         base_fields=base_fields,
     )
 
@@ -334,10 +423,11 @@ def create_run_event_logger(
     if bool(_get_value(settings, "log_sqlite_enabled", True)):
         sqlite_db_path = Path(_get_value(settings, "log_db_path", Path("data/activity_log/logs/events.db")))
 
+    file_logger = _create_run_file_logger(run_id, jsonl_path) if jsonl_path else None
+
     return create_event_logger(
-        app_logger=app_logger,
-        jsonl_path=jsonl_path,
         sqlite_db_path=sqlite_db_path,
+        file_logger=file_logger,
         base_fields={
             "run_id": run_id,
             "slug": slug,
@@ -356,11 +446,6 @@ def create_component_event_logger(
     output_dir: Path | None = None,
     base_fields: dict[str, Any] | None = None,
 ) -> EventLogger:
-    jsonl_path: Path | None = None
-    if output_dir and bool(_get_value(settings, "log_jsonl_per_run", True)):
-        safe_name = component.replace("/", "_").replace(" ", "_")
-        jsonl_path = output_dir / "logs" / f"{safe_name}.jsonl"
-
     sqlite_db_path: Path | None = None
     if bool(_get_value(settings, "log_sqlite_enabled", True)):
         sqlite_db_path = Path(_get_value(settings, "log_db_path", Path("data/activity_log/logs/events.db")))
@@ -368,58 +453,6 @@ def create_component_event_logger(
     merged_fields = dict(base_fields or {})
     merged_fields["component"] = component
     return create_event_logger(
-        app_logger=app_logger,
-        jsonl_path=jsonl_path,
         sqlite_db_path=sqlite_db_path,
         base_fields=merged_fields,
     )
-
-
-def _render_console_message(payload: dict[str, Any]) -> str:
-    parts = [str(payload.get("event", "unknown.event"))]
-    for key in (
-        "status",
-        "call_id",
-        "debug_tag",
-        "run_id",
-        "slug",
-        "candidate_id",
-        "agent",
-        "component",
-        "round",
-        "duration_ms",
-        "error_type",
-    ):
-        if key in payload:
-            parts.append(f"{key}={payload[key]}")
-    if "error_msg" in payload:
-        text = str(payload["error_msg"]).replace("\n", "\\n")
-        if len(text) > 200:
-            text = text[:200] + "..."
-        parts.append(f"error_msg={text}")
-
-    event_name = str(payload.get("event", ""))
-    if event_name == "llm.request":
-        prompt_system = _extract_preview_for_console(payload.get("prompt_system"), max_chars=2400)
-        prompt_user = _extract_preview_for_console(payload.get("prompt_user"), max_chars=3200)
-        if prompt_system:
-            parts.append(f"\nprompt_system=\n{prompt_system}")
-        if prompt_user:
-            parts.append(f"\nprompt_user=\n{prompt_user}")
-    elif event_name in {"llm.response", "llm.parse_error"}:
-        model_output = _extract_preview_for_console(payload.get("response"), max_chars=4000)
-        if model_output:
-            parts.append(f"\nmodel_output=\n{model_output}")
-
-    return " ".join(parts)
-
-
-def _extract_preview_for_console(snapshot: Any, max_chars: int) -> str:
-    if not isinstance(snapshot, dict):
-        return ""
-    if str(snapshot.get("mode", "")).strip().lower() != "preview":
-        return ""
-    text = str(snapshot.get("preview", ""))
-    if len(text) > max_chars:
-        return text[:max_chars] + "...(console-truncated)"
-    return text

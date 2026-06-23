@@ -40,10 +40,7 @@ class DirectBaselineRunner:
         run_id = build_run_id("baseline", problem.slug)
         output_dir = self.settings.outputs_dir / "baseline" / problem.slug / run_id
         output_dir.mkdir(parents=True, exist_ok=True)
-        log_path = output_dir / "logs" / "run.jsonl"
         event_logger = create_event_logger(
-            app_logger=self.app_logger,
-            jsonl_path=log_path,
             sqlite_db_path=self.settings.data_dir / "logs" / "events.db",
             base_fields={
                 "run_id": run_id,

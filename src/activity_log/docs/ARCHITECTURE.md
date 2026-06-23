@@ -2,17 +2,17 @@
 
 ## 1. 角色定位
 
-`activity_log` 是仓库级共享基础设施，目标是把“事件日志”从业务代码里抽离出来，形成统一、轻量、可复用的记录层。
+`activity_log` 是仓库级共享基础设施，目标是把"事件日志"从业务代码里抽离出来，形成统一、轻量、可复用的记录层。
 
-它解决的是“如何记录”，而不是“记录什么业务逻辑”。
+它解决的是"如何记录"，而不是"记录什么业务逻辑"。
 
 ## 2. 核心分层
 
-### 2.1 应用日志层
+### 2.1 structlog 全局管线
 
-- `setup_application_logger`
-- 负责控制台输出与滚动文件输出。
-- 面向开发调试与进程观察。
+- 通过 `structlog.configure()` 一次性配置。
+- 提供 JSON 渲染（文件）和彩色渲染（控制台）。
+- 通过 `ProcessorFormatter` 桥接 stdlib logging。
 
 ### 2.2 结构化事件层
 
@@ -30,9 +30,10 @@
 
 ### 2.3 落盘后端层
 
-- `JsonlWriter`
-  - 面向单次运行的顺序审计。
-- `SQLiteEventStore`
+- **structlog + RotatingFileHandler**
+  - 全局应用日志（`app.log`），JSON 格式。
+  - per-run JSONL 文件（`run.jsonl`），独立 stdlib logger。
+- **SQLiteEventStore**
   - 面向跨运行的查询和统计。
 
 ### 2.4 文本快照安全层
@@ -48,29 +49,30 @@
 
 标准流程：
 
-1. 上层项目初始化应用日志器。
+1. 上层项目初始化应用日志器（触发 structlog 全局配置）。
 2. 上层根据 `run_id / slug / component` 创建 `EventLogger`。
 3. 运行过程中调用 `event(...)` 或 `span(...)`。
 4. 事件同时流向：
-   - 控制台/文件日志
-   - JSONL 文件
+   - structlog → 控制台 + 全局 app.log
+   - per-run JSONL 文件
    - SQLite 事件库
 5. 后续分析工具按事件字段回放运行过程。
 
 ## 4. 设计取舍
 
-### 4.1 为什么不用重量级日志系统
+### 4.1 为什么用 structlog
 
-这个仓库的核心运行大多是本地 CLI、Web、实验脚本和小型服务，不需要引入 ELK、ClickHouse 或消息队列。
+- `bind()` 模式与 `EventLogger` 天然对齐。
+- `ProcessorFormatter` 让控制台和文件输出解耦。
+- 社区活跃，API 稳定，是 Python 结构化日志的事实标准。
 
-SQLite + JSONL 的组合已经足够覆盖：
+### 4.2 为什么保留 SQLite 自研
 
-- 开发调试
-- 单运行回放
-- 小规模统计
-- benchmark 审计
+- structlog 不提供持久化查询能力。
+- SQLite 事件库支持按 `run_id / slug / component / event` 过滤。
+- 轻量、零依赖、适合本地实验场景。
 
-### 4.2 为什么要有 `span`
+### 4.3 为什么要有 `span`
 
 很多链路都需要成对记录：
 
@@ -108,4 +110,4 @@ SQLite + JSONL 的组合已经足够覆盖：
 
 - `activity_log` 不负责业务语义校验。
 - `activity_log` 不负责高吞吐日志聚合。
-- `activity_log` 只保证本仓库内“轻量、稳定、可回放”的日志能力。
+- `activity_log` 只保证本仓库内"轻量、稳定、可回放"的日志能力。

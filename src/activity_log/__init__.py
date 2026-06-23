@@ -1,7 +1,6 @@
 from .logger import (
     LOG_SCHEMA_VERSION,
     EventLogger,
-    JsonlWriter,
     NOOP_EVENT_LOGGER,
     SQLiteEventStore,
     create_component_event_logger,
@@ -15,7 +14,6 @@ from .logger import (
 __all__ = [
     "LOG_SCHEMA_VERSION",
     "EventLogger",
-    "JsonlWriter",
     "NOOP_EVENT_LOGGER",
     "SQLiteEventStore",
     "create_component_event_logger",
