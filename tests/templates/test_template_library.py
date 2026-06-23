@@ -18,7 +18,6 @@ _EXPECTED_CATEGORY_DIRS = [
     "11_computational_geometry",
     "12_game_theory_and_construction",
     "13_search_and_pruning",
-    "14_offline_and_query_optimization",
     "15_randomized_and_approximation",
     "16_python_competitive_impl",
 ]
