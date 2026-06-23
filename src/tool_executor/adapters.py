@@ -589,67 +589,39 @@ def shell_environment_info(arguments: dict[str, Any], context: ToolRuntimeContex
     return service.environment_info(arguments)
 
 
-def workspace_write_solution(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
-    service = _resolve_workspace_tool_service(arguments, context)
-    content = _resolve_workspace_write_content(
-        arguments,
-        ("content", "code", "final_code", "candidate_code", "source", "text"),
-    )
-    return service.write_workspace_file(filename="solution.py", content=content, arguments=arguments)
+def _make_workspace_writer(filename: str, content_aliases: tuple[str, ...]):
+    def adapter(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+        service = _resolve_workspace_tool_service(arguments, context)
+        content = _resolve_workspace_write_content(arguments, content_aliases)
+        return service.write_workspace_file(filename=filename, content=content, arguments=arguments)
+    adapter.__name__ = f"workspace_write_{filename.replace('.', '_')}"
+    return adapter
 
 
-def workspace_write_oracle(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
-    service = _resolve_workspace_tool_service(arguments, context)
-    content = _resolve_workspace_write_content(arguments, ("content", "oracle_code", "code", "source", "text"))
-    return service.write_workspace_file(filename="oracle.py", content=content, arguments=arguments)
+def _make_workspace_reader(filename: str):
+    def adapter(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
+        service = _resolve_workspace_tool_service(arguments, context)
+        start_line = int(arguments.get("start_line", 1))
+        end_line = int(arguments.get("end_line", 0))
+        max_chars = int(arguments.get("max_chars", 20_000))
+        return service.read_workspace_file(
+            filename=filename,
+            start_line=start_line,
+            end_line=end_line,
+            max_chars=max_chars,
+            arguments=arguments,
+        )
+    adapter.__name__ = f"workspace_read_{filename.replace('.', '_')}"
+    return adapter
 
 
-def workspace_write_gen_cases(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
-    service = _resolve_workspace_tool_service(arguments, context)
-    content = _resolve_workspace_write_content(arguments, ("content", "gen_cases_code", "code", "source", "text"))
-    return service.write_workspace_file(filename="gen_cases.py", content=content, arguments=arguments)
+workspace_write_solution = _make_workspace_writer("solution.py", ("content", "code", "final_code", "candidate_code", "source", "text"))
+workspace_write_oracle = _make_workspace_writer("oracle.py", ("content", "oracle_code", "code", "source", "text"))
+workspace_write_gen_cases = _make_workspace_writer("gen_cases.py", ("content", "gen_cases_code", "code", "source", "text"))
 
-
-def workspace_read_solution(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
-    service = _resolve_workspace_tool_service(arguments, context)
-    start_line = int(arguments.get("start_line", 1))
-    end_line = int(arguments.get("end_line", 0))
-    max_chars = int(arguments.get("max_chars", 20_000))
-    return service.read_workspace_file(
-        filename="solution.py",
-        start_line=start_line,
-        end_line=end_line,
-        max_chars=max_chars,
-        arguments=arguments,
-    )
-
-
-def workspace_read_oracle(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
-    service = _resolve_workspace_tool_service(arguments, context)
-    start_line = int(arguments.get("start_line", 1))
-    end_line = int(arguments.get("end_line", 0))
-    max_chars = int(arguments.get("max_chars", 20_000))
-    return service.read_workspace_file(
-        filename="oracle.py",
-        start_line=start_line,
-        end_line=end_line,
-        max_chars=max_chars,
-        arguments=arguments,
-    )
-
-
-def workspace_read_gen_cases(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
-    service = _resolve_workspace_tool_service(arguments, context)
-    start_line = int(arguments.get("start_line", 1))
-    end_line = int(arguments.get("end_line", 0))
-    max_chars = int(arguments.get("max_chars", 20_000))
-    return service.read_workspace_file(
-        filename="gen_cases.py",
-        start_line=start_line,
-        end_line=end_line,
-        max_chars=max_chars,
-        arguments=arguments,
-    )
+workspace_read_solution = _make_workspace_reader("solution.py")
+workspace_read_oracle = _make_workspace_reader("oracle.py")
+workspace_read_gen_cases = _make_workspace_reader("gen_cases.py")
 
 
 def workspace_apply_unified_diff(arguments: dict[str, Any], context: ToolRuntimeContext) -> dict[str, Any]:
