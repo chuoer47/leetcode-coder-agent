@@ -97,11 +97,9 @@ def build_react_loop_user_prompt(
     trace_tail: list[ReactTraceEntry],
     turn_index: int,
     policy: SingleAgentPolicy,
-    available_tools: list[dict[str, Any]],
     working_state: dict[str, Any],
     loop_metrics: dict[str, Any],
 ) -> str:
-    _ = available_tools
     payload = _with_schema(
         {
             "task": "react_loop_step",

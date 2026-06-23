@@ -61,7 +61,6 @@ class ReActLoopAgent:
                     trace_tail=trace_tail,
                     turn_index=turn_index,
                     policy=policy,
-                    available_tools=available_tools,
                     working_state=working_state,
                     loop_metrics=loop_metrics,
                 ),

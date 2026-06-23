@@ -13,7 +13,7 @@ class RiskTracker:
 
     def inc(self, key: str, delta: int = 1) -> None:
         if not hasattr(self, key):
-            return
+            raise KeyError(f"未知的 risk metric: {key}")
         current = int(getattr(self, key, 0))
         setattr(self, key, current + int(delta))
 

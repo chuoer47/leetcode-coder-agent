@@ -11,7 +11,7 @@ class _FakeRunner:
         self.settings = settings
         self.policy = policy
 
-    def run_problem(self, problem: Path) -> SingleRunSummary:
+    def run_problem(self, problem: Path, *, require_online_accept: bool = False) -> SingleRunSummary:
         assert problem == Path("examples/problems/two_sum.json")
         return SingleRunSummary(
             run_id="run_1",
@@ -49,7 +49,7 @@ def test_cli_run_one(monkeypatch, capsys) -> None:
     monkeypatch.setattr(cli, "load_settings", _fake_load_settings)
     monkeypatch.setattr(cli, "ReactAgentRunner", _FakeRunner)
 
-    code = cli.run_one(
+    code = cli._run(
         problem=Path("examples/problems/two_sum.json"),
         env_file=Path(".env.react_agent"),
         backend="openai",
@@ -123,7 +123,7 @@ def test_cli_run_online(monkeypatch, capsys) -> None:
     monkeypatch.setattr(cli, "load_settings", _fake_load_settings)
     monkeypatch.setattr(cli, "ReactAgentRunner", _FakeRunnerOnline)
 
-    code = cli.run_online(
+    code = cli._run(
         problem=Path("examples/problems/two_sum.json"),
         env_file=Path(".env.react_agent"),
         backend="openai",
@@ -135,6 +135,7 @@ def test_cli_run_online(monkeypatch, capsys) -> None:
         memory_top_k=2,
         disable_memory=False,
         debug=False,
+        require_online_accept=True,
     )
 
     out = capsys.readouterr().out

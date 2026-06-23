@@ -72,7 +72,7 @@ class ReactAgentRunner:
 
         self.app_logger = setup_application_logger(settings, logger_namespace="react_agent")
         self._run_logger = NOOP_EVENT_LOGGER
-        self._base_allowed_tool_names = self._load_tool_allowlist(
+        self._base_allowed_tool_names = load_tool_allowlist(
             profile=str(getattr(self.settings, "react_agent_tool_allowlist_profile", "default") or "default"),
             config_path=str(getattr(self.settings, "react_agent_tool_allowlist_path", "") or ""),
         )
@@ -83,19 +83,6 @@ class ReactAgentRunner:
     @staticmethod
     def _build_run_id(slug: str) -> str:
         return f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}_{slug}"
-
-    @staticmethod
-    def _canonical_tool_name(tool_name: str) -> str:
-        return canonical_tool_name(tool_name)
-
-    @staticmethod
-    def _preview(value: Any, max_chars: int) -> str:
-        return preview(value, max_chars=max_chars)
-
-    @classmethod
-    def _load_tool_allowlist(cls, *, profile: str, config_path: str) -> set[str]:
-        _ = cls
-        return load_tool_allowlist(profile=profile, config_path=config_path)
 
     def _allowed_tool_catalog(self) -> list[dict[str, Any]]:
         return build_allowed_tool_catalog(
@@ -117,9 +104,7 @@ class ReactAgentRunner:
         arguments: dict[str, Any],
         problem: Problem,
         working_state: dict[str, Any],
-        output_dir: Path,
     ) -> dict[str, Any]:
-        _ = output_dir
         return normalize_tool_arguments(
             tool_name=tool_name,
             arguments=arguments,
@@ -127,7 +112,7 @@ class ReactAgentRunner:
             working_state=working_state,
             settings=self.settings,
             policy=self.policy,
-            canonicalize=self._canonical_tool_name,
+            canonicalize=canonical_tool_name,
         )
 
     def _summarize_tool_output(self, tool_name: str, output: Any) -> str:
@@ -135,7 +120,7 @@ class ReactAgentRunner:
             tool_name=tool_name,
             output=output,
             observation_preview_chars=int(self.policy.observation_preview_chars),
-            canonicalize=self._canonical_tool_name,
+            canonicalize=canonical_tool_name,
         )
 
     def _collect_memories(self, problem: Problem) -> list[dict[str, Any]]:
@@ -147,26 +132,12 @@ class ReactAgentRunner:
         )
         return [item.to_prompt_payload() for item in memories]
 
-    @staticmethod
-    def _compact_run_result(run_payload: dict[str, Any], failed_top_k: int = 2) -> dict[str, Any]:
-        return compact_run_result(run_payload, failed_top_k=failed_top_k)
-
-    @staticmethod
-    def _compact_duel_result(duel_payload: dict[str, Any]) -> dict[str, Any]:
-        return compact_duel_result(duel_payload)
-
-    def _prompt_working_state(self, working_state: dict[str, Any]) -> dict[str, Any]:
-        return prompt_working_state(working_state)
-
-    def _apply_decision_state_updates(self, working_state: dict[str, Any], decision) -> None:
-        apply_decision_state_updates(working_state, decision)
-
     def _on_tool_success(self, tool_name: str, output: Any, working_state: dict[str, Any]) -> None:
         on_tool_success(
             tool_name=tool_name,
             output=output,
             working_state=working_state,
-            canonicalize=self._canonical_tool_name,
+            canonicalize=canonical_tool_name,
         )
 
     def _write_artifacts(
@@ -190,17 +161,9 @@ class ReactAgentRunner:
             final_run=final_run,
             summary=summary,
             working_state=working_state,
-            prompt_working_state_builder=self._prompt_working_state,
+            prompt_working_state_builder=prompt_working_state,
             log_jsonl_per_run=bool(self.settings.log_jsonl_per_run),
         )
-
-    @staticmethod
-    def _placeholder_code(function_name: str) -> str:
-        return placeholder_code(function_name)
-
-    @staticmethod
-    def _workspace_solution_path(output_dir: Path) -> Path:
-        return workspace_solution_path(output_dir)
 
     def _read_workspace_solution(self, output_dir: Path) -> str:
         return read_workspace_solution(
@@ -316,7 +279,7 @@ class ReactAgentRunner:
                         turn_index=turn_index,
                         policy=self.policy,
                         available_tools=available_tools,
-                        working_state=self._prompt_working_state(working_state),
+                        working_state=prompt_working_state(working_state),
                         loop_metrics=loop_metrics,
                     )
                 except ProtocolParseError as exc:
@@ -338,10 +301,10 @@ class ReactAgentRunner:
                         break
                     continue
 
-                self._apply_decision_state_updates(working_state, decision)
+                apply_decision_state_updates(working_state, decision)
 
                 if decision.action_type == "tool_call":
-                    base_tool_name = self._canonical_tool_name(decision.tool_name)
+                    base_tool_name = canonical_tool_name(decision.tool_name)
                     if base_tool_name not in allowed_tool_names:
                         tool_errors += 1
                         risk_metrics.inc("tool_not_allowed")
@@ -381,7 +344,6 @@ class ReactAgentRunner:
                             arguments=normalized_arguments,
                             problem=problem,
                             working_state=working_state,
-                            output_dir=output_dir,
                         )
                         call_args.setdefault("__audit_step__", turn_index)
                         call_args.setdefault("__call_id__", f"react-{turn_index}")
@@ -456,7 +418,7 @@ class ReactAgentRunner:
                     if decision.final_code.strip():
                         # 兼容：允许模型在 final_answer 直接给出 final_code。
                         # 这里直接写入 workspace/solution.py，避免本轮引入多次工具调用导致审计 step 冲突。
-                        ws_path = self._workspace_solution_path(output_dir)
+                        ws_path = workspace_solution_path(output_dir)
                         ws_path.parent.mkdir(parents=True, exist_ok=True)
                         ws_path.write_text(decision.final_code, encoding="utf-8")
                         try:
@@ -519,7 +481,7 @@ class ReactAgentRunner:
                                     action_type="final_answer_rejected",
                                     tool_name="",
                                     thought="本地样例通过，但在线未通过或未提交，继续修复。",
-                                    observation_summary=self._preview(
+                                    observation_summary=preview(
                                         {
                                             "reason": "OnlineNotAccepted",
                                             "online_submission": online if isinstance(online, dict) else {},
@@ -557,15 +519,15 @@ class ReactAgentRunner:
                             "all_passed": False,
                         }
                     working_state["base_run"] = failed_payload
-                    working_state["base_run_summary"] = self._compact_run_result(failed_payload)
+                    working_state["base_run_summary"] = compact_run_result(failed_payload)
                     trace.append(
                         ReactTraceEntry(
                             turn_index=turn_index,
                             action_type="final_answer_rejected",
                             tool_name="",
                             thought="本地样例未通过，继续修复。",
-                            observation_summary=self._preview(
-                                self._compact_run_result(failed_payload),
+                            observation_summary=preview(
+                                compact_run_result(failed_payload),
                                 max_chars=self.policy.observation_preview_chars,
                             ),
                             status="error",
@@ -583,7 +545,7 @@ class ReactAgentRunner:
                     if stopped_reason == "max_steps_reached":
                         stopped_reason = "fallback_workspace_solution"
                 else:
-                    final_code = self._placeholder_code(problem.function_name)
+                    final_code = placeholder_code(problem.function_name)
                     stopped_reason = "fallback_placeholder_code"
 
             final_run = self.gateway.run_solution(
