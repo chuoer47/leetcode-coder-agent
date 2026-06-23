@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from core import build_recent_regular_contest_manifest, fetch_recent_regular_contests
+from core.contest_sync import build_recent_regular_contest_manifest, fetch_recent_regular_contests
 from multi_agent.config import load_settings
 from tool_executor import ToolExecutionService
 
