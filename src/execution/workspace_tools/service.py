@@ -10,7 +10,7 @@ from typing import Any
 from multi_agent.model import RunResult, TestCase
 
 from ..model import DuelRunResult, SandboxPolicy
-from ..sandbox_runner import run_command
+from ..sandbox.runner import run_command
 from ..service import SandboxExecutionService
 from . import audit
 from .errors import WorkspacePatchError, WorkspaceValidationError

@@ -1,5 +1,5 @@
 from multi_agent.model import TestCase as LTestCase
-from execution.code_runner import run_python_solution
+from execution.runners.code_runner import run_python_solution
 
 
 class _ProcessSettings:

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .model import SandboxExecResult, SandboxPolicy
+from ..model import SandboxExecResult, SandboxPolicy
 from .policy import sandbox_policy_from_settings
 
 

@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 
 from multi_agent.model import TestCase as LcTestCase
-from execution.code_runner import run_python_solution
-from execution.sandbox_runner import run_python_file
-from execution.test_script_runner import execute_test_generator_script
+from execution.runners.code_runner import run_python_solution
+from execution.sandbox.runner import run_python_file
+from execution.runners.test_script_runner import execute_test_generator_script
 
 
 class _NsJailSettings:

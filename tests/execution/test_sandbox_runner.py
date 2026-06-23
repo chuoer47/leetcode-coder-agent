@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from execution.sandbox_runner import (
+from execution.sandbox.runner import (
     SandboxConfigError,
     build_command,
     policy_from_settings,
@@ -13,7 +13,7 @@ from execution.sandbox_runner import (
     run_command,
     run_python_file,
 )
-from execution.policy import SandboxPolicy
+from execution.sandbox.policy import SandboxPolicy
 
 
 class _DummySettings:
@@ -43,13 +43,13 @@ def test_policy_from_settings() -> None:
 
 
 def test_resolve_backend_auto_without_nsjail(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("execution.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
+    monkeypatch.setattr("execution.sandbox.runner._resolve_nsjail_binary", lambda _path: None)
     backend = resolve_backend(SandboxPolicy(backend="auto", nsjail_path="nsjail"))
     assert backend == "process"
 
 
 def test_resolve_backend_auto_marks_degrade(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("execution.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
+    monkeypatch.setattr("execution.sandbox.runner._resolve_nsjail_binary", lambda _path: None)
     backend, degraded, reason = resolve_backend_info(SandboxPolicy(backend="auto", nsjail_path="nsjail"))
     assert backend == "process"
     assert degraded is True
@@ -57,7 +57,7 @@ def test_resolve_backend_auto_marks_degrade(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_resolve_backend_auto_fail_on_degrade(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("execution.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
+    monkeypatch.setattr("execution.sandbox.runner._resolve_nsjail_binary", lambda _path: None)
     with pytest.raises(SandboxConfigError, match="sandbox degrade blocked"):
         resolve_backend_info(
             SandboxPolicy(
@@ -69,7 +69,7 @@ def test_resolve_backend_auto_fail_on_degrade(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_resolve_backend_nsjail_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("execution.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
+    monkeypatch.setattr("execution.sandbox.runner._resolve_nsjail_binary", lambda _path: None)
     with pytest.raises(SandboxConfigError):
         resolve_backend(SandboxPolicy(backend="nsjail", nsjail_path="nsjail"))
 
@@ -178,7 +178,7 @@ def test_run_command_process_success(tmp_path: Path) -> None:
 
 
 def test_run_command_auto_degrade_fields(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("execution.sandbox_runner._resolve_nsjail_binary", lambda _path: None)
+    monkeypatch.setattr("execution.sandbox.runner._resolve_nsjail_binary", lambda _path: None)
     policy = SandboxPolicy(backend="auto", nsjail_path="__missing_nsjail__")
     result = run_command(
         command=["pwd"],

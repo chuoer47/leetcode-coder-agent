@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .model import SandboxPolicy
+from ..model import SandboxPolicy
 
 
 def sandbox_policy_from_settings(settings: Any | None = None) -> SandboxPolicy:

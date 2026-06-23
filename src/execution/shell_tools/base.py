@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from ..model import SandboxPolicy
-from ..sandbox_runner import run_command
+from ..sandbox.runner import run_command
 
 
 class ShellToolRuntime:
