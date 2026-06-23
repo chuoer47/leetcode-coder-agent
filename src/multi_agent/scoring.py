@@ -4,10 +4,7 @@ import re
 from typing import Iterable
 
 from .model import CandidateResult, ReviewResult, RunResult, ScoreCard, VoteResult
-
-
-def _clamp(value: float, low: float = 0.0, high: float = 100.0) -> float:
-    return max(low, min(high, value))
+from .model._helpers import clamp
 
 
 def complexity_to_score(expr: str) -> float:
@@ -57,7 +54,7 @@ def readability_score(code: str) -> float:
     if camel_hits > snake_case_hits * 2:
         score -= 6
 
-    return _clamp(score)
+    return clamp(score, 0.0, 100.0)
 
 
 def stability_score(run: RunResult, review: ReviewResult) -> float:
@@ -71,7 +68,7 @@ def stability_score(run: RunResult, review: ReviewResult) -> float:
     score -= min(len(review.issues) * 3, 12)
     if review.decision == "revise":
         score -= 6
-    return _clamp(score)
+    return clamp(score, 0.0, 100.0)
 
 
 def infer_mistake_tags(run: RunResult, review: ReviewResult, efficiency: float, readability: float) -> list[str]:
@@ -102,7 +99,7 @@ def build_vote(
     pass_count: int,
     code_len: int,
 ) -> VoteResult:
-    vote_total = _clamp(
+    vote_total = clamp(
         correctness * 0.40
         + efficiency * 0.20
         + reviewer_risk_score * 0.20
@@ -132,14 +129,14 @@ def build_rule_scorecard_and_vote(
     correctness = 100.0 * final_run.pass_ratio
     time_score = complexity_to_score(time_complexity)
     space_score = complexity_to_score(space_complexity)
-    complexity = _clamp(time_score * 0.75 + space_score * 0.25)
+    complexity = clamp(time_score * 0.75 + space_score * 0.25)
 
     concise = readability_score(code)
     stable = stability_score(final_run, review)
-    reviewer_risk = _clamp(100.0 - float(review.risk_score))
+    reviewer_risk = clamp(100.0 - float(review.risk_score))
 
-    robustness = _clamp((reviewer_risk + stable) / 2)
-    score_total = _clamp(correctness * 0.35 + complexity * 0.25 + robustness * 0.25 + concise * 0.15)
+    robustness = clamp((reviewer_risk + stable) / 2)
+    score_total = clamp(correctness * 0.35 + complexity * 0.25 + robustness * 0.25 + concise * 0.15)
 
     scorecard = ScoreCard(
         correctness=correctness,
@@ -173,7 +170,7 @@ def fuse_scorecard(
     if confidence < confidence_threshold:
         return rule_score, "rule"
 
-    a = _clamp(alpha, 0.0, 1.0)
+    a = clamp(alpha, 0.0, 1.0)
     final = ScoreCard(
         correctness=rule_score.correctness * a + agent_score.correctness * (1 - a),
         efficiency=rule_score.efficiency * a + agent_score.efficiency * (1 - a),
@@ -186,8 +183,8 @@ def fuse_scorecard(
 
 
 def scorecard_to_vote(scorecard: ScoreCard, review: ReviewResult, final_run: RunResult, code: str) -> VoteResult:
-    reviewer_risk = _clamp(100.0 - float(review.risk_score))
-    stable = _clamp((scorecard.robustness + 100 * final_run.pass_ratio) / 2)
+    reviewer_risk = clamp(100.0 - float(review.risk_score))
+    stable = clamp((scorecard.robustness + 100 * final_run.pass_ratio) / 2)
     return build_vote(
         correctness=scorecard.correctness,
         efficiency=scorecard.efficiency,

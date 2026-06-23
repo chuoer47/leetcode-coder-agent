@@ -5,7 +5,8 @@ import os
 import re
 from typing import Any
 
-from ..model import ReassessFailedCaseSummary, ReassessRunSummary
+from ..model.reassess_failed_case_summary import ReassessFailedCaseSummary
+from ..model.reassess_run_summary import ReassessRunSummary
 
 
 def _read_int_env(name: str, default: int, lower: int, upper: int) -> int:

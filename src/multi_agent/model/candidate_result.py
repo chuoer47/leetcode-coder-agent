@@ -29,10 +29,6 @@ class CandidateResult:
     test_rounds: list[TestRoundResult] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
-    @property
-    def is_perfect(self) -> bool:
-        return self.final_run.all_passed
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "solver_id": self.solver_id,

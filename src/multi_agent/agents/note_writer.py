@@ -39,9 +39,6 @@ class NoteWriterAgent(BaseAgent):
             trigger_signals=parsed.trigger_signals,
         )
 
-    def write_note(self, problem: Problem, final_code: str, review: ReviewResult, final_run: RunResult) -> str:
-        return self.write_note_result(problem, final_code, review, final_run).markdown
-
     def _render_markdown(
         self,
         problem: Problem,

@@ -1,12 +1,9 @@
 from __future__ import annotations
 
 from ..model import ReviewResult, TestGenerationRequest
+from ..model._helpers import clamp
 from .errors import ProtocolSemanticError, ProtocolValidationError
 from .versioning import coerce_schema_version
-
-
-def _clamp(value: float, low: float, high: float) -> float:
-    return max(low, min(high, value))
 
 
 def _normalize_risk_level(raw_value: object, risk_score: float) -> str:
@@ -41,7 +38,7 @@ def parse_review_response(response: dict, default_action: str) -> ReviewResult:
         improved_code = str(improved_code)
 
     risk_score = float(response.get("risk_score", 50.0))
-    risk_score = _clamp(risk_score, 0.0, 100.0)
+    risk_score = clamp(risk_score, 0.0, 100.0)
     risk_level = _normalize_risk_level(response.get("risk_level", ""), risk_score=risk_score)
 
     risk_tags_raw = response.get("risk_tags", [])

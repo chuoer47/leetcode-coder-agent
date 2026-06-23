@@ -9,15 +9,6 @@ from ..protocols import with_schema_version
 from .loader import PromptConfigError, load_prompt, load_prompt_bundle, reload_prompts
 
 
-SOLVER_SYSTEM_PROMPT = load_prompt("solver_system")
-REVIEWER_SYSTEM_PROMPT = load_prompt("reviewer_system")
-REVIEWER_TEST_REQUEST_PROMPT = load_prompt("reviewer_test_request")
-REVIEWER_REASSESS_PROMPT = load_prompt("reviewer_reassess")
-TEST_AGENT_SYSTEM_PROMPT = load_prompt("test_agent_system")
-SCORE_AGENT_SYSTEM_PROMPT = load_prompt("score_agent_system")
-NOTE_SYSTEM_PROMPT = load_prompt("note_system")
-
-
 def build_solver_user_prompt(
     problem: Problem,
     solver_profile: str,
