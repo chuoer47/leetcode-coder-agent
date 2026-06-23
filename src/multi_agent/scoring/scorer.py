@@ -3,8 +3,8 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from .model import CandidateResult, ReviewResult, RunResult, ScoreCard, VoteResult
-from .model._helpers import clamp
+from ..model import CandidateResult, ReviewResult, RunResult, ScoreCard, VoteResult
+from ..model._helpers import clamp
 
 
 def complexity_to_score(expr: str) -> float:

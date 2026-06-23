@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from multi_agent.model import RunRecord, ScoreCard, Settings, VoteResult
-from multi_agent.storage import SQLiteStorage
+from multi_agent.io.storage import SQLiteStorage
 from tool_executor.model import ToolRuntimeContext
 from tool_executor.service import ToolExecutionService
 

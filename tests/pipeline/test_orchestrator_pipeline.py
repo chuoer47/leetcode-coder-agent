@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from multi_agent.config import Settings
-from multi_agent.llm import BaseLLMBackend
+from multi_agent.llm.backend import BaseLLMBackend
 from multi_agent.orchestrator import MultiAgentOrchestrator
 from multi_agent.prompts.loader import load_prompt
 

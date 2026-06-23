@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from multi_agent.config import Settings
-from multi_agent.llm import BaseLLMBackend
+from multi_agent.llm.backend import BaseLLMBackend
 from multi_agent.model import (
     GeneratedTestBundle,
     Problem,

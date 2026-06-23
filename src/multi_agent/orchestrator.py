@@ -15,7 +15,8 @@ from execution import (
 from tool_executor import ToolExecutionService
 from .agents import NoteWriterAgent, ReviewerAgent, ScoreAgent, SolverAgent, TestAgent
 from .config import Settings
-from .llm import BaseLLMBackend, LLMError, OpenAICompatibleBackend
+from .llm.backend import BaseLLMBackend, OpenAICompatibleBackend
+from .errors import LLMError
 from .model import (
     CandidateResult,
     GeneratedTestBundle,
@@ -32,13 +33,13 @@ from .model import (
     TestGenerationRequest,
     TestRoundResult,
 )
-from .scoring import (
+from .scoring.scorer import (
     build_rule_scorecard_and_vote,
     choose_winner,
     fuse_scorecard,
     scorecard_to_vote,
 )
-from .storage import SQLiteStorage
+from .io.storage import SQLiteStorage
 
 
 class MultiAgentOrchestrator:

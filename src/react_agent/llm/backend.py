@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from multi_agent.errors import LLMError
-from multi_agent.llm import BaseLLMBackend, OpenAICompatibleBackend
+from multi_agent.llm.backend import BaseLLMBackend, OpenAICompatibleBackend
 
 from ..model import ReactAgentSettings
 

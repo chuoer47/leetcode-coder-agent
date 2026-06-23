@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from activity_log import NOOP_EVENT_LOGGER, create_run_event_logger, setup_application_logger
-from multi_agent.llm import BaseLLMBackend
+from multi_agent.llm.backend import BaseLLMBackend
 from multi_agent.model import Problem, RunResult
 from execution.workspace_tools.layout import RunWorkspace
 

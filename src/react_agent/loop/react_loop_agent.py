@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from multi_agent.errors import LLMError
-from multi_agent.llm import BaseLLMBackend
+from multi_agent.llm.backend import BaseLLMBackend
 
 from ..errors import ProtocolParseError
 from ..model import ActionDecision, ReactTraceEntry, SingleAgentPolicy

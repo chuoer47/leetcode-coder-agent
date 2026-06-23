@@ -27,7 +27,7 @@ from core.submit import (
 from core.sync import extract_leetcode_slug, fetch_leetcode_cn_question, fetch_normalize_and_cache
 from multi_agent.config import load_settings
 from multi_agent.model import Problem, TestCase
-from multi_agent.storage import SQLiteStorage
+from multi_agent.io.storage import SQLiteStorage
 
 from .model import ToolRuntimeContext
 from .template_scout import TemplateScoutRunner
