@@ -1,6 +1,6 @@
 # activity_log 📝
 
-`activity_log` 是仓库里的通用日志基础设施项目，负责把“运行中发生了什么”稳定地记录下来。
+`activity_log` 是仓库里的通用日志基础设施项目，负责把"运行中发生了什么"稳定地记录下来。
 
 它不关心 LeetCode 业务本身，只提供可复用的日志能力，供 `multi_agent`、`react_agent`、`execution`、`core`、`benchmark`、`webui` 等项目共享。
 
@@ -11,20 +11,24 @@
 - 为 LLM 输入/输出、代码片段等高风险文本提供 `off/hash/preview` 三种快照模式。
 - 让运行记录可以按 `run_id / slug / component / event` 回放和检索。
 
+## 技术栈
+
+- **structlog** — 结构化日志引擎，提供 `bind()`、JSON/控制台渲染、stdlib 集成。
+- **stdlib logging** — 控制台输出与滚动文件日志（通过 structlog `ProcessorFormatter` 桥接）。
+- **SQLite** — 跨运行事件查询（自研，无成熟替代）。
+
 ## 核心能力
 
 - `setup_application_logger`
-  - 配置控制台与滚动文件日志。
+  - 配置 structlog 全局管线 + 控制台与滚动文件日志。
 - `create_run_event_logger`
-  - 创建带 `run_id`、`slug` 语义的运行级日志器。
+  - 创建带 `run_id`、`slug` 语义的运行级日志器，支持 per-run JSONL 文件。
 - `create_component_event_logger`
   - 创建组件级日志器，适合 `execution`、`tool_executor`、`webui` 等横向模块。
 - `EventLogger.event`
-  - 写入结构化事件。
+  - 写入结构化事件（同时流向 structlog + SQLite + per-run JSONL）。
 - `EventLogger.span`
   - 记录 `start/end` 成对事件，并自动统计耗时和异常。
-- `JsonlWriter`
-  - 逐行 JSON 落盘，适合单次运行审计。
 - `SQLiteEventStore`
   - 将事件写入轻量数据库，便于后续查询、筛选、回放。
 

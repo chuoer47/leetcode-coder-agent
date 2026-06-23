@@ -1,7 +1,6 @@
 from pathlib import Path
 
-from activity_log import SQLiteEventStore, create_event_logger
-from activity_log.logger import _render_console_message
+from activity_log import SQLiteEventStore, create_event_logger, EventLogger
 from execution import AgentRuntimeSettings, SandboxExecutionService, SandboxPolicy
 from multi_agent.model import TestCase
 
@@ -53,30 +52,52 @@ def test_execution_service_emits_activity_logs(tmp_path: Path) -> None:
     assert "execution.run_solution.end" in names
 
 
-def test_render_console_message_contains_llm_input_output_preview() -> None:
-    req_message = _render_console_message(
-        {
-            "event": "llm.request",
-            "call_id": "abc",
-            "debug_tag": "react_agent.debug.llm",
-            "prompt_system": {"mode": "preview", "preview": "system prompt line 1\nline 2"},
-            "prompt_user": {"mode": "preview", "preview": "user prompt"},
-        }
+def test_event_logger_event_returns_correct_payload(tmp_path: Path) -> None:
+    db_path = tmp_path / "events.db"
+    logger = EventLogger(
+        sqlite_store=SQLiteEventStore(db_path),
+        base_fields={"run_id": "r1", "slug": "two-sum"},
     )
-    assert "llm.request" in req_message
-    assert "call_id=abc" in req_message
-    assert "debug_tag=react_agent.debug.llm" in req_message
-    assert "prompt_system=" in req_message
-    assert "system prompt line 1" in req_message
-    assert "prompt_user=" in req_message
 
-    resp_message = _render_console_message(
-        {
-            "event": "llm.response",
-            "call_id": "abc",
-            "response": {"mode": "preview", "preview": "{\"ok\":true}"},
-        }
-    )
-    assert "llm.response" in resp_message
-    assert "model_output=" in resp_message
-    assert '{"ok":true}' in resp_message
+    payload = logger.event("test.event", level="INFO", extra_field="hello")
+
+    assert payload["schema_version"] == "v1"
+    assert payload["event"] == "test.event"
+    assert payload["level"] == "INFO"
+    assert payload["run_id"] == "r1"
+    assert payload["slug"] == "two-sum"
+    assert payload["extra_field"] == "hello"
+    assert "ts" in payload
+
+    # verify persisted to SQLite
+    rows = logger.sqlite_store.query_recent(limit=5, event="test.event")
+    assert len(rows) == 1
+    assert rows[0]["extra_field"] == "hello"
+
+
+def test_event_logger_bind_creates_new_instance() -> None:
+    logger = EventLogger(base_fields={"run_id": "r1"})
+    bound = logger.bind(agent="solver", round=1)
+
+    assert bound.base_fields["run_id"] == "r1"
+    assert bound.base_fields["agent"] == "solver"
+    assert bound.base_fields["round"] == 1
+    # original unchanged
+    assert "agent" not in logger.base_fields
+
+
+def test_event_logger_span_records_duration(tmp_path: Path) -> None:
+    db_path = tmp_path / "events.db"
+    logger = EventLogger(sqlite_store=SQLiteEventStore(db_path))
+
+    with logger.span("test.op"):
+        pass  # simulate work
+
+    events = logger.sqlite_store.query_recent(limit=10)
+    names = {e["event"] for e in events}
+    assert "test.op.start" in names
+    assert "test.op.end" in names
+
+    end_event = next(e for e in events if e["event"] == "test.op.end")
+    assert end_event["status"] == "ok"
+    assert "duration_ms" in end_event
