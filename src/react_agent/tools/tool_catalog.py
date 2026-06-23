@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .errors import ReactAgentError
+from ..errors import ReactAgentError
 
 
 # LLM 可能输出旧版工具名，这里做兼容映射

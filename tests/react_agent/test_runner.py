@@ -10,8 +10,7 @@ from multi_agent.model import (
     TestCase as Case,
     TestCaseResult as CaseResult,
 )
-from react_agent.model import ReactAgentSettings, SingleAgentPolicy
-from react_agent.runner import ReactAgentRunner
+from react_agent import ReactAgentRunner, ReactAgentSettings, SingleAgentPolicy
 from tool_executor.model import ToolCallResult, ToolError, ToolRuntimeContext
 
 

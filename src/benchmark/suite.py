@@ -5,8 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Iterable
 
-from react_agent.model import SingleAgentPolicy
-from react_agent.runner import ReactAgentRunner
+from react_agent import ReactAgentRunner, SingleAgentPolicy
 from tool_executor import ToolExecutionService
 
 from .baseline_runner import DirectBaselineRunner

@@ -9,23 +9,23 @@ from multi_agent.llm import BaseLLMBackend
 from multi_agent.model import Problem, RunResult
 from execution.workspace_tools.layout import RunWorkspace
 
-from .backend import build_backend
-from .errors import ProtocolParseError
-from .gateway import ToolGateway
-from .model import ReactAgentSettings, ReactTraceEntry, SingleAgentPolicy, SingleRunSummary
+from ..llm.backend import build_backend
+from ..errors import ProtocolParseError
+from ..tools.gateway import ToolGateway
+from ..model import ReactAgentSettings, ReactTraceEntry, SingleAgentPolicy, SingleRunSummary
 from .react_loop_agent import ReActLoopAgent
 from .risk_tracker import RiskTracker
-from .runtime_compact import compact_run_result, preview, summarize_tool_output
-from .runtime_normalize import build_memory_query, normalize_tool_arguments
-from .runtime_state import apply_decision_state_updates, on_tool_success, prompt_working_state
-from .runtime_io import (
+from .runtime.compact import compact_run_result, preview, summarize_tool_output
+from .runtime.normalize import build_memory_query, normalize_tool_arguments
+from .runtime.state import apply_decision_state_updates, on_tool_success, prompt_working_state
+from .runtime.io import (
     inject_gateway_runtime_context,
     placeholder_code,
     read_workspace_solution,
     workspace_solution_path,
     write_artifacts,
 )
-from .tool_catalog import (
+from ..tools.tool_catalog import (
     build_allowed_tool_catalog,
     canonical_tool_name,
     load_tool_allowlist,

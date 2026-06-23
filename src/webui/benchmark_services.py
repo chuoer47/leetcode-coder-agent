@@ -9,7 +9,7 @@ from benchmark.model import ExperimentRunRecord
 from benchmark.report import write_experiment_report
 from benchmark.suite import BenchmarkSuiteRunner
 from benchmark.utils import build_run_id
-from react_agent.model import SingleAgentPolicy
+from react_agent import SingleAgentPolicy
 
 from .payload_utils import to_optional_bool, to_optional_int
 

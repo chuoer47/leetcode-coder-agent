@@ -7,9 +7,9 @@ import pytest
 
 from multi_agent.model import Problem, TestCase as Case
 from react_agent.errors import ReactAgentError
-from react_agent.runtime_helpers import compact_online_submission, normalize_tool_arguments, on_tool_success
-from react_agent.runtime_io import read_workspace_solution
-from react_agent.tool_catalog import (
+from react_agent.loop.runtime import compact_online_submission, normalize_tool_arguments, on_tool_success
+from react_agent.loop.runtime.io import read_workspace_solution
+from react_agent.tools.tool_catalog import (
     build_allowed_tool_catalog,
     canonical_tool_name,
     load_tool_allowlist,

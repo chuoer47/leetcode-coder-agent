@@ -5,10 +5,10 @@ from typing import Any
 from multi_agent.errors import LLMError
 from multi_agent.llm import BaseLLMBackend
 
-from .errors import ProtocolParseError
-from .model import ActionDecision, ReactTraceEntry, SingleAgentPolicy
-from .prompts import build_react_loop_system_prompt, build_react_loop_user_prompt
-from .protocol import parse_action_response
+from ..errors import ProtocolParseError
+from ..model import ActionDecision, ReactTraceEntry, SingleAgentPolicy
+from ..prompts import build_react_loop_system_prompt, build_react_loop_user_prompt
+from ..llm.protocol import parse_action_response
 
 
 class ReActLoopAgent:

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from react_agent.backend import build_backend
-from react_agent.model import ReactAgentSettings
+from react_agent import build_backend, ReactAgentSettings
 
 
 def test_build_backend_passes_token_budget_and_timeout(monkeypatch, tmp_path) -> None:
@@ -14,7 +13,7 @@ def test_build_backend_passes_token_budget_and_timeout(monkeypatch, tmp_path) ->
         captured.update(kwargs)
         return _FakeBackend()
 
-    monkeypatch.setattr("react_agent.backend.OpenAICompatibleBackend", _fake_openai_backend)
+    monkeypatch.setattr("react_agent.llm.backend.OpenAICompatibleBackend", _fake_openai_backend)
 
     settings = ReactAgentSettings(
         backend="openai",

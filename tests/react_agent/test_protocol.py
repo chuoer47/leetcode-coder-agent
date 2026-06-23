@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from react_agent.errors import ProtocolParseError
-from react_agent.protocol import parse_action_response
+from react_agent.llm.protocol import parse_action_response
 
 
 def test_parse_action_response_tool_call() -> None:

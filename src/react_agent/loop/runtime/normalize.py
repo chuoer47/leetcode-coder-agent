@@ -5,7 +5,7 @@ from typing import Any, Callable
 
 from multi_agent.model import Problem
 
-from .errors import ReactAgentError
+from ...errors import ReactAgentError
 
 
 def _first_nonempty_text(payload: dict[str, Any], keys: tuple[str, ...]) -> str:
