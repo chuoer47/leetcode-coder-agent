@@ -7,6 +7,7 @@ from typing import Any
 from .errors import ReactAgentError
 
 
+# LLM 可能输出旧版工具名，这里做兼容映射
 LEGACY_TOOL_NAME_MAP = {
     "run_solution_tests": "workspace_run_solution_tests",
     "generate_duel_dataset": "workspace_generate_duel_dataset",
