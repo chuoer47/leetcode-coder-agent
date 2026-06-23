@@ -4,9 +4,9 @@ import ast
 import json
 from typing import Any
 
-from .constants import SCHEMA_VERSION
-from .errors import ProtocolParseError
-from .model import ActionDecision
+from ..constants import SCHEMA_VERSION
+from ..errors import ProtocolParseError
+from ..model import ActionDecision
 
 _SUPPORTED_SCHEMA_VERSIONS = {"v1", "v2"}
 

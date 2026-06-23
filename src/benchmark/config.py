@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from react_agent.config import load_settings as load_runtime_settings
+from react_agent import load_settings as load_runtime_settings
 
 from .model import BenchmarkSettings
 

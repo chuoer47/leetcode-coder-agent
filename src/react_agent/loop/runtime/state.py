@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from .runtime_compact import compact_duel_result, compact_online_submission, compact_run_result
+from .compact import compact_duel_result, compact_online_submission, compact_run_result
 
 
 def prompt_working_state(working_state: dict[str, Any]) -> dict[str, Any]:

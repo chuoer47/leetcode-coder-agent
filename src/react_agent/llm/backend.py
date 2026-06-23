@@ -3,7 +3,7 @@ from __future__ import annotations
 from multi_agent.errors import LLMError
 from multi_agent.llm import BaseLLMBackend, OpenAICompatibleBackend
 
-from .model import ReactAgentSettings
+from ..model import ReactAgentSettings
 
 
 def build_backend(settings: ReactAgentSettings) -> BaseLLMBackend:

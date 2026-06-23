@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from react_agent.model import ReactAgentSettings
+from react_agent import ReactAgentSettings
 
 
 @dataclass(frozen=True)

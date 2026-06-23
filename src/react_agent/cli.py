@@ -7,7 +7,7 @@ from pathlib import Path
 from .config import load_settings
 from .model import SingleAgentPolicy
 from .model import ReactAgentSettings
-from .runner import ReactAgentRunner
+from .loop.runner import ReactAgentRunner
 
 
 def _apply_policy_overrides(

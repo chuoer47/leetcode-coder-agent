@@ -6,7 +6,7 @@ from typing import Any, Callable
 
 from multi_agent.model import Problem, RunResult
 
-from .model import ReactTraceEntry, SingleRunSummary
+from ...model import ReactTraceEntry, SingleRunSummary
 
 
 def write_artifacts(

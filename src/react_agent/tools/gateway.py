@@ -7,7 +7,7 @@ from multi_agent.model import Problem, RetrievedMemory, RunResult, TestCase
 from tool_executor import ToolExecutionService
 from tool_executor.model import ToolCallResult, ToolRuntimeContext
 
-from .model import ReactAgentSettings
+from ..model import ReactAgentSettings
 
 
 class ToolGateway:
