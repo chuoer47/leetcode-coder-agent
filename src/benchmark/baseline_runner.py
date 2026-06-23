@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from activity_log import create_event_logger, setup_application_logger
+from activity_log.setup import _create_run_file_logger
 from multi_agent.llm.backend import BaseLLMBackend, OpenAICompatibleBackend
 from react_agent import build_backend
 from tool_executor import ToolExecutionService
@@ -40,8 +41,11 @@ class DirectBaselineRunner:
         run_id = build_run_id("baseline", problem.slug)
         output_dir = self.settings.outputs_dir / "baseline" / problem.slug / run_id
         output_dir.mkdir(parents=True, exist_ok=True)
+        log_path = output_dir / "logs" / "run.jsonl"
+        file_logger = _create_run_file_logger(run_id, log_path)
         event_logger = create_event_logger(
             sqlite_db_path=self.settings.data_dir / "logs" / "events.db",
+            file_logger=file_logger,
             base_fields={
                 "run_id": run_id,
                 "slug": problem.slug,
