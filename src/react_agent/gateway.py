@@ -82,7 +82,7 @@ class ToolGateway:
         mutations_per_case: int,
         seed: int | None,
     ) -> dict[str, Any]:
-        return self.tool_service.generate_duel_cases(
+        return self.tool_service.generate_duel_dataset(
             base_tests=base_tests,
             max_cases=max_cases,
             mutations_per_case=mutations_per_case,

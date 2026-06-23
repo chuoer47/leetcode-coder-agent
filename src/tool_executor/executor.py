@@ -41,7 +41,6 @@ class ToolExecutor:
                 metadata=request.metadata,
             ),
             context=runtime,
-            allow_degrade=True,
         )
         result.duration_ms = (time.perf_counter() - started) * 1000
         return result
@@ -51,7 +50,6 @@ class ToolExecutor:
         route: ToolRouteDecision,
         request: ToolCallRequest,
         context: ToolRuntimeContext,
-        allow_degrade: bool,
     ) -> ToolCallResult:
         definition = route.definition
 
@@ -98,16 +96,6 @@ class ToolExecutor:
                 if idx < attempts and definition.retry_backoff_seconds > 0:
                     time.sleep(definition.retry_backoff_seconds)
 
-        if allow_degrade and definition.degrade_to:
-            fallback_result = self._run_fallback(
-                degrade_to=definition.degrade_to,
-                request=request,
-                context=context,
-                from_tool=definition.name,
-            )
-            if fallback_result is not None:
-                return fallback_result
-
         assert last_exc is not None
         return ToolCallResult(
             tool_name=definition.name,
@@ -118,33 +106,6 @@ class ToolExecutor:
             sandbox=selected_sandbox,
             error=self._build_error(last_exc),
         )
-
-    def _run_fallback(
-        self,
-        degrade_to: str,
-        request: ToolCallRequest,
-        context: ToolRuntimeContext,
-        from_tool: str,
-    ) -> ToolCallResult | None:
-        fallback_request = ToolCallRequest(
-            tool_name=degrade_to,
-            arguments=dict(request.arguments),
-            call_id=request.call_id,
-            metadata=dict(request.metadata),
-        )
-        try:
-            fallback_route = self.router.route(fallback_request)
-        except Exception:
-            return None
-
-        result = self._execute_routed(
-            route=fallback_route,
-            request=fallback_request,
-            context=context,
-            allow_degrade=False,
-        )
-        result.metadata["degraded_from"] = from_tool
-        return result
 
     @staticmethod
     def _resolve_sandbox(definition, context: ToolRuntimeContext) -> str:
