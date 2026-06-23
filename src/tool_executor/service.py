@@ -18,36 +18,75 @@ class ToolInvocationError(RuntimeError):
     """工具调用失败异常。"""
 
 
-def tool_method(fn):
+def _deserialize_items_list(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = payload.get("items", [])
+    if isinstance(rows, list):
+        return [item for item in rows if isinstance(item, dict)]
+    return []
+
+
+def _deserialize_memories(payload: dict[str, Any]) -> list[RetrievedMemory]:
+    raw_items = payload.get("items", [])
+    if not isinstance(raw_items, list):
+        return []
+    result: list[RetrievedMemory] = []
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        result.append(
+            RetrievedMemory(
+                memory_id=int(item.get("memory_id", 0)),
+                slug=str(item.get("slug", "")),
+                title=str(item.get("title", "")),
+                score=float(item.get("score", 0.0)),
+                template_card=str(item.get("template_card", "")),
+                reflection=str(item.get("reflection", "")),
+                mistake_patterns=[str(v) for v in item.get("mistake_patterns", []) if str(v)],
+                trigger_signals=[str(v) for v in item.get("trigger_signals", []) if str(v)],
+                keywords=[str(v) for v in item.get("keywords", []) if str(v)],
+            )
+        )
+    return result
+
+
+def tool_method(fn=None, *, deserialize=None):
     """标记一个方法为 tool_executor 便捷方法，自动生成样板代码。
 
     装饰器从函数签名中提取参数名，自动构建 arguments dict，
     过滤 None 值，然后调用 invoke_or_raise 并校验返回格式。
-    """
-    sig = inspect.signature(fn)
-    param_names = [
-        name
-        for name, p in sig.parameters.items()
-        if name != "self" and p.kind in (
-            inspect.Parameter.POSITIONAL_OR_KEYWORD,
-            inspect.Parameter.KEYWORD_ONLY,
-        )
-    ]
 
-    @functools.wraps(fn)
-    def wrapper(self, *args, **kwargs):
-        bound = sig.bind_partial(self, *args, **kwargs)
-        bound.apply_defaults()
-        context = bound.arguments.get("context")
-        arguments = {
-            k: v for k, v in bound.arguments.items()
-            if k not in ("self", "context") and v is not None
-        }
-        tool_name = fn.__name__
-        payload = self.invoke_or_raise(tool_name=tool_name, arguments=arguments, context=context)
-        if not isinstance(payload, dict):
-            raise ToolInvocationError(f"{tool_name} 返回结果格式异常")
-        return payload
+    Args:
+        deserialize: 可选的反序列化回调，接收 payload dict 返回领域对象。
+                     如果提供，wrapper 会用它转换 invoke_or_raise 的返回值。
+    """
+    def decorator(fn):
+        sig = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def wrapper(self, *args, **kwargs):
+            bound = sig.bind_partial(self, *args, **kwargs)
+            bound.apply_defaults()
+            context = bound.arguments.get("context")
+            arguments = {
+                k: v for k, v in bound.arguments.items()
+                if k not in ("self", "context") and v is not None
+            }
+            tool_name = fn.__name__
+            payload = self.invoke_or_raise(tool_name=tool_name, arguments=arguments, context=context)
+            if not isinstance(payload, dict):
+                raise ToolInvocationError(f"{tool_name} 返回结果格式异常")
+            if deserialize is not None:
+                return deserialize(payload)
+            return payload
+
+        wrapper._is_tool_method = True
+        return wrapper
+
+    if fn is not None:
+        # @tool_method without parentheses
+        return decorator(fn)
+    # @tool_method(deserialize=...) with arguments
+    return decorator
 
     wrapper._is_tool_method = True
     return wrapper
@@ -119,18 +158,8 @@ class ToolExecutionService:
         raise exception_type(message)
 
     # -----------------------------------------------------------------------
-    # Manual methods (custom deserialization logic)
+    # Manual methods (complex argument or deserialization logic)
     # -----------------------------------------------------------------------
-
-    def load_problem(self, problem_path: Path | str, context: ToolRuntimeContext | None = None) -> Problem:
-        payload = self.invoke_or_raise(
-            tool_name="load_problem",
-            arguments={"problem_path": str(problem_path)},
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("load_problem 返回结果格式异常")
-        return Problem.from_dict(payload)
 
     def run_solution(
         self,
@@ -190,67 +219,21 @@ class ToolExecutionService:
             )
         return TestScriptExecutionResult(tests=tests, error=error_obj)
 
-    def retrieve_memories(
-        self,
-        query_text: str,
-        top_k: int = 3,
-        context: ToolRuntimeContext | None = None,
-    ) -> list[RetrievedMemory]:
-        payload = self.invoke_or_raise(
-            tool_name="retrieve_memories",
-            arguments={"query_text": query_text, "top_k": int(top_k)},
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("retrieve_memories 返回结果格式异常")
-        raw_items = payload.get("items", [])
-        if not isinstance(raw_items, list):
-            return []
+    # -----------------------------------------------------------------------
+    # Auto-generated methods (decorator-based)
+    # -----------------------------------------------------------------------
 
-        result: list[RetrievedMemory] = []
-        for item in raw_items:
-            if not isinstance(item, dict):
-                continue
-            result.append(
-                RetrievedMemory(
-                    memory_id=int(item.get("memory_id", 0)),
-                    slug=str(item.get("slug", "")),
-                    title=str(item.get("title", "")),
-                    score=float(item.get("score", 0.0)),
-                    template_card=str(item.get("template_card", "")),
-                    reflection=str(item.get("reflection", "")),
-                    mistake_patterns=[str(v) for v in item.get("mistake_patterns", []) if str(v)],
-                    trigger_signals=[str(v) for v in item.get("trigger_signals", []) if str(v)],
-                    keywords=[str(v) for v in item.get("keywords", []) if str(v)],
-                )
-            )
-        return result
+    @tool_method(deserialize=Problem.from_dict)
+    def load_problem(self, problem_path: Path | str, context: ToolRuntimeContext | None = None): ...
 
-    def list_runs(self, limit: int = 20, context: ToolRuntimeContext | None = None) -> list[dict[str, Any]]:
-        payload = self.invoke_or_raise(
-            tool_name="list_runs",
-            arguments={"limit": int(limit)},
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("list_runs 返回结果格式异常")
-        rows = payload.get("items", [])
-        if isinstance(rows, list):
-            return [item for item in rows if isinstance(item, dict)]
-        return []
+    @tool_method(deserialize=_deserialize_memories)
+    def retrieve_memories(self, query_text: str, top_k: int = 3, context: ToolRuntimeContext | None = None): ...
 
-    def score_trend(self, limit: int = 30, context: ToolRuntimeContext | None = None) -> list[dict[str, Any]]:
-        payload = self.invoke_or_raise(
-            tool_name="score_trend",
-            arguments={"limit": int(limit)},
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("score_trend 返回结果格式异常")
-        rows = payload.get("items", [])
-        if isinstance(rows, list):
-            return [item for item in rows if isinstance(item, dict)]
-        return []
+    @tool_method(deserialize=_deserialize_items_list)
+    def list_runs(self, limit: int = 20, context: ToolRuntimeContext | None = None): ...
+
+    @tool_method(deserialize=_deserialize_items_list)
+    def score_trend(self, limit: int = 30, context: ToolRuntimeContext | None = None): ...
 
     # -----------------------------------------------------------------------
     # Auto-generated methods (decorator-based)
