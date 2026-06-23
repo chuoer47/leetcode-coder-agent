@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import functools
+import inspect
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -14,6 +16,41 @@ from .model import ToolCallRequest, ToolCallResult, ToolRuntimeContext
 
 class ToolInvocationError(RuntimeError):
     """工具调用失败异常。"""
+
+
+def tool_method(fn):
+    """标记一个方法为 tool_executor 便捷方法，自动生成样板代码。
+
+    装饰器从函数签名中提取参数名，自动构建 arguments dict，
+    过滤 None 值，然后调用 invoke_or_raise 并校验返回格式。
+    """
+    sig = inspect.signature(fn)
+    param_names = [
+        name
+        for name, p in sig.parameters.items()
+        if name != "self" and p.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        )
+    ]
+
+    @functools.wraps(fn)
+    def wrapper(self, *args, **kwargs):
+        bound = sig.bind_partial(self, *args, **kwargs)
+        bound.apply_defaults()
+        context = bound.arguments.get("context")
+        arguments = {
+            k: v for k, v in bound.arguments.items()
+            if k not in ("self", "context") and v is not None
+        }
+        tool_name = fn.__name__
+        payload = self.invoke_or_raise(tool_name=tool_name, arguments=arguments, context=context)
+        if not isinstance(payload, dict):
+            raise ToolInvocationError(f"{tool_name} 返回结果格式异常")
+        return payload
+
+    wrapper._is_tool_method = True
+    return wrapper
 
 
 class ToolExecutionService:
@@ -80,6 +117,10 @@ class ToolExecutionService:
         message = result.error.message
         exception_type = self._map_error_type_to_exception(error_type)
         raise exception_type(message)
+
+    # -----------------------------------------------------------------------
+    # Manual methods (custom deserialization logic)
+    # -----------------------------------------------------------------------
 
     def load_problem(self, problem_path: Path | str, context: ToolRuntimeContext | None = None) -> Problem:
         payload = self.invoke_or_raise(
@@ -149,117 +190,6 @@ class ToolExecutionService:
             )
         return TestScriptExecutionResult(tests=tests, error=error_obj)
 
-    def generate_duel_cases(
-        self,
-        base_inputs: list[dict[str, Any]] | None = None,
-        base_tests: list[dict[str, Any]] | None = None,
-        max_cases: int = 200,
-        mutations_per_case: int = 2,
-        seed: int | None = None,
-        include_original: bool = True,
-        deduplicate: bool = True,
-        extra_inputs: list[dict[str, Any]] | None = None,
-        context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "max_cases": int(max_cases),
-            "mutations_per_case": int(mutations_per_case),
-            "include_original": bool(include_original),
-            "deduplicate": bool(deduplicate),
-        }
-        if base_inputs is not None:
-            arguments["base_inputs"] = base_inputs
-        if base_tests is not None:
-            arguments["base_tests"] = base_tests
-        if seed is not None:
-            arguments["seed"] = int(seed)
-        if extra_inputs is not None:
-            arguments["extra_inputs"] = extra_inputs
-
-        payload = self.invoke_or_raise(
-            tool_name="generate_duel_cases",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("generate_duel_cases 返回结果格式异常")
-        return payload
-
-    def generate_duel_dataset(
-        self,
-        base_inputs: list[dict[str, Any]] | None = None,
-        base_tests: list[dict[str, Any]] | None = None,
-        max_cases: int = 200,
-        mutations_per_case: int = 2,
-        max_small_cases: int = 48,
-        max_extreme_cases: int = 12,
-        seed: int | None = None,
-        include_original: bool = True,
-        deduplicate: bool = True,
-        extra_inputs: list[dict[str, Any]] | None = None,
-        output_path: Path | str | None = None,
-        context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "max_cases": int(max_cases),
-            "mutations_per_case": int(mutations_per_case),
-            "max_small_cases": int(max_small_cases),
-            "max_extreme_cases": int(max_extreme_cases),
-            "include_original": bool(include_original),
-            "deduplicate": bool(deduplicate),
-        }
-        if base_inputs is not None:
-            arguments["base_inputs"] = base_inputs
-        if base_tests is not None:
-            arguments["base_tests"] = base_tests
-        if seed is not None:
-            arguments["seed"] = int(seed)
-        if extra_inputs is not None:
-            arguments["extra_inputs"] = extra_inputs
-        if output_path is not None:
-            arguments["output_path"] = str(output_path)
-
-        payload = self.invoke_or_raise(
-            tool_name="generate_duel_dataset",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("generate_duel_dataset 返回结果格式异常")
-        return payload
-
-    def run_duel(
-        self,
-        candidate_code: str,
-        oracle_code: str,
-        function_name: str,
-        cases: list[dict[str, Any]],
-        oracle_function_name: str | None = None,
-        timeout_seconds: float | None = None,
-        top_k: int = 5,
-        context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "candidate_code": candidate_code,
-            "oracle_code": oracle_code,
-            "function_name": function_name,
-            "cases": cases,
-            "top_k": int(top_k),
-        }
-        if oracle_function_name:
-            arguments["oracle_function_name"] = oracle_function_name
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-
-        payload = self.invoke_or_raise(
-            tool_name="run_duel",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("run_duel 返回结果格式异常")
-        return payload
-
     def retrieve_memories(
         self,
         query_text: str,
@@ -322,30 +252,64 @@ class ToolExecutionService:
             return [item for item in rows if isinstance(item, dict)]
         return []
 
+    # -----------------------------------------------------------------------
+    # Auto-generated methods (decorator-based)
+    # -----------------------------------------------------------------------
+
+    @tool_method
+    def generate_duel_cases(
+        self,
+        base_inputs: list[dict[str, Any]] | None = None,
+        base_tests: list[dict[str, Any]] | None = None,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+        context: ToolRuntimeContext | None = None,
+    ): ...
+
+    @tool_method
+    def generate_duel_dataset(
+        self,
+        base_inputs: list[dict[str, Any]] | None = None,
+        base_tests: list[dict[str, Any]] | None = None,
+        max_cases: int = 200,
+        mutations_per_case: int = 2,
+        max_small_cases: int = 48,
+        max_extreme_cases: int = 12,
+        seed: int | None = None,
+        include_original: bool = True,
+        deduplicate: bool = True,
+        extra_inputs: list[dict[str, Any]] | None = None,
+        output_path: Path | str | None = None,
+        context: ToolRuntimeContext | None = None,
+    ): ...
+
+    @tool_method
+    def run_duel(
+        self,
+        candidate_code: str,
+        oracle_code: str,
+        function_name: str,
+        cases: list[dict[str, Any]],
+        oracle_function_name: str | None = None,
+        timeout_seconds: float | None = None,
+        top_k: int = 5,
+        context: ToolRuntimeContext | None = None,
+    ): ...
+
+    @tool_method
     def serp_search(
         self,
         query: str,
         top_k: int | None = None,
         timeout_seconds: float | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "query": query,
-        }
-        if top_k is not None:
-            arguments["top_k"] = int(top_k)
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
+    ): ...
 
-        payload = self.invoke_or_raise(
-            tool_name="serp_search",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("serp_search 返回结果格式异常")
-        return payload
-
+    @tool_method
     def fetch_leetcode_problem(
         self,
         url_or_slug: str,
@@ -354,26 +318,9 @@ class ToolExecutionService:
         cache_dir: Path | None = None,
         output_path: Path | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "url_or_slug": url_or_slug,
-            "refresh": bool(refresh),
-            "timeout_seconds": float(timeout_seconds),
-        }
-        if cache_dir is not None:
-            arguments["cache_dir"] = str(cache_dir)
-        if output_path is not None:
-            arguments["output_path"] = str(output_path)
+    ): ...
 
-        payload = self.invoke_or_raise(
-            tool_name="fetch_leetcode_problem",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("fetch_leetcode_problem 返回结果格式异常")
-        return payload
-
+    @tool_method
     def prepare_submission(
         self,
         output_dir: Path,
@@ -381,25 +328,9 @@ class ToolExecutionService:
         lang: str = "python3",
         timeout_seconds: float | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "output_dir": str(output_dir),
-            "lang": lang,
-        }
-        if url_or_slug:
-            arguments["url_or_slug"] = url_or_slug
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
+    ): ...
 
-        payload = self.invoke_or_raise(
-            tool_name="prepare_submission",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("prepare_submission 返回结果格式异常")
-        return payload
-
+    @tool_method
     def submit_solution(
         self,
         slug: str,
@@ -411,30 +342,9 @@ class ToolExecutionService:
         csrf_token: str | None = None,
         timeout_seconds: float | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "slug": slug,
-            "question_id": question_id,
-            "typed_code": typed_code,
-            "confirm": bool(confirm),
-            "lang": lang,
-        }
-        if cookie:
-            arguments["cookie"] = cookie
-        if csrf_token:
-            arguments["csrf_token"] = csrf_token
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
+    ): ...
 
-        payload = self.invoke_or_raise(
-            tool_name="submit_solution",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("submit_solution 返回结果格式异常")
-        return payload
-
+    @tool_method
     def shell_list_directory(
         self,
         path: str = ".",
@@ -445,27 +355,9 @@ class ToolExecutionService:
         timeout_seconds: float | None = None,
         workspace_root: Path | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "path": path,
-            "recursive": bool(recursive),
-            "include_hidden": bool(include_hidden),
-            "max_entries": int(max_entries),
-            "max_depth": int(max_depth),
-        }
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-        if workspace_root is not None:
-            arguments["workspace_root"] = str(workspace_root)
-        payload = self.invoke_or_raise(
-            tool_name="shell_list_directory",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("shell_list_directory 返回结果格式异常")
-        return payload
+    ): ...
 
+    @tool_method
     def shell_read_file(
         self,
         path: str,
@@ -475,26 +367,9 @@ class ToolExecutionService:
         timeout_seconds: float | None = None,
         workspace_root: Path | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "path": path,
-            "start_line": int(start_line),
-            "end_line": int(end_line),
-            "max_chars": int(max_chars),
-        }
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-        if workspace_root is not None:
-            arguments["workspace_root"] = str(workspace_root)
-        payload = self.invoke_or_raise(
-            tool_name="shell_read_file",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("shell_read_file 返回结果格式异常")
-        return payload
+    ): ...
 
+    @tool_method
     def shell_search_text(
         self,
         query: str,
@@ -505,27 +380,9 @@ class ToolExecutionService:
         timeout_seconds: float | None = None,
         workspace_root: Path | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "query": query,
-            "path": path,
-            "glob": glob,
-            "max_matches": int(max_matches),
-            "case_sensitive": bool(case_sensitive),
-        }
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-        if workspace_root is not None:
-            arguments["workspace_root"] = str(workspace_root)
-        payload = self.invoke_or_raise(
-            tool_name="shell_search_text",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("shell_search_text 返回结果格式异常")
-        return payload
+    ): ...
 
+    @tool_method
     def shell_write_file(
         self,
         path: str,
@@ -535,49 +392,18 @@ class ToolExecutionService:
         timeout_seconds: float | None = None,
         workspace_root: Path | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "path": path,
-            "content": content,
-            "append": bool(append),
-            "create_parents": bool(create_parents),
-        }
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-        if workspace_root is not None:
-            arguments["workspace_root"] = str(workspace_root)
-        payload = self.invoke_or_raise(
-            tool_name="shell_write_file",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("shell_write_file 返回结果格式异常")
-        return payload
+    ): ...
 
+    @tool_method
     def shell_environment_info(
         self,
         env_keys: list[str] | None = None,
         timeout_seconds: float | None = None,
         workspace_root: Path | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {}
-        if env_keys is not None:
-            arguments["env_keys"] = [str(item) for item in env_keys]
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-        if workspace_root is not None:
-            arguments["workspace_root"] = str(workspace_root)
-        payload = self.invoke_or_raise(
-            tool_name="shell_environment_info",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("shell_environment_info 返回结果格式异常")
-        return payload
+    ): ...
 
+    @tool_method
     def check_submission_status(
         self,
         slug: str,
@@ -586,27 +412,9 @@ class ToolExecutionService:
         csrf_token: str | None = None,
         timeout_seconds: float | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "slug": slug,
-            "submission_id": submission_id,
-        }
-        if cookie:
-            arguments["cookie"] = cookie
-        if csrf_token:
-            arguments["csrf_token"] = csrf_token
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
+    ): ...
 
-        payload = self.invoke_or_raise(
-            tool_name="check_submission_status",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("check_submission_status 返回结果格式异常")
-        return payload
-
+    @tool_method
     def workspace_leetcode_run(
         self,
         *,
@@ -614,26 +422,9 @@ class ToolExecutionService:
         tests: list[dict[str, Any]] | list[TestCase] | None = None,
         timeout_seconds: float | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {}
-        if function_name:
-            arguments["function_name"] = function_name
-        if tests is not None:
-            arguments["tests"] = [
-                item.to_dict() if isinstance(item, TestCase) else item
-                for item in tests
-            ]
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-        payload = self.invoke_or_raise(
-            tool_name="workspace_leetcode_run",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("workspace_leetcode_run 返回结果格式异常")
-        return payload
+    ): ...
 
+    @tool_method
     def workspace_leetcode_submit(
         self,
         *,
@@ -648,33 +439,11 @@ class ToolExecutionService:
         cookie: str | None = None,
         csrf_token: str | None = None,
         context: ToolRuntimeContext | None = None,
-    ) -> dict[str, Any]:
-        arguments: dict[str, Any] = {
-            "lang": lang,
-            "wait": bool(wait),
-            "poll_interval_seconds": float(poll_interval_seconds),
-            "max_polls": int(max_polls),
-        }
-        if slug:
-            arguments["slug"] = slug
-        if url_or_slug:
-            arguments["url_or_slug"] = url_or_slug
-        if function_name:
-            arguments["function_name"] = function_name
-        if timeout_seconds is not None:
-            arguments["timeout_seconds"] = float(timeout_seconds)
-        if cookie:
-            arguments["cookie"] = cookie
-        if csrf_token:
-            arguments["csrf_token"] = csrf_token
-        payload = self.invoke_or_raise(
-            tool_name="workspace_leetcode_submit",
-            arguments=arguments,
-            context=context,
-        )
-        if not isinstance(payload, dict):
-            raise ToolInvocationError("workspace_leetcode_submit 返回结果格式异常")
-        return payload
+    ): ...
+
+    # -----------------------------------------------------------------------
+    # Internal helpers
+    # -----------------------------------------------------------------------
 
     def _merge_context(self, override: ToolRuntimeContext | None) -> ToolRuntimeContext:
         base = self.default_context
