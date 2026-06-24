@@ -5,6 +5,14 @@
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+# 将 src/ 加入 sys.path，使 webui / multi_agent / react_agent 等包可被导入
+_src_dir = str(Path(__file__).resolve().parent.parent)
+if _src_dir not in sys.path:
+    sys.path.insert(0, _src_dir)
+
 import streamlit as st
 
 

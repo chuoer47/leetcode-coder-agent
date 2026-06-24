@@ -6,8 +6,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from components.forms import leetcode_fetch_form, leetcode_submit_form, runtime_selector
-from components.results import code_viewer, json_viewer
+from webui.components.forms import leetcode_fetch_form, leetcode_submit_form, runtime_selector
+from webui.components.results import code_viewer, json_viewer
 
 
 def main() -> None:

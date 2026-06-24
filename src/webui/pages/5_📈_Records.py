@@ -32,7 +32,7 @@ def _runs_section() -> None:
 
         settings = load_settings()
         storage = SQLiteStorage(settings.db_path)
-        runs = storage.list_runs(limit=limit)
+        runs = storage.list_recent_runs(limit=limit)
 
         if not runs:
             st.info("暂无运行记录")
@@ -72,7 +72,7 @@ def _trend_section() -> None:
 
         settings = load_settings()
         storage = SQLiteStorage(settings.db_path)
-        trend = storage.score_trend(limit=limit)
+        trend = storage.list_score_trend(limit=limit)
 
         if not trend:
             st.info("暂无分数数据")
