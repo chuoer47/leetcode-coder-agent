@@ -101,6 +101,20 @@ webui --host 127.0.0.1 --port 17890
 - baseline-only：进入 Web 的 "Baseline" 页面，或走 `POST /api/baseline`
 - baseline vs agent：进入 Web 的 "Benchmark" 页面，或走 `POST /api/benchmark`
 
+## 🖼️ 界面预览
+
+| Dashboard | Run |
+| --- | --- |
+| <img src="imgs/dashboard.png" alt="Dashboard 页面" width="420"> | <img src="imgs/Run.png" alt="Run 页面" width="420"> |
+
+| LeetCode | Benchmark |
+| --- | --- |
+| <img src="imgs/Leetcode.png" alt="LeetCode 页面" width="420"> | <img src="imgs/Benchmark.png" alt="Benchmark 页面" width="420"> |
+
+| Records | Config |
+| --- | --- |
+| <img src="imgs/Records.png" alt="Records 页面" width="420"> | <img src="imgs/Config.png" alt="Config 页面" width="420"> |
+
 ## 🏗️ 设计原则
 
 - **子包独立**：每个子包有自己的 `__init__.py` 公共接口，内部结构可独立演进
