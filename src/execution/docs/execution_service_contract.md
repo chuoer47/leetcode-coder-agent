@@ -21,6 +21,7 @@
 
 - 接口：`ExecutionService`
 - 默认实现：`SandboxExecutionService`
+- 数据模型：`src/execution/model/`（Pydantic v2 BaseModel）
 
 ## 3. 当前能力
 
