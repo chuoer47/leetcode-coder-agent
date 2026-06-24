@@ -6,8 +6,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from components.forms import runtime_selector
-from components.results import benchmark_comparison_table, json_viewer
+from webui.components.forms import runtime_selector
+from webui.components.results import benchmark_comparison_table, json_viewer
 
 
 def main() -> None:

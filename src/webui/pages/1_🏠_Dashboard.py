@@ -42,7 +42,7 @@ def main() -> None:
         from multi_agent.io.storage import SQLiteStorage
         settings = load_settings()
         storage = SQLiteStorage(settings.db_path)
-        runs = storage.list_runs(limit=5)
+        runs = storage.list_recent_runs(limit=5)
 
         if runs:
             rows = []
@@ -63,11 +63,11 @@ def main() -> None:
     st.subheader("快速入口")
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.page_link("pages/2_▶️_Run.py", label="▶️ 运行题目", icon="▶️")
+        st.page_link("pages/2_▶️_Run.py", label="运行题目", icon="▶️")
     with col2:
-        st.page_link("pages/3_🌐_LeetCode.py", label="🌐 LeetCode", icon="🌐")
+        st.page_link("pages/3_🌐_LeetCode.py", label="LeetCode", icon="🌐")
     with col3:
-        st.page_link("pages/4_📊_Benchmark.py", label="📊 Benchmark", icon="📊")
+        st.page_link("pages/4_📊_Benchmark.py", label="Benchmark", icon="📊")
 
 
 if __name__ == "__main__":

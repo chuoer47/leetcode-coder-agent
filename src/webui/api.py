@@ -4,7 +4,7 @@ from typing import Any
 
 from flask import Flask, jsonify, request
 
-from .react_agent import create_blueprint as create_react_blueprint
+from .react_agent_api import create_blueprint as create_react_blueprint
 
 from . import benchmark_services, services
 

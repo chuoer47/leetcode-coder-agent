@@ -6,8 +6,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from components.forms import run_config_form, runtime_selector
-from components.results import code_viewer, json_viewer, run_summary_card
+from webui.components.forms import run_config_form, runtime_selector
+from webui.components.results import code_viewer, json_viewer, run_summary_card
 
 
 def main() -> None:
