@@ -28,3 +28,5 @@
 
 - 所有稳定协议都应带 `schema_version`。
 - `v2` 可追加可选字段；删除或重命名字段需要升级大版本。
+- 所有 Agent 输出模型均为 Pydantic v2 BaseModel，定义在 `src/multi_agent/model/`。
+- 协议解析使用 `model_validate()`，提示词通过 `{schema}` 注入 JSON Schema。

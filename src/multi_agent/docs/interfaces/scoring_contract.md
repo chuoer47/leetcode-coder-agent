@@ -14,7 +14,9 @@
      - `run_result.failed_samples` top-k 摘要）
 4. 风险上下文：Reviewer 风险分与问题标签。
 
-当前实现中，Orchestrator 通过强类型对象 `ScoreAgentContext` 传递上述信息，不直接传裸 `dict`。
+当前实现中，Orchestrator 通过强类型对象 `ScoreAgentContext`（Pydantic BaseModel）传递上述信息，不直接传裸 `dict`。
+
+`ScoreCard` 模型使用 Pydantic 验证器，分数自动 clamp 到 0-100 范围。
 
 说明：
 
