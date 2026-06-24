@@ -12,6 +12,12 @@ __pycache__/
 *.db-wal
 *.db-journal
 
+# AI tools
+.claude/
+
+# Streamlit
+.streamlit/
+
 # data governance:
 # - keep small, curated benchmark fixtures under data/test/
 # - ignore runtime caches, logs, reports, and historical run artifacts
