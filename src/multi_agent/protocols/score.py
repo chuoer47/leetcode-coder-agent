@@ -10,9 +10,19 @@ from .versioning import coerce_schema_version
 def parse_score_response(response: dict) -> ScoreAgentResult:
     schema_version = coerce_schema_version(response)
 
-    scores = response.get("scores")
+    # 兼容多种 key 名：scores / scorecard / 顶层字段
+    scores = response.get("scores") or response.get("scorecard")
     if not isinstance(scores, dict):
-        raise ProtocolValidationError("ScoreAgent scores 字段必须是对象")
+        score_keys = ("correctness", "efficiency", "robustness", "readability", "total")
+        if any(k in response for k in score_keys):
+            scores = {k: response[k] for k in score_keys if k in response}
+        else:
+            raise ProtocolValidationError("ScoreAgent scores 字段必须是对象")
+
+    # 兼容缺少 total 的情况：从各维度计算
+    if "total" not in scores:
+        dims = [float(scores.get(k, 0)) for k in ("correctness", "efficiency", "robustness", "readability")]
+        scores["total"] = sum(dims) / len(dims) if dims else 0
 
     rationale = response.get("rationale", {})
     if not isinstance(rationale, dict):
