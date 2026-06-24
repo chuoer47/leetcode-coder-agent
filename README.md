@@ -122,28 +122,6 @@ webui --host 127.0.0.1 --port 17890
 - **失败显式暴露**：不保留 stub 降级路径，异常直接抛出并记录
 - **structlog 统一日志**：全仓库使用 structlog 结构化日志，支持 JSONL + SQLite 双落盘
 
-## 🏷️ 版本里程碑
-
-仓库已经为关键改造节点补充了 Git tag，便于回看演进历史与版本边界：
-
-- `release-v1.0.0`：第一版可运行的多 Agent 主链路
-- `pre-webui-submit` / `post-webui-submit`：Web UI 与 LeetCode 提交能力接入前后
-- `pre-execution-sandbox` / `post-execution-sandbox`：`execution` 抽离与 `nsjail` 沙盒化前后
-- `pre-tool-executor-v2` / `post-tool-executor-v2`：Tool Executor v2 全链路切换前后
-- `pre-react-agent-mvp` / `post-react-agent-mvp`：单 ReAct Agent MVP 引入前后
-- `pre-single-react-loop` / `post-single-react-loop`：从状态机切换到单 ReAct loop 前后
-- `pre-workspace-flow` / `post-workspace-flow`：workspace 文件工作流切换前后
-- `pre-template-library` / `post-template-library`：模板库与检索体系建设前后
-- `milestone-benchmark-v2-mvp`：v2 benchmark 实验链路的阶段性里程碑
-- `pre-repo-rename` / `post-repo-rename`：仓库整体改名前后
-
-查看方式：
-
-```bash
-git tag --list
-git show post-repo-rename
-```
-
 ## 📚 仓库级文档
 
 - [docs/README.md](docs/README.md)：仓库级文档导航
