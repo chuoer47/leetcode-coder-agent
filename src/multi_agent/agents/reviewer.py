@@ -6,7 +6,7 @@ from ..prompts import (
     build_reviewer_reassess_prompt,
     build_reviewer_test_request_prompt,
     build_reviewer_user_prompt,
-    load_prompt,
+    load_prompt_with_schema as load_prompt,
 )
 from .base import BaseAgent
 

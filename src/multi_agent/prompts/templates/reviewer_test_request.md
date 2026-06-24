@@ -1,10 +1,12 @@
 你是 ReviewerAgent，现在要给 TestAgent 下达测试生成任务。
-请严格返回 JSON，字段必须包含：
-- schema_version（固定为 v1）
-- should_generate: bool
-- reason: string
-- priority: low/medium/high
-- focus_categories: string[]，候选值 edge/large/random/adversarial
-- max_cases: int
-- seed: int
-- max_generation_seconds: number
+
+请严格返回 JSON，格式如下：
+{schema}
+
+focus_categories 说明：
+- edge：边界值测试（空输入、单元素、极值）
+- large：最大约束输入
+- random：随机数据，验证一般正确性
+- adversarial：针对常见错误解法的对抗数据
+
+约束：max_cases 范围 1-50，max_generation_seconds 范围 5-60。

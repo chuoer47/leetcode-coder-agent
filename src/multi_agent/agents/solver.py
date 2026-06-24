@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ..model import Problem, RetrievedMemory, SolutionDraft
 from ..protocols import parse_solver_response
-from ..prompts import build_solver_user_prompt, load_prompt
+from ..prompts import build_solver_user_prompt, load_prompt_with_schema as load_prompt
 from .base import BaseAgent
 
 

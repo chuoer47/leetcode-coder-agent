@@ -6,14 +6,14 @@ from pathlib import Path
 from multi_agent.config import Settings
 from multi_agent.llm.backend import BaseLLMBackend
 from multi_agent.orchestrator import MultiAgentOrchestrator
-from multi_agent.prompts.loader import load_prompt
+from multi_agent.prompts import load_prompt_with_schema
 
-SOLVER_SYSTEM_PROMPT = load_prompt("solver_system")
-REVIEWER_SYSTEM_PROMPT = load_prompt("reviewer_system")
-REVIEWER_TEST_REQUEST_PROMPT = load_prompt("reviewer_test_request")
-TEST_AGENT_SYSTEM_PROMPT = load_prompt("test_agent_system")
-SCORE_AGENT_SYSTEM_PROMPT = load_prompt("score_agent_system")
-NOTE_SYSTEM_PROMPT = load_prompt("note_system")
+SOLVER_SYSTEM_PROMPT = load_prompt_with_schema("solver_system")
+REVIEWER_SYSTEM_PROMPT = load_prompt_with_schema("reviewer_system")
+REVIEWER_TEST_REQUEST_PROMPT = load_prompt_with_schema("reviewer_test_request")
+TEST_AGENT_SYSTEM_PROMPT = load_prompt_with_schema("test_agent_system")
+SCORE_AGENT_SYSTEM_PROMPT = load_prompt_with_schema("score_agent_system")
+NOTE_SYSTEM_PROMPT = load_prompt_with_schema("note_system")
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
