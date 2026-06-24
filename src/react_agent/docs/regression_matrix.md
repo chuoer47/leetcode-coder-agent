@@ -53,6 +53,7 @@
 ```bash
 python -m pytest -q \
   tests/react_agent \
-  tests/webui/test_react_agent_services.py \
   tests/execution/test_sandbox_runner.py
 ```
+
+注：`tests/webui/test_react_agent_services.py` 已迁移到 `tests/react_agent/` 下。

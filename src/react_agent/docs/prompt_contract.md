@@ -118,11 +118,33 @@
 - `time_complexity`
 - `space_complexity`
 
-## 6. 设计收益
+## 6. Schema 注入
 
-- 降低“提示词与工具名强绑定”带来的维护成本。
+提示词模板支持 `{schema}` 占位符，运行时会从 Pydantic 模型自动生成 JSON Schema 并注入：
+
+- `generate_schema_text()` 函数从 `Pydantic BaseModel` 生成 JSON Schema 文本。
+- 递归展开 `$ref` 嵌套模型（如 `ScoreCard` 嵌套在 `ScoreAgentResult` 中）。
+- 模型字段变更时，提示词自动同步，无需手动更新。
+
+示例：`{schema}` 在模板中会被替换为：
+
+```json
+{
+  “type”: “object”,
+  “properties”: {
+    “code”: {“type”: “string”, “description”: “完整 Python 代码”},
+    “approach”: {“type”: “string”, “description”: “解题思路”}
+  },
+  “required”: [“code”]
+}
+```
+
+## 7. 设计收益
+
+- 降低”提示词与工具名强绑定”带来的维护成本。
 - 新增工具时通常只需：
   - 注册工具；
   - 放行白名单；
   - 无需重写系统提示词骨架。
 - A/B 实验只需切 profile，不需要改运行时主流程。
+- Pydantic 模型变更自动传播到提示词，消除手动同步成本。
