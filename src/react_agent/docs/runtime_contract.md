@@ -56,7 +56,7 @@ react-agent run-online --problem <problem_json_path> [--backend openai] [--model
 
 ## 4. 工具白名单（主 Agent）
 
-白名单来源：`src/react_agent/resources/tool_allowlist.v2.json`（可通过环境变量切换 profile/path）。
+白名单来源：`src/react_agent/tools/resources/tool_allowlist.v2.json`（可通过环境变量切换 profile/path）。
 
 默认 profile 允许以下工具：
 
@@ -115,15 +115,32 @@ react-agent run-online --problem <problem_json_path> [--backend openai] [--model
 - `final_answer` 但本地样例失败：记一次 `final_answer_rejected`，继续循环。
 - 超过 `max_tool_errors` 或 `max_steps`：按停止原因落盘并退出。
 
-## 7. 运行器模块边界（解耦后）
+## 7. 子包结构与模块边界
 
-- `runner.py`
+```
+src/react_agent/
+├── model/          # Pydantic v2 数据模型
+├── llm/            # LLM 后端与协议解析
+├── tools/          # 工具网关与目录
+├── loop/           # 运行循环
+│   └── runtime/    # 运行时子模块
+├── prompts/        # 提示词模板
+└── cli.py          # CLI 入口
+```
+
+- `loop/runner.py`
   - 只负责 ReAct 主循环编排与停止条件控制。
-- `tool_catalog.py`
+- `tools/tool_catalog.py`
   - 负责工具名 canonical 化、allowlist 读取、工具目录去重。
-- `runtime_helpers.py`
-  - 负责工具参数归一化、working_state 更新、观测摘要压缩。
-- `runtime_io.py`
+- `loop/runtime/normalize.py`
+  - 负责工具参数归一化。
+- `loop/runtime/state.py`
+  - 负责 working_state 更新。
+- `loop/runtime/compact.py`
+  - 负责观测摘要压缩，防止上下文膨胀。
+- `loop/runtime/io.py`
   - 负责运行产物落盘、workspace 文件读取、gateway runtime context 注入。
-- `risk_tracker.py`
+- `loop/risk_tracker.py`
   - 负责风险指标计数（协议错误、工具越权、参数归一化异常、提交次数、沙盒降级事件）。
+- `llm/protocol.py`
+  - 使用 Pydantic `model_validate` 解析 LLM 响应。

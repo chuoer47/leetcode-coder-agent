@@ -56,7 +56,7 @@ cp .env.react_agent.example .env.react_agent
 - `RA_TOOL_ALLOWLIST_PROFILE`
   - 工具白名单 profile，默认 `default`。
 - `RA_TOOL_ALLOWLIST_PATH`
-  - 工具白名单配置文件路径，默认 `src/react_agent/resources/tool_allowlist.v2.json`。
+  - 工具白名单配置文件路径，默认 `src/react_agent/tools/resources/tool_allowlist.v2.json`。
 
 ## 7. 沙盒降级策略
 

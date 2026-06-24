@@ -27,51 +27,76 @@
    - 若失败则继续循环
    - 若成功则终止
 
-## 3. 模块组成
+## 3. 子包结构
 
-### 3.1 运行编排层
+```
+src/react_agent/
+├── model/              # Pydantic v2 数据模型
+│   ├── action_decision.py      # ActionDecision（frozen, Literal type）
+│   ├── single_agent_policy.py  # SingleAgentPolicy
+│   ├── single_run_summary.py   # SingleRunSummary
+│   ├── react_agent_settings.py # ReactAgentSettings
+│   └── react_trace_entry.py    # ReactTraceEntry
+├── llm/                # 模型接入层
+│   ├── backend.py      # LLM 后端（OpenAI 兼容）
+│   └── protocol.py     # 协议解析（Pydantic model_validate）
+├── tools/              # 工具层
+│   ├── gateway.py      # 工具网关
+│   ├── tool_catalog.py # 工具目录与 allowlist
+│   └── resources/      # 工具配置文件
+├── loop/               # 运行循环层
+│   ├── runner.py       # 运行器编排
+│   ├── react_loop_agent.py  # ReAct 循环主逻辑
+│   ├── risk_tracker.py # 风险指标追踪
+│   └── runtime/        # 运行时子模块
+│       ├── compact.py  # 上下文压缩
+│       ├── normalize.py # 参数规范化
+│       ├── state.py    # 运行状态管理
+│       └── io.py       # workspace 文件 I/O
+├── prompts/            # 提示词层
+│   ├── loader.py       # 模板加载器
+│   └── templates/      # Markdown 模板
+├── config.py           # 配置加载
+├── constants.py        # 常量
+├── errors.py           # 异常定义
+└── cli.py              # CLI 入口
+```
 
-- `runner.py`
-- 负责：
-  - 主循环
-  - 停止条件
-  - 运行目录初始化
-  - 结果落盘
+## 4. 模块职责
 
-### 3.2 Agent 协议层
+### 4.1 model/ — 数据模型
 
-- `react_loop_agent.py`
-- `protocol.py`
-- 负责把模型响应解析为：
-  - 工具调用
-  - 最终答案
-  - 协议错误
+- 使用 Pydantic v2 BaseModel。
+- `ActionDecision`：frozen 模型，`action_type` 使用 Literal 类型约束。
+- `SingleAgentPolicy`：运行策略，支持 `from_settings()` 工厂方法。
+- `SingleRunSummary`：运行摘要，支持 `to_dict()` 序列化。
 
-### 3.3 模型网关层
+### 4.2 llm/ — 模型接入
 
-- `gateway.py`
-- `backend.py`
-- 负责 LLM 请求、响应和调试日志。
+- `backend.py`：OpenAI 兼容后端，支持 DashScope / Ollama。
+- `protocol.py`：使用 Pydantic `model_validate` 解析 LLM 响应，替代手写 if-else。
 
-### 3.4 工具目录与运行辅助层
+### 4.3 tools/ — 工具层
 
-- `tool_catalog.py`
-  - 工具 canonical 化与 allowlist 装载。
-- `runtime_helpers.py`
-  - 参数规范化、观测摘要压缩、working_state 更新。
-- `runtime_io.py`
-  - workspace 文件写入、运行产物落盘、runtime context 注入。
-- `risk_tracker.py`
-  - 风险指标计数与导出。
+- `gateway.py`：工具网关，封装 `tool_executor` 调用。
+- `tool_catalog.py`：工具 canonical 化与 allowlist 装载。
 
-### 3.5 Prompt 层
+### 4.4 loop/ — 运行循环
 
-- `prompts/loader.py`
-- `prompts/config.json`
-- `prompts/templates/*.md`
-- 负责 Prompt 组件化拼装，便于后续做 profile 切换与 A/B 实验。
+- `runner.py`：运行器编排，负责主循环、停止条件、运行目录初始化、结果落盘。
+- `react_loop_agent.py`：ReAct 循环主逻辑。
+- `risk_tracker.py`：风险指标计数与导出。
+- `runtime/compact.py`：上下文压缩，防止 token 爆炸。
+- `runtime/normalize.py`：参数规范化。
+- `runtime/state.py`：运行状态管理。
+- `runtime/io.py`：workspace 文件写入、运行产物落盘。
 
-## 4. Workspace 设计
+### 4.5 prompts/ — 提示词
+
+- 组件化拼装，便于 profile 切换与 A/B 实验。
+- 支持 `{schema}` 占位符注入 Pydantic 模型生成的 JSON Schema。
+
+## 5. Workspace 设计
 
 单次运行会在 `run_root` 下维护固定工作区，常见内容包括：
 
@@ -87,7 +112,7 @@
 - 让模型逐步修改文件，而不是每轮都重发整段代码
 - 让测试与提交直接基于固定工作区运行
 
-## 5. 与工具系统的关系
+## 6. 与工具系统的关系
 
 `react_agent` 不直接实现工具，而是完全依赖：
 
@@ -102,7 +127,7 @@
 - 工具系统可以被其他项目复用。
 - 后续增加 RAG、搜索、模板检索子 Agent 时不会把运行器写成大杂烩。
 
-## 6. 风险控制
+## 7. 风险控制
 
 当前系统会显式记录：
 
@@ -119,16 +144,10 @@
 - `observation_window`
 - LLM 超时与输出 token 上限
 
-## 7. 当前设计重点
+## 8. 当前设计重点
 
 - 让工具成为主行动手段，而不是把所有代码塞进 JSON。
 - 让工作区成为唯一真实文件来源。
 - 让工具观测与最终答案都能回放。
 - 让 Prompt 组件化，避免单一超长提示词越来越难维护。
-
-## 8. 后续扩展方向
-
-- 模板检索子 Agent
-- 更强的上下文压缩
-- 更多在线反馈摘要策略
-- 更细粒度的工具 profile 与策略实验
+- 数据模型使用 Pydantic，协议解析用 `model_validate`，提示词用 Schema 注入。
