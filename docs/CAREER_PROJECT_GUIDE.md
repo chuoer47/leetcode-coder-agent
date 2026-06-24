@@ -39,16 +39,18 @@
 
 | 层次 | 主要技术 | 在项目里的作用 |
 | --- | --- | --- |
-| 语言与运行时 | Python 3.10+、Conda、setuptools | 统一 CLI、服务与脚本运行环境 |
-| Web 与接口 | Flask、原生 HTML/CSS/JS | 提供 Web 门户、单题运行、LeetCode 拉题/提交入口 |
-| 模型接入 | OpenAI Python SDK、OpenAI 兼容 API、Ollama、Qwen | 接入本地大模型，统一 `chat_json` 风格调用 |
-| Agent 架构 | 多 Agent 协作、单 Agent ReAct loop、Prompt 模板化、协议解析 | 实现 Solver/Reviewer/Test/Score/Note 链路，以及单 Agent 工具闭环 |
-| 工具基础设施 | Tool Executor、配置驱动注册、路由/执行编排、隐藏上下文注入 | 统一工具调用协议，避免业务层散落 if-else |
+| 语言与运行时 | Python 3.13、Conda、setuptools | 统一 CLI、服务与脚本运行环境 |
+| Web 与接口 | Streamlit | 提供 6 页面 Web 工作台（Dashboard/Run/LeetCode/Benchmark/Records/Config） |
+| 数据模型 | Pydantic v2 BaseModel | LLM 响应验证、JSON Schema 自动生成、frozen 不可变模型 |
+| 日志 | structlog、JSONL、SQLite 事件存储 | 结构化日志、运行级回放、事件聚合 |
+| 模型接入 | OpenAI Python SDK、OpenAI 兼容 API、DashScope、Ollama | 接入云端/本地大模型，统一 `chat_json` 风格调用 |
+| Agent 架构 | 多 Agent 协作、单 Agent ReAct loop、Prompt 模板化、协议解析、Schema 注入 | 实现 Solver/Reviewer/Test/Score/Note 链路，以及单 Agent 工具闭环 |
+| 工具基础设施 | Tool Executor、配置驱动注册、路由/执行编排、`@tool_method` 装饰器 | 统一工具调用协议，避免业务层散落 if-else |
 | 执行与安全 | `nsjail`、子进程执行、统一错误类型、workspace tools、unified diff | 执行用户代码、生成测试、对拍、文件级修复 |
 | 数据与平台接入 | LeetCode GraphQL、contest API、归一化缓存、自动提交 | 从真实站点抓题、规范化题面、提交代码并轮询状态 |
 | 存储与观测 | SQLite、JSONL、结构化事件日志、运行产物目录 | 记录实验过程、回放问题、沉淀 benchmark 数据 |
 | 检索与知识 | 历史记忆检索、模板库、`template_retrieve` 子代理、SerpAPI | 为模型补充模板和外部信息来源 |
-| 质量保障 | Pytest、协议合约测试、模块级测试、真实题回归 | 保证协议、工具和主链路在迭代中不回退 |
+| 质量保障 | Pytest、conftest fixtures、parametrize、协议合约测试、真实题回归 | 保证协议、工具和主链路在迭代中不回退 |
 
 ## 4. 简历里可以直接写的版本
 
@@ -57,9 +59,9 @@
 ### 4.1 标准版
 
 - 独立设计并实现一个面向 LeetCode 的 LLM Agent 工程平台，覆盖多 Agent 协同解题、单 Agent ReAct、工具调用、代码沙盒执行、自动提交与实验评测。
-- 将项目拆分为 `activity_log / execution / core / tool_executor / multi_agent / react_agent / benchmark / webui` 等多个独立模块，通过配置驱动和统一协议降低耦合。
-- 实现 `nsjail` 轻量沙盒、workspace 文件工具、对拍工具和 LeetCode 归一化缓存，支持从真实题面抓取到本地运行、在线提交、日志回放的一整条闭环。
-- 针对多 Agent 协议开销大、上下文膨胀、模型输出不稳定等问题，逐步引入协议版本化、AOP 上下文压缩、Prompt 组件化和单 Agent ReAct 工具链，提升系统稳定性与可维护性。
+- 将项目拆分为 `activity_log / execution / core / tool_executor / multi_agent / react_agent / benchmark / webui` 等多个独立模块，通过 Pydantic v2 数据模型、structlog 结构化日志、配置驱动和统一协议降低耦合。
+- 实现 `nsjail` 轻量沙盒、workspace 文件工具、`@tool_method` 装饰器、Schema 注入和 LeetCode 归一化缓存，支持从真实题面抓取到本地运行、在线提交、日志回放的一整条闭环。
+- 针对多 Agent 协议开销大、上下文膨胀、模型输出不稳定等问题，逐步引入协议版本化、AOP 上下文压缩、Pydantic 模型验证、Schema 注入和单 Agent ReAct 工具链，提升系统稳定性与可维护性。
 
 ### 4.2 偏工程能力版
 
@@ -98,7 +100,7 @@
 
 你可以这样说：
 
-> 这是我自己持续演化的一个 LLM Agent 工程项目，最开始是多 Agent 协同刷 LeetCode，后来逐步把代码执行、LeetCode 接入、工具调用、日志和模板检索都做成了独立模块。项目里我重点解决了三个问题：第一是 Agent 协议和上下文很容易失控，所以我做了协议版本化和上下文压缩；第二是模型需要和真实环境交互，所以我做了 `nsjail` 沙盒、workspace 工具和 LeetCode 提交闭环；第三是系统要能迭代，所以我把工具调用统一收敛到 Tool Executor，并加了结构化日志和 benchmark。后面我还做了一个单 Agent ReAct 版本，用来对比多 Agent 与单 Agent 的工程权衡。 
+> 这是我自己持续演化的一个 LLM Agent 工程项目，最开始是多 Agent 协同刷 LeetCode，后来逐步把代码执行、LeetCode 接入、工具调用、日志和模板检索都做成了独立模块。项目里我重点解决了三个问题：第一是 Agent 协议和上下文很容易失控，所以我用 Pydantic 做数据模型验证、用 Schema 注入把模型定义自动传播到提示词；第二是模型需要和真实环境交互，所以我做了 `nsjail` 沙盒、workspace 工具和 LeetCode 提交闭环；第三是系统要能迭代，所以我把工具调用统一收敛到 Tool Executor，用 `@tool_method` 装饰器消除样板代码，并加了 structlog 结构化日志和 benchmark。后面我还做了一个单 Agent ReAct 版本，用来对比多 Agent 与单 Agent 的工程权衡。 
 
 ## 7. 面试里 3-5 分钟怎么展开
 
