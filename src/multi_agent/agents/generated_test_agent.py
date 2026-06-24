@@ -7,7 +7,7 @@ from execution.runners.test_script_runner import write_tests_jsonl
 from ..llm import BaseLLMBackend
 from ..model import GeneratedTestBundle, Problem, ReviewResult, SolutionDraft, TestCase, TestGenerationRequest
 from ..protocols import parse_test_agent_response
-from ..prompts import build_test_agent_user_prompt, load_prompt
+from ..prompts import build_test_agent_user_prompt, load_prompt_with_schema as load_prompt
 from .base import BaseAgent
 
 

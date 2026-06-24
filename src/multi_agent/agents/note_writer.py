@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ..model import NoteResult, Problem, ReviewResult, RunResult
 from ..protocols import parse_note_response
-from ..prompts import build_note_user_prompt, load_prompt
+from ..prompts import build_note_user_prompt, load_prompt_with_schema as load_prompt
 from .base import BaseAgent
 
 

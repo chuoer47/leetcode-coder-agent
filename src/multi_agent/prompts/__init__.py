@@ -4,9 +4,41 @@ import json
 from typing import Any
 
 from ..aop import compact_reviewer_reassess_payload, with_payload_interceptors
-from ..model import Problem, RetrievedMemory, ReviewResult, RunResult, SolutionDraft, TestGenerationRequest
+from ..model import (
+    NotePayload,
+    Problem,
+    RetrievedMemory,
+    ReviewResult,
+    RunResult,
+    ScoreAgentResult,
+    SolutionDraft,
+    TestAgentGenerationPayload,
+    TestGenerationRequest,
+)
+from ..model.schema import generate_schema_text
 from ..protocols import with_schema_version
 from .loader import PromptConfigError, load_prompt, load_prompt_bundle, reload_prompts
+
+# 提示词 key → Pydantic 模型映射（用于自动注入 schema）
+_SCHEMA_MODEL_MAP: dict[str, type] = {
+    "solver_system": SolutionDraft,
+    "reviewer_system": ReviewResult,
+    "reviewer_test_request": TestGenerationRequest,
+    "reviewer_reassess": ReviewResult,
+    "test_agent_system": TestAgentGenerationPayload,
+    "score_agent_system": ScoreAgentResult,
+    "note_system": NotePayload,
+}
+
+
+def load_prompt_with_schema(key: str, *, profile: str | None = None) -> str:
+    """加载提示词模板，自动注入 Pydantic schema 到 {schema} 占位符。"""
+    template = load_prompt(key, profile=profile)
+    model_cls = _SCHEMA_MODEL_MAP.get(key)
+    if model_cls and "{schema}" in template:
+        schema_text = generate_schema_text(model_cls, exclude_fields={"schema_version"})
+        return template.replace("{schema}", schema_text)
+    return template
 
 
 def build_solver_user_prompt(
