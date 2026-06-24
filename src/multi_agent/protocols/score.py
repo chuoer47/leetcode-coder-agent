@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from pydantic import ValidationError
+
 from ..model import ScoreAgentResult, ScoreCard
-from ..model._helpers import clamp
 from .errors import ProtocolValidationError
 from .versioning import coerce_schema_version
 
@@ -13,29 +14,32 @@ def parse_score_response(response: dict) -> ScoreAgentResult:
     if not isinstance(scores, dict):
         raise ProtocolValidationError("ScoreAgent scores 字段必须是对象")
 
-    confidence = float(response.get("confidence"))
-    confidence = clamp(confidence, 0.0, 1.0)
-
     rationale = response.get("rationale", {})
     if not isinstance(rationale, dict):
         raise ProtocolValidationError("ScoreAgent rationale 字段必须是对象")
 
-    def pick(name: str) -> float:
-        if name not in scores:
-            raise ProtocolValidationError(f"ScoreAgent 缺少分数字段: {name}")
-        return clamp(float(scores[name]), 0.0, 100.0)
+    # 验证必需的分数字段
+    for field_name in ("correctness", "efficiency", "robustness", "readability", "total"):
+        if field_name not in scores:
+            raise ProtocolValidationError(f"ScoreAgent 缺少分数字段: {field_name}")
 
-    return ScoreAgentResult(
-        confidence=confidence,
-        rationale={str(k): str(v) for k, v in rationale.items()},
-        scorecard=ScoreCard(
-            correctness=pick("correctness"),
-            efficiency=pick("efficiency"),
-            robustness=pick("robustness"),
-            readability=pick("readability"),
-            total=pick("total"),
-            mistake_tags=[],
-        ),
-        source="agent",
-        schema_version=schema_version,
-    )
+    # 构建扁平化的 dict 供 Pydantic 验证
+    flat = {
+        "schema_version": schema_version,
+        "confidence": response.get("confidence", 0),
+        "rationale": {str(k): str(v) for k, v in rationale.items()},
+        "scorecard": {
+            "correctness": scores.get("correctness", 0),
+            "efficiency": scores.get("efficiency", 0),
+            "robustness": scores.get("robustness", 0),
+            "readability": scores.get("readability", 0),
+            "total": scores.get("total", 0),
+            "mistake_tags": [],
+        },
+        "source": "agent",
+    }
+
+    try:
+        return ScoreAgentResult.model_validate(flat)
+    except ValidationError as exc:
+        raise ProtocolValidationError(f"ScoreAgent 响应格式错误: {exc}") from exc
