@@ -11,7 +11,8 @@
 - 项目说明：`src/activity_log/README.md`
 - 详细文档：`src/activity_log/docs/`
 - 对应测试：`tests/activity_log/`
-- 关键词：结构化日志、JSONL、SQLite 事件存储
+- 关键词：structlog、结构化日志、JSONL、SQLite 事件存储
+- 核心文件：`event_logger.py`、`setup.py`、`sqlite_store.py`、`utils.py`
 
 ## 2. `src/execution/`
 
@@ -19,6 +20,7 @@
 - 详细文档：`src/execution/docs/`
 - 对应测试：`tests/execution/`
 - 关键词：代码执行、沙盒、对拍、shell 工具、workspace 工具
+- 子包结构：`model/`、`sandbox/`、`runners/`、`shell_tools/`、`workspace_tools/`、`search_tools/`
 
 ## 3. `src/core/`
 
@@ -32,7 +34,8 @@
 - 项目说明：`src/tool_executor/README.md`
 - 详细文档：`src/tool_executor/docs/`
 - 对应测试：`tests/tool_executor/`
-- 关键词：工具注册、路由、执行编排、模板检索子代理
+- 关键词：工具注册、路由、执行编排、`@tool_method` 装饰器、模板检索子代理
+- 子包结构：`model/`
 
 ## 5. `src/multi_agent/`
 
@@ -42,14 +45,16 @@
   - `tests/multi_agent/`
   - `tests/pipeline/`
   - `tests/contracts/`
-- 关键词：多 Agent 编排、评分、存储、RAG、闭环测试
+- 关键词：多 Agent 编排、评分、存储、RAG、闭环测试、Pydantic 模型、Schema 注入
+- 子包结构：`model/`、`agents/`、`protocols/`、`llm/`、`scoring/`、`io/`、`aop/`、`prompts/`
 
 ## 6. `src/react_agent/`
 
 - 项目说明：`src/react_agent/README.md`
 - 详细文档：`src/react_agent/docs/`
 - 对应测试：`tests/react_agent/`
-- 关键词：单 ReAct Agent、工具调用、局部修复、在线提交
+- 关键词：单 ReAct Agent、工具调用、局部修复、在线提交、Pydantic 模型
+- 子包结构：`model/`、`llm/`、`tools/`、`loop/`、`loop/runtime/`、`prompts/`
 
 ## 7. `src/benchmark/`
 
@@ -63,7 +68,8 @@
 - 项目说明：`src/webui/README.md`
 - 详细文档：`src/webui/docs/`
 - 对应测试：`tests/webui/`
-- 关键词：统一 Web 工作台、运行入口、baseline、benchmark、自动提交
+- 关键词：Streamlit Web 工作台、运行入口、Dashboard、Run、LeetCode、Benchmark、Records、Config
+- 子包结构：`components/`、`pages/`、`react_agent_api/`
 
 ## 9. 仓库级资源
 

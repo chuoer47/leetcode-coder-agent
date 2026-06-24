@@ -11,17 +11,17 @@
 
 当前仓库按“业务项目 + 共享基础设施层”组织，核心模块如下：
 
-| 模块 | 当前职责 | 为什么单独存在 |
-| --- | --- | --- |
-| `activity_log` | 结构化日志、运行级 JSONL、SQLite 事件存储 | 日志是跨项目基础设施，不应该散落在业务里 |
-| `execution` | 沙盒执行、代码评测、测试脚本执行、对拍、workspace 工具、shell 工具 | 执行安全和业务流程要解耦，方便单测和替换 |
-| `core` | 拉题、归一化、竞赛抓取、提交 | 站点接入逻辑与 Agent 编排分离 |
-| `tool_executor` | 工具注册、路由、执行编排、适配器 | 统一 Agent 工具调用面，避免 if-else 蔓延 |
-| `multi_agent` | 多 Agent 主业务 | 保留多角色协作主线 |
-| `react_agent` | 单 Agent ReAct loop | 用于验证 Codex 风格的工具闭环 |
-| `benchmark` | baseline / agent 实验与报告 | 统一沉淀指标，不让实验逻辑污染主业务 |
-| `webui` | 统一 Web 门户与运行入口 | 保持 Web 层尽量薄，只做接口编排与展示 |
-| `templates` | 模板库与导航 | 作为模型检索的稳定知识底座 |
+| 模块 | 当前职责 | 子包结构 | 为什么单独存在 |
+| --- | --- | --- | --- |
+| `activity_log` | structlog 结构化日志、运行级 JSONL、SQLite 事件存储 | — | 日志是跨项目基础设施，不应该散落在业务里 |
+| `execution` | 沙盒执行、代码评测、测试脚本执行、对拍、workspace 工具、shell 工具 | `model/` `sandbox/` `runners/` `shell_tools/` `workspace_tools/` `search_tools/` | 执行安全和业务流程要解耦，方便单测和替换 |
+| `core` | 拉题、归一化、竞赛抓取、提交 | — | 站点接入逻辑与 Agent 编排分离 |
+| `tool_executor` | 工具注册、路由、执行编排、`@tool_method` 装饰器 | `model/` | 统一 Agent 工具调用面，避免 if-else 蔓延 |
+| `multi_agent` | 多 Agent 主业务、Pydantic 模型、Schema 注入 | `model/` `agents/` `protocols/` `llm/` `scoring/` `io/` `aop/` `prompts/` | 保留多角色协作主线 |
+| `react_agent` | 单 Agent ReAct loop、Pydantic 模型 | `model/` `llm/` `tools/` `loop/` `loop/runtime/` `prompts/` | 用于验证 Codex 风格的工具闭环 |
+| `benchmark` | baseline / agent 实验与报告 | — | 统一沉淀指标，不让实验逻辑污染主业务 |
+| `webui` | Streamlit Web 工作台（6 页面） | `components/` `pages/` `react_agent_api/` | 保持 Web 层尽量薄，只做接口编排与展示 |
+| `templates` | 模板库与导航 | — | 作为模型检索的稳定知识底座 |
 
 项目最终形态不是单一 Agent 程序，而是一套围绕“Agent + Tool + Execution + Evaluation”搭建的实验平台。
 
@@ -260,7 +260,7 @@
 
 当时的问题：
 
-- 随着功能变多，最容易坏的不是功能本身，而是“边界条件”：
+- 随着功能变多，最容易坏的不是功能本身，而是”边界条件”：
   - 沙盒退化行为不透明
   - shell 工具解析不稳
   - 吞异常会掩盖真正问题
@@ -270,11 +270,46 @@
 
 - 明确 `fail_on_degrade` 策略。
 - 把日志警告、allowlist、risk metrics、runtime helpers、runtime io 都做独立化。
-- 降低 `runner.py` 体积，让它重新回到“只负责编排”的位置。
+- 降低 `runner.py` 体积，让它重新回到”只负责编排”的位置。
 
 为什么这样选：
 
 - 说明项目已经进入稳定性和可维护性阶段，而不是单纯堆功能。
+
+### 2.10 阶段十：数据模型现代化与全模块子包重组
+
+代表提交：
+
+- Pydantic v2 BaseModel 迁移（8 个模型：SolutionDraft, ReviewResult, ScoreCard 等）
+- `generate_schema_text()` Schema 注入（Pydantic 模型 → JSON Schema → 提示词模板）
+- `@tool_method` 装饰器（service.py 735→472 行）
+- structlog 替换自研日志
+- Streamlit 替换 Flask + 原生 HTML/CSS/JS
+- react_agent / multi_agent / execution 子包重组
+- 73 个新测试 + conftest fixtures
+
+当时的问题：
+
+- dataclass 没有验证能力，LLM 输出格式错误时只能靠手写 if-else 检测。
+- 提示词中 JSON Schema 硬编码，模型字段变更时需要同时改代码和提示词。
+- service.py 样板代码膨胀（每个工具方法都是 invoke_or_raise + 参数组装）。
+- 自研日志系统维护成本高，不如用成熟方案。
+- Flask + 原生 HTML/CSS/JS 开发效率低，UI 功能有限。
+
+最后的选型：
+
+- Pydantic v2 BaseModel：自带验证、JSON Schema 生成、frozen 模式。
+- Schema 注入：模型字段变更自动传播到提示词。
+- `@tool_method` 装饰器：自动参数提取、invoke、deserialize。
+- structlog：成熟的结构化日志库，支持上下文绑定。
+- Streamlit：声明式 UI，内置数据展示组件。
+- 按功能分组的子包结构（llm/ tools/ loop/ model/ 等）。
+
+为什么这样选：
+
+- 这是从”能跑”到”可维护、可演化”的关键一步。
+- 数据模型成为单一真源，协议、提示词、验证都从同一处派生。
+- 子包结构让每个模块的职责边界更清晰，降低认知负担。
 
 ## 3. 各部分核心实现
 
@@ -284,27 +319,37 @@
 
 核心实现：
 
-- 提供统一 `EventLogger` 风格接口。
+- 基于 `structlog` 提供结构化日志。
+- 提供统一 `EventLogger` 接口，支持 `bind()` / `event()` / `span()` 上下文绑定。
 - 同时支持：
-  - 控制台日志
+  - 控制台日志（structlog 彩色格式化）
   - 滚动文件日志
   - 每次运行的 `run.jsonl`
   - SQLite 事件库存储
 
 核心文件：
 
-- `src/activity_log/logger.py`
+- `src/activity_log/event_logger.py` — EventLogger 类
+- `src/activity_log/setup.py` — structlog 配置、工厂函数
+- `src/activity_log/sqlite_store.py` — SQLiteEventStore
+- `src/activity_log/utils.py` — 常量与辅助函数
 
 设计价值：
 
-- 对 Agent 系统来说，普通文本日志不够，因为你不仅要知道“报错了”，还要知道：
+- 对 Agent 系统来说，普通文本日志不够，因为你不仅要知道”报错了”，还要知道：
   - 是哪个 run
   - 哪个 slug
   - 哪个 agent
   - 哪次工具调用
   - 发生时上下文是什么
+- structlog 提供结构化键值对，比手写格式化更可靠。
 - JSONL 适合逐条回放。
 - SQLite 适合查趋势、聚合分析和实验回溯。
+
+为什么选 structlog：
+
+- 成熟的 Python 结构化日志库，支持上下文绑定、处理器链、异步安全。
+- 替代了早期自研的 JsonlWriter + console formatter，减少维护成本。
 
 为什么选 SQLite：
 
@@ -326,16 +371,14 @@
 
 核心文件：
 
-- `service.py`
-- `policy.py`
-- `sandbox_runner.py`
-- `code_runner.py`
-- `test_script_runner.py`
-- `duel_case_generator.py`
-- `duel_dataset_builder.py`
-- `duel_runner.py`
-- `workspace_tools/`
-- `shell_tools/`
+- `service.py` — 统一调用面
+- `model/` — 执行域数据模型（Pydantic）
+- `sandbox/` — 沙盒策略与运行器
+- `runners/` — code_runner、test_script_runner、duel_runner
+- `workspace_tools/` — 文件级工作区工具
+- `shell_tools/` — shell 命令工具
+- `search_tools/` — SerpAPI 搜索
+- `duel_case_generator.py` / `duel_dataset_builder.py` — 对拍
 
 为什么选 `nsjail`：
 
@@ -410,6 +453,9 @@
   - 把现有模块适配成标准工具
 - `service.py`
   - 给业务层的简化封装
+  - `@tool_method` 装饰器消除样板代码（service.py 从 735 行降到 472 行）
+- `model/`
+  - Pydantic 数据模型（ToolCallRequest, ToolDefinition 等）
 
 为什么选配置驱动：
 
@@ -443,15 +489,21 @@
 - `orchestrator.py`
   - 控制主流程
 - `agents/`
-  - 各角色职责拆分
-- `scoring.py`
+  - 各角色职责拆分（base / solver / reviewer / score_agent / note_writer / generated_test_agent）
+- `model/`
+  - Pydantic v2 数据模型（SolutionDraft, ReviewResult, ScoreCard 等）
+- `scoring/`
   - 规则评分 + Agent 评分融合
-- `storage.py`
-  - run、scorecard、memory、notes 等持久化
+- `io/storage.py`
+  - run、scorecard、memory、notes 等 SQLite 持久化
 - `protocols/`
-  - 角色输出解析和版本管理
+  - 角色输出解析、版本管理、schema 注入
+- `llm/backend.py`
+  - OpenAI 兼容后端
 - `aop/`
   - 对 reassess 等阶段做非侵入式上下文拦截压缩
+- `prompts/`
+  - 提示词模板与加载器
 
 这个模块最能体现的工程点：
 
@@ -500,21 +552,23 @@
 
 核心文件：
 
-- `react_loop_agent.py`
-- `runner.py`
-- `protocol.py`
-- `prompts/`
-- `resources/tool_allowlist.v2.json`
+- `loop/react_loop_agent.py` — ReAct 循环主逻辑
+- `loop/runner.py` — 运行器编排
+- `loop/risk_tracker.py` — 风险指标追踪
+- `loop/runtime/` — 运行时子模块（compact / normalize / state / io）
+- `llm/backend.py` — LLM 后端
+- `llm/protocol.py` — 协议解析（Pydantic model_validate）
+- `tools/gateway.py` — 工具网关
+- `tools/tool_catalog.py` — 工具目录
+- `model/` — Pydantic 数据模型（ActionDecision, SingleRunSummary 等）
+- `prompts/` — 提示词模板与加载器
 
 后来又做的治理：
 
 - Prompt 组件化，便于做 profile 切换和 A/B 实验
 - allowlist 外置化
-- `runner.py` 再次解耦为：
-  - `tool_catalog.py`
-  - `runtime_helpers.py`
-  - `runtime_io.py`
-  - `risk_tracker.py`
+- 子包按功能分组：`llm/` / `tools/` / `loop/` / `model/` / `prompts/`
+- `runner.py` 解耦为 `loop/runtime/` 下的 4 个子模块
 
 为什么这个模块有价值：
 
@@ -556,20 +610,31 @@
 
 - `webui`
 
-其中承载两个页面：
+基于 Streamlit 构建，承载 6 个页面：
 
-- `multi_agent`
-- `react_agent`
+- `Dashboard` — 健康检查与概览
+- `Run` — 运行题目解题（ReactAgent / MultiAgent）
+- `LeetCode` — 拉题与在线提交
+- `Benchmark` — Baseline vs Agent 对比测试
+- `Records` — 运行历史与分数趋势
+- `Config` — 配置查看（脱敏）
+
+子包结构：
+
+- `components/` — 可复用 UI 组件（forms / results / console）
+- `pages/` — 6 个 Streamlit 页面
+- `react_agent_api/` — 旧 Flask API 蓝图（保留兼容）
 
 共同原则：
 
 - Web 层不写业务真逻辑。
 - 只做参数接收、调用服务、展示结果。
 
-为什么这样设计：
+为什么用 Streamlit 替代 Flask + 原生 HTML/CSS/JS：
 
-- 否则 Web 很容易和 CLI、脚本分叉。
-- 你后期调试 Agent 时，最怕“浏览器里一套逻辑、命令行里又是一套逻辑”。
+- Streamlit 提供声明式 UI，代码量大幅减少。
+- 内置数据展示组件（dataframe / metric / chart），适合实验平台。
+- 页面自动热重载，开发效率高。
 
 ### 3.9 `templates` 与 `template_retrieve`
 
