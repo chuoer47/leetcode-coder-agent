@@ -38,45 +38,87 @@
 
 - 负责输出模板化总结、复盘和经验笔记。
 
-## 3. 核心模块
+## 3. 子包结构
 
-### 3.1 编排层
+```
+src/multi_agent/
+├── model/              # Pydantic v2 数据模型
+│   ├── solution_draft.py       # SolutionDraft
+│   ├── review_result.py        # ReviewResult
+│   ├── score_card.py           # ScoreCard
+│   ├── score_agent_result.py   # ScoreAgentResult
+│   ├── test_generation_request.py  # TestGenerationRequest
+│   ├── note_payload.py         # NotePayload（frozen）
+│   ├── test_agent_generation_payload.py  # TestAgentGenerationPayload（frozen）
+│   ├── schema.py               # generate_schema_text() — Pydantic → JSON Schema
+│   ├── settings.py             # MultiAgentSettings
+│   └── ...                     # 其他数据模型
+├── agents/             # Agent 实现层
+│   ├── base.py                 # Agent 基类
+│   ├── solver.py               # SolverAgent
+│   ├── reviewer.py             # ReviewerAgent
+│   ├── score_agent.py          # ScoreAgent
+│   ├── note_writer.py          # NoteWriterAgent
+│   └── generated_test_agent.py # GeneratedTestAgent
+├── protocols/          # 协议层
+│   ├── solver.py               # Solver 协议解析
+│   ├── reviewer.py             # Reviewer 协议解析
+│   ├── score.py                # Score 协议解析
+│   ├── test_agent.py           # TestAgent 协议解析
+│   ├── note_writer.py          # NoteWriter 协议解析
+│   ├── versioning.py           # schema_version 管理
+│   └── errors.py               # 协议错误定义
+├── llm/                # 模型接入层
+│   └── backend.py              # OpenAI 兼容后端
+├── scoring/            # 评分层
+│   └── scorer.py               # 规则评分 + 融合 + 选优
+├── io/                 # 持久化层
+│   └── storage.py              # SQLiteStorage（run/scorecard/memory/notes）
+├── aop/                # 面向切面编程
+│   ├── decorators.py           # 装饰器
+│   └── reassess_context.py     # reassess 上下文压缩
+├── prompts/            # 提示词层
+│   └── loader.py               # 模板加载器
+├── orchestrator.py     # 编排层（主流程控制）
+├── config.py           # 配置加载
+└── errors.py           # 异常定义
+```
 
-- `orchestrator.py`
-- 负责组织整条运行主链：
-  - 读取题目
-  - 初始化上下文
-  - 调用 Solver
-  - 执行样例
-  - 触发 Reviewer / TestAgent 闭环
-  - 评分与选优
-  - 落盘与记忆沉淀
+## 4. 核心模块职责
 
-### 3.2 Agent 实现层
+### 4.1 model/ — 数据模型
 
-- `agents/`
+- 使用 Pydantic v2 BaseModel。
+- 所有模型带验证器（如 `SolutionDraft.code` 非空、`ScoreCard` 分数 0-100 clamp）。
+- `schema.py` 提供 `generate_schema_text()` 函数，从 Pydantic 模型自动生成 JSON Schema 文本，支持递归展开 `$ref` 嵌套模型。
+- 提示词模板通过 `{schema}` 占位符注入 Schema，模型字段变更自动同步。
+
+### 4.2 agents/ — Agent 实现层
+
 - 每个 Agent 保持单一职责，避免把所有逻辑挤进编排器。
+- 使用 `@tool_method` 装饰器消除样板代码。
 
-### 3.3 协议层
+### 4.3 protocols/ — 协议层
 
-- `protocols/`
-- 负责：
-  - 解析 Agent 输出
-  - 做协议校验
-  - 管理版本兼容策略
+- 使用 Pydantic `model_validate` 解析 Agent 输出。
+- `strict-write / loose-read` 版本策略。
+- 兼容 LLM 输出变体（如 `scorecard` / `scores` 两种 key，自动补全 `total`）。
 
-### 3.4 业务支撑层
+### 4.4 scoring/ — 评分层
 
-- `scoring.py`
-- `storage.py`
-- `prompts/`
-- `model/`
-- `aop/`
-- `errors/`
+- 规则评分 + ScoreAgent 评分融合。
+- 评分卡（ScoreCard）包含 correctness / efficiency / robustness / readability / total。
 
-这些模块共同支撑多 Agent 主链路，但不直接承担外部系统交互。
+### 4.5 io/ — 持久化层
 
-## 4. 主流程
+- SQLiteStorage：run、scorecard、memory、notes 等持久化。
+- 方法：`record_run()` / `list_recent_runs()` / `record_scorecard()` / `list_score_trend()` / `add_memory()` / `retrieve_memories()`。
+
+### 4.6 llm/ — 模型接入
+
+- OpenAI 兼容后端，支持 DashScope / Ollama。
+
+## 5. 主流程
 
 标准运行过程：
 
@@ -92,13 +134,13 @@
 10. 选出最优候选并落盘。
 11. NoteWriter 输出复盘与模板总结。
 
-## 5. 数据协议设计
+## 6. 数据协议设计
 
-`multi_agent` 当前强调“协议显式化”：
+`multi_agent` 当前强调"协议显式化"：
 
-- dataclass 统一放在 `model/`
-- 协议错误统一放在 `errors/` 与 `protocols/errors.py`
-- 重要协议写入 `docs/interfaces/`
+- Pydantic 模型统一放在 `model/`，带验证器和 JSON Schema 生成。
+- 协议错误统一放在 `errors/` 与 `protocols/errors.py`。
+- 重要协议写入 `docs/interfaces/`。
 
 这样做的目标是降低：
 
@@ -106,7 +148,7 @@
 - 字段漂移
 - 上下游随意新增字段导致的不可维护性
 
-## 6. 与其他项目的边界
+## 7. 与其他项目的边界
 
 - `execution`
   - 提供代码运行、测试脚本执行、对拍。
@@ -115,7 +157,7 @@
 - `core`
   - 提供 LeetCode 拉题、归一化、提交。
 - `activity_log`
-  - 提供统一日志能力。
+  - 提供统一日志能力（structlog）。
 
 依赖方向应始终保持：
 
@@ -126,20 +168,20 @@
 
 不应反向依赖回多 Agent 编排层。
 
-## 7. 设计重点
+## 8. 设计重点
 
-### 7.1 Reviewer / TestAgent 闭环
+### 8.1 Reviewer / TestAgent 闭环
 
 这是当前多 Agent 体系的关键增强点。
 
 核心思想：
 
 - Reviewer 不直接生成所有测试数据。
-- Reviewer 负责提出“该测什么”。
+- Reviewer 负责提出"该测什么"。
 - TestAgent 负责把需求转成脚本与样例。
 - 执行层给出真实结果后，再交由 Reviewer 做复审。
 
-### 7.2 评分融合
+### 8.2 评分融合
 
 单靠硬编码评分不够鲁棒，因此系统同时保留：
 
@@ -147,7 +189,7 @@
 - ScoreAgent 评分
 - 融合策略
 
-### 7.3 上下文压缩
+### 8.3 上下文压缩
 
 扩展测试和复审很容易把上下文撑爆，因此当前主流程只保留：
 
@@ -157,15 +199,22 @@
 
 而不是把完整执行结果原样塞回模型。
 
-## 8. 当前局限
+### 8.4 Schema 注入
+
+- Pydantic 模型是单一真源。
+- `generate_schema_text()` 自动生成 JSON Schema。
+- 提示词模板通过 `{schema}` 占位符注入。
+- LLM 看到完整字段结构，减少格式漂移。
+
+## 9. 当前局限
 
 - 多 Agent 协议开销大于单 Agent 系统。
 - 角色越多，Prompt 和协议维护成本越高。
 - 在一些题目上，多 Agent 未必天然优于单 ReAct Agent。
 
-因此这个项目更适合作为“多 Agent 协作架构实验场”，而不是唯一的求解形态。
+因此这个项目更适合作为"多 Agent 协作架构实验场"，而不是唯一的求解形态。
 
-## 9. 相关文档
+## 10. 相关文档
 
 - [USAGE.md](USAGE.md)
 - [ENV.md](ENV.md)

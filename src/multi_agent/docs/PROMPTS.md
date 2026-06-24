@@ -41,7 +41,16 @@
 
 Agent 模块通过 `from multi_agent.prompts import ...` 获取系统提示词，不再依赖单文件硬编码字符串。
 
-## 5. 维护建议
+## 5. Schema 注入
+
+提示词模板支持 `{schema}` 占位符：
+
+- 运行时调用 `generate_schema_text()` 从 Pydantic 模型生成 JSON Schema 文本。
+- 替换模板中的 `{schema}` 占位符。
+- LLM 看到完整字段结构（包括嵌套模型的递归展开），减少格式漂移。
+- 模型字段变更时，提示词自动同步，无需手动更新模板中的字段列表。
+
+## 6. 维护建议
 
 1. 每次修改提示词建议同步记录到 `docs/DEVELOPMENT_LOG.md`。
 2. 新增 profile 时同时补充回归测试。

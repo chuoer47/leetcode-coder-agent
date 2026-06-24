@@ -31,13 +31,19 @@ cp .env.multi_agent.example .env.multi_agent
 
 ### 2.0 `src` 目录定位
 
-- `src/execution/`：执行与沙盒相关实现。
-- `src/activity_log/`：通用日志项目（结构化日志 + SQLite 存储）。
+- `src/execution/`：执行与沙盒相关实现（子包：`model/` `sandbox/` `runners/` `shell_tools/` `workspace_tools/` `search_tools/`）。
+- `src/activity_log/`：structlog 结构化日志 + SQLite 存储。
 - `src/core/`：LeetCode 拉题/归一化/提交流程核心实现。
 - `src/multi_agent/`：核心 Agent 业务流程。
-  - `src/multi_agent/model/`：统一 dataclass 模型目录（一类一文件）。
+  - `src/multi_agent/model/`：Pydantic v2 数据模型目录（一类一文件）。
+  - `src/multi_agent/agents/`：Agent 实现层。
+  - `src/multi_agent/protocols/`：协议解析层。
+  - `src/multi_agent/llm/`：LLM 后端。
+  - `src/multi_agent/scoring/`：评分层。
+  - `src/multi_agent/io/`：持久化层。
   - `src/multi_agent/prompts/`：提示词目录（`.md` 模板 + `config.json`）。
-- `src/webui/`：Web API 与前端静态页面。
+- `src/react_agent/`：单 Agent ReAct 系统（子包：`model/` `llm/` `tools/` `loop/` `prompts/`）。
+- `src/webui/`：Streamlit Web 工作台（6 页面）。
 
 ### 2.1 本地 Ollama（OpenAI 兼容）必填
 
@@ -220,26 +226,20 @@ multi-agent run --problem examples/problems/binary_search.json --backend openai 
 MA_SERIAL_LLM_CALLS=1
 ```
 
-### 3.10 启动 Web 控制台
+### 3.10 启动 Web 控制台（Streamlit）
 
 ```bash
-webui --host 127.0.0.1 --port 17890
+streamlit run src/webui/streamlit_app.py --server.port 17890
 ```
 
-打开浏览器访问：
+打开浏览器访问 `http://127.0.0.1:17890/`，包含 6 个页面：
 
-- `http://127.0.0.1:17890/`：门户页
-- `http://127.0.0.1:17890/multi-agent/`：多 Agent 页面
-- `http://127.0.0.1:17890/react-agent/`：单 Agent 页面
-
-可视化调用以下能力：
-
-- `run`
-- `run-leetcode`
-- `run-all`
-- `list-runs`
-- `score-trend`
-- `fetch-leetcode`
+- 🏠 Dashboard — 健康检查与概览
+- ▶️ Run — 运行题目解题（ReactAgent / MultiAgent）
+- 🌐 LeetCode — 拉题与在线提交
+- 📊 Benchmark — Baseline vs Agent 对比测试
+- 📈 Records — 运行历史与分数趋势
+- ⚙️ Config — 配置查看（脱敏）
 
 ### 3.11 一次性抓取最近 10 场 regular contest
 

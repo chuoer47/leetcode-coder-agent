@@ -1,6 +1,10 @@
-# Agent 协议（v1）
+# Agent 协议（v2 — Pydantic 模型驱动）
 
-## 1. Solver 输出
+所有 Agent 输出模型均已迁移到 Pydantic v2 BaseModel，定义在 `src/multi_agent/model/` 下。
+协议解析使用 `model_validate()` 替代手写 if-else。
+提示词中通过 `{schema}` 占位符自动注入 JSON Schema，LLM 看到完整字段结构。
+
+## 1. Solver 输出（SolutionDraft）
 
 ```json
 {
@@ -12,7 +16,7 @@
 }
 ```
 
-## 2. Reviewer -> TestAgent 请求
+## 2. Reviewer -> TestAgent 请求（TestGenerationRequest）
 
 ```json
 {
@@ -56,7 +60,7 @@
 1. `gen_tests.py` 必须可执行。
 2. 生成结果需可复现（同 seed）。
 
-## 4. Reviewer 复审结果
+## 4. Reviewer 复审结果（ReviewResult）
 
 ```json
 {
@@ -72,7 +76,7 @@
 }
 ```
 
-## 5. ScoreAgent 输出
+## 5. ScoreAgent 输出（ScoreAgentResult）
 
 ```json
 {
@@ -93,7 +97,7 @@
 }
 ```
 
-## 6. NoteWriter 输出
+## 6. NoteWriter 输出（NotePayload）
 
 ```json
 {

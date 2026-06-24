@@ -6,7 +6,8 @@
 
 ## 2. 实现位置
 
-- 日志基础设施：`src/activity_log/logger.py`
+- 日志基础设施：`src/activity_log/event_logger.py`（EventLogger 类）、`src/activity_log/setup.py`（structlog 配置与工厂函数）
+- 事件存储：`src/activity_log/sqlite_store.py`（SQLiteEventStore）
 - 编排层接入：`src/multi_agent/orchestrator.py`
 
 ## 3. 日志类型
