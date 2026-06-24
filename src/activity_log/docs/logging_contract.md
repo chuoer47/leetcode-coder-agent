@@ -7,8 +7,8 @@
 - 统一事件写入入口：`event()`、`span()`。
 - 可绑定公共字段：`bind(**fields)`。
 - 可写入目标：
-  - console/file（通过 `logging.Logger`）
-  - JSONL（`JsonlWriter`）
+  - console/file（通过 structlog + `logging.Logger`）
+  - per-run JSONL 文件（独立 stdlib logger）
   - SQLite（`SQLiteEventStore`）
 
 ### SQLiteEventStore

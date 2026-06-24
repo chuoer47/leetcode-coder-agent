@@ -1,9 +1,13 @@
-# Web UI 接口协议（v2）
+# Web UI 接口协议（v2 — 旧 Flask API，保留兼容）
+
+> **注意**：当前 Web UI 已迁移到 Streamlit（见 [ARCHITECTURE.md](ARCHITECTURE.md)）。
+> 以下 Flask API 保留在 `src/webui/api.py` 和 `src/webui/react_agent_api/` 中，供兼容使用。
+> Streamlit 页面直接调用 Python 后端，不经过这些 HTTP API。
 
 ## 1. 基本说明
 
 - 协议版本：`v2`
-- 服务入口：`webui`
+- 服务入口：`webui`（Flask 应用，`src/webui/app.py`）
 - 页面入口：
   - `/`：门户页
   - `/multi-agent/`：多 Agent 页面

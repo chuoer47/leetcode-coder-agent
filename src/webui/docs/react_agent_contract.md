@@ -1,8 +1,10 @@
-# react_agent 子页面接口协议（v2）
+# react_agent 子页面接口协议（v2 — 旧 Flask API，保留兼容）
+
+> **注意**：当前 Web UI 已迁移到 Streamlit。此文档描述的是旧 Flask API，保留在 `src/webui/react_agent_api/` 中。
 
 ## 1. 基本说明
 
-- 代码位置：`src/webui/react_agent/`
+- 代码位置：`src/webui/react_agent_api/`（旧 `react_agent/`，已重命名避免遮蔽真正的 `react_agent` 包）
 - 页面前缀：`/react-agent/`
 - API 前缀：`/react-agent/api/`
 - 成功包络：`{"ok": true, "data": ...}`
